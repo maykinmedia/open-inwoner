@@ -399,7 +399,7 @@ jobs:
   # Docker
   #
   docker:
-    needs: [tests, full-app-stack-test]
+    needs: full-app-stack-test
     # Release branches only run CI; their images are pushed from the tag.
     if:
       github.event_name == 'push' && !startsWith(github.ref,
