@@ -398,7 +398,7 @@ jobs:
   # Docker
   #
   docker:
-    needs: [tests, full-app-stack-test]
+    needs: full-app-stack-test
     if: github.event_name == 'push'
 
     name: Push Docker image
