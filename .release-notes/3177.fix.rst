@@ -3,6 +3,8 @@ door een andere gebruiker wordt gebruikt (ook als extra e-mailadres en
 ongeacht hoofdletters), zodat dit een foutmelding geeft in plaats van een
 serverfout. Wijzigingen van het e-mailadres via de beheeromgeving worden nu
 ook doorgevoerd in de digitale adressen van de gebruiker.
+Een wijziging in alleen hoofdletters van het e-mailadres zorgt er niet langer
+voor dat het e-mailadres opnieuw geverifieerd moet worden.
 Een digitaal adres dat al lokaal bestaat maar nog niet aan Open Klant
 gekoppeld is, wordt bij het synchroniseren vanuit Open Klant nu gekoppeld in
 plaats van dubbel aangemaakt; voorheen liet dit de synchronisatie bij elke
