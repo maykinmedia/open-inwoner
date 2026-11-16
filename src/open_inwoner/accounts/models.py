@@ -253,11 +253,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     def update_email(self, value: str) -> None:
         """Update email field and keep the standard email DigitalAddress in sync."""
         # Remove any non-standard email DA with this value first to avoid
-        # violating unique_digital_address_per_user_type_value.
+        # violating unique_digital_address_per_user_type_value. The match is
+        # case-insensitive, so the user doesn't end up with two capitalisations
+        # of the same address (which the profile form rejects as duplicates).
         self.digital_addresses.filter(
             type=DigitalAddressType.email,
             is_standard_for_type=False,
-            value=value,
+            value__iexact=value,
         ).delete()
         self.email = value
         self.save(update_fields=["email"])
@@ -544,8 +546,6 @@ class User(AbstractBaseUser, PermissionsMixin):
             return identifier or email or str(self.uuid)[:8]
 
     def clean(self, *args, **kwargs):
-        """Reject non-unique emails, except for users with login_type DigiD"""
-
         if self.preferred_address_id and self.preferred_address.user_id != self.pk:
             raise ValidationError(
                 {
@@ -555,18 +555,26 @@ class User(AbstractBaseUser, PermissionsMixin):
                 }
             )
 
-        if self.pk:
-            stored_email = (
-                User.objects.filter(pk=self.pk).values_list("email", flat=True).first()
-            )
-            # Only validate uniqueness when the email actually changes. Model
-            # forms that don't include the email field (e.g. the profile and
-            # notification forms) still run this clean(), and an error keyed
-            # on "email" there crashes the form with a ValueError instead of
-            # showing a validation error.
-            if stored_email == self.email:
-                return
+        # Only validate the email when it or the login type (which determines
+        # whether the email may be shared) actually changes. Model forms that
+        # don't include the email field (e.g. the profile and notification
+        # forms) still run this clean(), and an error keyed on "email" there
+        # crashes the form with a ValueError instead of showing a validation
+        # error.
+        if self._email_or_login_type_changed():
+            self._validate_email()
 
+    def _email_or_login_type_changed(self) -> bool:
+        """Whether email or login_type differ from the stored user (True if new)."""
+        if not self.pk:
+            return True
+        stored = (
+            User.objects.filter(pk=self.pk).values_list("email", "login_type").first()
+        )
+        return stored != (self.email, self.login_type)
+
+    def _validate_email(self) -> None:
+        """Reject emails of deactivated accounts and emails taken by other users."""
         existing_users = User.objects.filter(email__iexact=self.email)
         if self.pk:
             existing_users = existing_users.exclude(pk=self.pk)
