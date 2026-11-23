@@ -82,8 +82,9 @@ EMAIL_TAKEN_SPECS = (
     EmailTakenSpec("digid", "eh@example.com", False),
     EmailTakenSpec("digid", "Eh.Secondary@example.com", False),
     EmailTakenSpec("eherkenning", "Digid@example.com", False),
-    # Unused values
+    # Unused and empty values
     EmailTakenSpec("regular", "free@example.com", False),
+    EmailTakenSpec("regular", "", False),
 )
 
 CLEAN_EMAIL_SPECS = (
@@ -197,6 +198,7 @@ class EmailUniquenessTests(TestCase):
             email="deactivated@example.com", bsn="123456782", is_active=False
         )
         UserFactory(email="legacy@example.com")
+        UserFactory(email="")
 
     def test_email_taken_by_other_user(self):
         for spec in EMAIL_TAKEN_SPECS:
