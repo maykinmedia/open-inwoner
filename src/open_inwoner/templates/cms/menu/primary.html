@@ -4,7 +4,7 @@
         {% is_replaced_in_mobile_menu url as is_replaced %}
         {% if not is_replaced %}
         {% should_show_menu_item_in_dropdown url as show_item %}
-        <li class="primary-navigation__list-item {% if show_item %}primary-navigation__list-item--always-visible{% endif %}">
+        <li class="primary-navigation__list-item {% if show_item %}primary-navigation__list-item--always-visible primary-navigation__list-item--dropdown-only{% endif %}">
             {% link text=child.get_menu_title href=url icon=child.common.menu_icon icon_outlined=True icon_position="before" active=child.selected %}
             {% if child.indicator %}
                 <span class="indicator"><a class="link secondary indicator__link" href="{{ url }}">{{ child.indicator }}</a></span>
