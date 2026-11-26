@@ -430,6 +430,24 @@ def react_sidenav_data(context):
     return list(context["sidenav_items"])
 
 
+def _resolve_qualified_url_name(url: str) -> str | None:
+    """
+    Resolve a (possibly fully qualified) URL to its namespaced URL name, e.g.
+    ``profile:detail``. Returns ``None`` if the URL cannot be resolved.
+    """
+    try:
+        # Handle the edge case where the URL is a qualified URL (e.g. through a redirect
+        # url field). If we've just received a path, this won't change the behaviour.
+        resolved = resolve(urlparse(url).path)
+    except Resolver404:
+        logger.warning("Could not resolve menu item URL: %s", url, exc_info=True)
+        return None
+
+    if resolved.namespaces:
+        return f"{':'.join(resolved.namespaces)}:{resolved.url_name}"
+    return cast(str, resolved.url_name)
+
+
 @register.simple_tag
 def should_show_menu_item_in_dropdown(menu_item_url: str) -> bool:
     """
@@ -455,24 +473,26 @@ def should_show_menu_item_in_dropdown(menu_item_url: str) -> bool:
         "profile:detail",
     }
 
-    try:
-        # Handle the edge case where the URL is a qualified URL (e.g. through a redirect
-        # url field). If we've just received a path, this won't change the behaviour.
-        parsed = urlparse(menu_item_url)
-        resolved_menu_item = resolve(parsed.path)
+    # If we can't determine the URL, do not show it (we're working on an allowlist
+    # principle)
+    return (
+        _resolve_qualified_url_name(menu_item_url)
+        in allowed_url_names_in_minimal_dropdown
+    )
 
-        # Build qualified URL name from resolved match
-        if resolved_menu_item.namespaces:
-            namespace = ":".join(resolved_menu_item.namespaces)
-            menu_item_qualified_name = f"{namespace}:{resolved_menu_item.url_name}"
-        else:
-            menu_item_qualified_name = cast(str, resolved_menu_item.url_name)
 
-        return menu_item_qualified_name in allowed_url_names_in_minimal_dropdown
-    except Resolver404:
-        logger.warning(
-            "Could not resolve menu item URL: %s", menu_item_url, exc_info=True
-        )
-        # If we can't determine the URL, do not show it (we're working on an allowlist
-        # principle)
+@register.simple_tag
+def is_replaced_in_mobile_menu(menu_item_url: str) -> bool:
+    """
+    Determines whether a CMS menu item is replaced by a dedicated entry in the
+    mobile menu, and should therefore not be rendered from the CMS page tree.
+
+    The products landing page is rendered as the "Onderwerpen" dropdown listing
+    the product categories, so its CMS page would otherwise appear twice.
+    """
+    if not menu_item_url:
         return False
+
+    return _resolve_qualified_url_name(menu_item_url) in {
+        "products:category_list",
+    }
