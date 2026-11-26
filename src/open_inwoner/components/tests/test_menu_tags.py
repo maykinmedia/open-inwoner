@@ -22,6 +22,7 @@ from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.tests.cms_tools import publish_page
 from open_inwoner.components.templatetags.menu import (
     SideNavMenuData,
+    is_replaced_in_mobile_menu,
     react_sidenav_data,
     should_show_menu_item_in_dropdown,
 )
@@ -661,3 +662,25 @@ class TestDropdownMenuItems(TestCase):
             side_effect=Resolver404,
         ):
             self.assertFalse(should_show_menu_item_in_dropdown("/no-such-page/"))
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.components.tests.test_urls")
+class TestIsReplacedInMobileMenu(TestCase):
+    def test_products_landing_page_is_replaced(self):
+        self.assertTrue(is_replaced_in_mobile_menu("/onderwerpen/"))
+
+    def test_products_landing_page_is_replaced_for_fully_qualified_url(self):
+        self.assertTrue(is_replaced_in_mobile_menu("http://testserver/onderwerpen/"))
+
+    def test_other_pages_are_not_replaced(self):
+        self.assertFalse(is_replaced_in_mobile_menu("/profile/detail/"))
+
+    def test_empty_url_is_not_replaced(self):
+        self.assertFalse(is_replaced_in_mobile_menu(""))
+
+    def test_unresolvable_url_is_not_replaced(self):
+        with patch(
+            "open_inwoner.components.templatetags.menu.resolve",
+            side_effect=Resolver404,
+        ):
+            self.assertFalse(is_replaced_in_mobile_menu("/no-such-page/"))
