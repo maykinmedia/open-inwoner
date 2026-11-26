@@ -596,6 +596,11 @@ $vm: var(--spacing-large);
             padding-bottom: var(--spacing-medium);
           }
 
+          // Items such as "Mijn profiel" belong in the profile menu only
+          .primary-navigation__list-item--dropdown-only {
+            display: none;
+          }
+
           > .primary-navigation
             > .primary-navigation__list
             > .primary-navigation__list-item.dropdown-nav__toggle {
