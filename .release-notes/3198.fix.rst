@@ -1,0 +1,1 @@
+Links in teksten die met de WYSIWYG-editor zijn opgemaakt, zoals productcontent, worden nu overal onderstreept weergegeven. Iconen bij een link, zoals het icoon voor externe links, worden daarbij niet onderstreept.
