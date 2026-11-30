@@ -12,11 +12,11 @@ export type TestUser = {
   username: string;
   password: string;
   loginMethod: LoginMethod;
-  /** Zaken die je ziet als je inlogt zonder (of met een vaste) vestiging. */
+  /** Cases you see when logging in without a branch (or with a fixed one). */
   expectedCases: ExpectedCases;
   /**
-   * Alleen voor eHerkenning-accounts zonder vestigingsbeperking: na het
-   * inloggen kies je een vestiging. Per vestigingsnummer de verwachte zaken.
+   * Only for eHerkenning accounts without a branch restriction: after
+   * logging in you choose a branch. The expected cases per branch number.
    */
   vestigingen?: Record<string, ExpectedCases>;
 };
@@ -47,21 +47,21 @@ export const testUsers = {
       ],
       'Afgeronde zaken': ['TESTZAAK-KVK-313f3a44e729'],
     },
-    // TODO(bug vestiging-zaken): een ingelogde vestiging ziet nu 0 zaken.
-    // Open Inwoner filtert op RSIN én vestigingsnummer, terwijl die in de
-    // fixtures op twee aparte rollen staan. Zet na de fix de bedoelde zaken
-    // (in het commentaar per regel) terug.
+    // TODO(bug vestiging-zaken): a logged-in branch currently sees 0 cases.
+    // Open Inwoner filters on both RSIN and branch number, while the
+    // fixtures put those on two separate roles. After the fix, restore the
+    // intended cases (in the comment above each line).
     vestigingen: {
       '000037178598': {
         'Openstaande formulieren': [],
-        // bedoeld: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
+        // intended: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
         'Lopende zaken': [],
-        // bedoeld: ['TESTZAAK-KVK-313f3a44e729']
+        // intended: ['TESTZAAK-KVK-313f3a44e729']
         'Afgeronde zaken': [],
       },
       '000037178601': {
         'Openstaande formulieren': [],
-        // bedoeld: ['TESTZAAK-KVK-000037178601']
+        // intended: ['TESTZAAK-KVK-000037178601']
         'Lopende zaken': [],
         'Afgeronde zaken': [],
       },
@@ -72,19 +72,19 @@ export const testUsers = {
     username: 'vestiging',
     password: 'vestiging',
     loginMethod: 'eherkenning',
-    // TODO(bug vestiging-zaken): zie de toelichting bij `kvk.vestigingen`.
+    // TODO(bug vestiging-zaken): see the explanation at `kvk.vestigingen`.
     expectedCases: {
       'Openstaande formulieren': [],
-      // bedoeld: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
+      // intended: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
       'Lopende zaken': [],
-      // bedoeld: ['TESTZAAK-KVK-313f3a44e729']
+      // intended: ['TESTZAAK-KVK-313f3a44e729']
       'Afgeronde zaken': [],
     },
   },
 } satisfies Record<string, TestUser>;
 
 /**
- * Login-helpers
+ * Login helpers
  * @param page
  * @param username
  * @param password
@@ -97,7 +97,7 @@ async function fillKeycloakForm(
 ) {
   await expect(page.getByText('Sign in to your account')).toBeVisible();
   await page.getByLabel('username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();
 }
 
@@ -111,13 +111,13 @@ export async function loginWithDigiD(
   await page.getByRole('link', { name: 'Log in met DigiD' }).click();
 
   await fillKeycloakForm(page, username, password);
-
+  await expect(page).toHaveURL(base_url);
 }
 
 /**
- * Logt in via eHerkenning. Een account zonder vestigingsbeperking (zoals kvk)
- * komt eerst op /kvk/branches/ daar kiezen we vestiging, of de
- * rechtspersoon als die niet is opgegeven.
+ * Logs in via eHerkenning. An account without a branch restriction (such as
+ * kvk) first lands on /kvk/branches/, where we choose the branch, or the
+ * legal entity if no branch is given.
  */
 export async function loginWithEherkenning(
   page: Page,
@@ -139,7 +139,14 @@ export async function loginWithEherkenning(
     await chooseBranch(page, vestiging);
   }
 
-  await expect(page).toHaveURL(`${base_url}`);
+  await expect(page).toHaveURL(base_url);
+}
+
+/** On a small screen the navigation links are behind the "Menu" button. */
+export async function openMobileMenu(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  }
 }
 
 async function chooseBranch(page: Page, vestiging?: string) {
@@ -160,9 +167,9 @@ type Options = {
 };
 
 type Fixtures = {
-  /** Een `page` die al is ingelogd als `user` (en eventueel `vestiging`). */
+  /** A `page` that is already logged in as `user` (and optionally `vestiging`). */
   loggedInPage: Page;
-  /** De zaken die bij deze `user` + `vestiging` horen. */
+  /** The cases that belong to this `user` + `vestiging`. */
   expectedCases: ExpectedCases;
 };
 
