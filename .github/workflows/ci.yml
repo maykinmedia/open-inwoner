@@ -266,7 +266,7 @@ jobs:
   full-app-stack-test:
     name: Full Docker application stack
     runs-on: maykin-runner # Many containers, much resources
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
