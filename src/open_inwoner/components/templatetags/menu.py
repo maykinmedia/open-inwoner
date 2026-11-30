@@ -81,7 +81,14 @@ class SideNavMenuData:
             target_nodes, namespace=None, root_id=self.root_id, post_cut=True
         )
 
-        return self._process_nodes_to_json([node] + target_nodes)
+        menu_items = self._process_nodes_to_json([node] + target_nodes)
+
+        # The homepage alone does not warrant a side navigation: return nothing so
+        # callers fall back to their own sidebar content
+        home_url = node.get_absolute_url()
+        if all(item["href"] == home_url for item in menu_items):
+            return []
+        return menu_items
 
     def _extract_icon(self, node: NavigationNode) -> str | None:
         if not (node_id := getattr(node, "id", None)):
