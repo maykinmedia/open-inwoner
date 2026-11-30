@@ -220,7 +220,7 @@ class PopulateFromBRPTests(TestCase):
     def setUp(self):
         self.user = UserFactory(login_type=LoginTypeChoices.digid, bsn="999993847")
 
-    def test_populate_from_brp_v1_3(self):
+    def test_update_from_brp_data_v1_3(self):
         persoon = BRP13Persoon(
             naam=_PERSOON_NAAM,
             geslachtsaanduiding="vrouw",
@@ -236,7 +236,7 @@ class PopulateFromBRPTests(TestCase):
             ),
         )
 
-        self.user.populate_from_brp(persoon)
+        self.user.update_from_brp_data(persoon)
 
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Merel")
@@ -247,7 +247,7 @@ class PopulateFromBRPTests(TestCase):
         self.assertEqual(self.user.city, "'s-Gravenhage")
         self.assertTrue(self.user.is_prepopulated)
 
-    def test_populate_from_brp_v2x(self):
+    def test_update_from_brp_data_v2x(self):
         persoon = BRP2xPersoon(
             naam=_PERSOON_NAAM,
             geslacht=Waardetabel(omschrijving="vrouw"),
@@ -264,7 +264,7 @@ class PopulateFromBRPTests(TestCase):
             ),
         )
 
-        self.user.populate_from_brp(persoon)
+        self.user.update_from_brp_data(persoon)
 
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Merel")
@@ -275,6 +275,6 @@ class PopulateFromBRPTests(TestCase):
         self.assertEqual(self.user.city, "'s-Gravenhage")
         self.assertTrue(self.user.is_prepopulated)
 
-    def test_populate_from_brp_raises_on_unknown_type(self):
+    def test_update_from_brp_data_raises_on_unknown_type(self):
         with self.assertRaises(ValueError):
-            self.user.populate_from_brp(object())
+            self.user.update_from_brp_data(object())
