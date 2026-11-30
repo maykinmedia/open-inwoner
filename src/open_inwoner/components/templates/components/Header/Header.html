@@ -23,9 +23,14 @@
             {% button text="" title=_("Accountmenu") icon="how_to_reg" icon_position="before" transparent=True icon_outlined=True id="openMobileSettings" %}
         <span class="sr-only">{% trans "U bent ingelogd." %}</span>
         </span>
-        {% elif config.login_show %}
+        {% else %}
+        {# The account panel also holds the mobile accessibility controls, so anonymous users need it too #}
         <span class="nav-login__icon">
-            {% button text="" title=_("Inloggen") href="login" icon="person" icon_position="before" primary=True icon_outlined=True %}
+            {% if config.login_show %}
+                {% button text="" title=_("Inloggen") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
+            {% else %}
+                {% button text="" title=_("Toegankelijkheid") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
+            {% endif %}
         </span>
         {% endif %}
         </div>

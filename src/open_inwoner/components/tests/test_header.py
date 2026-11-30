@@ -3,6 +3,8 @@ from unittest.mock import patch
 from django.contrib.auth.models import AnonymousUser
 from django.template import Context, Template
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
+from django.utils import translation
 
 from pyquery import PyQuery
 
@@ -161,6 +163,48 @@ class HeaderTest(TestCase):
         self.assertEqual(links[1].attr("href"), self.published4.get_absolute_url())
         self.assertEqual(links[2].attr("href"), self.published3.get_absolute_url())
         self.assertEqual(links[3].attr("href"), self.published4.get_absolute_url())
+
+    def _get_mobile_account_panel(self):
+        doc = PyQuery(self.client.get("/").content)
+        return doc.find("#openMobileSettings"), doc.find(".header__settings")
+
+    def test_anonymous_user_can_open_mobile_account_panel(self):
+        config = SiteConfiguration.get_solo()
+        config.login_show = True
+        config.save()
+
+        toggle, panel = self._get_mobile_account_panel()
+
+        self.assertEqual(len(toggle), 1)
+        with translation.override("nl"):
+            self.assertEqual(toggle.attr("title"), translation.gettext("Inloggen"))
+        self.assertEqual(len(panel.find(f"a[href='{reverse('login')}']")), 1)
+        self.assertEqual(len(panel.find(".accessibility-header__mobilenav")), 1)
+
+    def test_anonymous_user_without_login_can_reach_mobile_accessibility(self):
+        config = SiteConfiguration.get_solo()
+        config.login_show = False
+        config.save()
+
+        toggle, panel = self._get_mobile_account_panel()
+
+        self.assertEqual(len(toggle), 1)
+        with translation.override("nl"):
+            self.assertEqual(
+                toggle.attr("title"), translation.gettext("Toegankelijkheid")
+            )
+        self.assertEqual(len(panel.find(f"a[href='{reverse('login')}']")), 0)
+        self.assertEqual(len(panel.find(".accessibility-header__mobilenav")), 1)
+
+    def test_authenticated_user_can_open_mobile_account_panel(self):
+        self.client.force_login(self.user)
+
+        toggle, panel = self._get_mobile_account_panel()
+
+        self.assertEqual(len(toggle), 1)
+        self.assertEqual(len(panel.find(f"a[href='{reverse('login')}']")), 0)
+        self.assertEqual(len(panel.find(f"a[href='{reverse('logout_confirm')}']")), 1)
+        self.assertEqual(len(panel.find(".accessibility-header__mobilenav")), 1)
 
     def test_search_bar_hidden_from_anonymous_users(self):
         config = SiteConfiguration.get_solo()
