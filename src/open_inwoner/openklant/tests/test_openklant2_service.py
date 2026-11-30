@@ -683,6 +683,25 @@ class UpdateUserFromPartijTestCase(TestCase):
         )
         self.assertEqual(result.addresses_created, 1)
 
+    def test_no_push_back_of_placeholder_email(self, mock_client_class):
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_client.digitaal_adres.list.return_value = self._list_response([])
+
+        user = DigidUserFactory(email="generated@example.org")
+        DigitalAddressFactory(
+            user=user,
+            type=DigitalAddressType.email,
+            value="generated@example.org",
+            is_standard_for_type=True,
+        )
+
+        service = OpenKlant2Service(config=self.config)
+        result = service.update_user_from_partij(self._partij(), user)
+
+        self.assertFalse(result.push_back_fired)
+        mock_client.digitaal_adres.create.assert_not_called()
+
 
 @patch("open_inwoner.openklant.services.build_zgw_client")
 class CreateKlantcontactTestCase(TestCase):
@@ -2325,6 +2344,27 @@ class UpdatePartijFromUserDataTestCase(TestCase):
         self.assertEqual(result, [])
         mock_client.digitaal_adres.create.assert_not_called()
         mock_client.digitaal_adres.list.assert_not_called()
+
+    def test_placeholder_email_is_not_pushed(self, mock_client_class):
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+
+        user = DigidUserFactory(email="generated@example.org")
+        DigitalAddressFactory(
+            user=user,
+            type=DigitalAddressType.email,
+            value="generated@example.org",
+            is_standard_for_type=True,
+        )
+
+        service = OpenKlant2Service(config=self.config)
+        result = service.update_partij_from_user_data(
+            partij_uuid=self.PARTIJ_UUID, user=user
+        )
+
+        self.assertEqual(result, [])
+        mock_client.digitaal_adres.create.assert_not_called()
+        mock_client.digitaal_adres.partial_update.assert_not_called()
 
     def test_mapping_patches_remote_address_via_uuid(self, mock_client_class):
         mock_client = Mock()

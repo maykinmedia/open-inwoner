@@ -61,6 +61,15 @@ if TYPE_CHECKING:
 # (but not with users of any other login type).
 EMAIL_SHAREABLE_LOGIN_TYPES = (LoginTypeChoices.digid, LoginTypeChoices.eherkenning)
 
+# Domains of the placeholder emails generated for users that log in without
+# providing an email (bsn, kvk, oidc). See User.has_usable_email.
+PLACEHOLDER_EMAIL_SUFFIXES = ("@example.org", "@localhost")
+
+
+def is_placeholder_email(value: str) -> bool:
+    """Whether ``value`` is a generated placeholder rather than a real email."""
+    return value.lower().endswith(PLACEHOLDER_EMAIL_SUFFIXES)
+
 
 def generate_uuid_image_name(instance, filename):
     filename, file_extension = os.path.splitext(filename)
@@ -696,12 +705,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         via oidc but no valid email could be retrieved from an external source, and
         are overridden with user input via the NecessaryUserForm).
         """
-        return self.email and not self.email.endswith(
-            (
-                "@example.org",
-                "@localhost",
-            )
-        )
+        return bool(self.email) and not is_placeholder_email(self.email)
 
     def get_contact_update_url(self):
         return reverse("profile:contact_edit", kwargs={"uuid": self.uuid})

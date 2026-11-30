@@ -231,6 +231,26 @@ class eSuiteServiceTestCase(TestCase, DisableRequestLogMixin):
 
             self.assertIsNone(m.last_request.json()["telefoonnummerAlternatief"])
 
+    def test_update_klant_from_user_never_sends_placeholder_email(self):
+        user = DigidUserFactory(email="generated@example.org", phonenumber="0100000000")
+
+        klant = Klant(
+            url=f"{KLANTEN_ROOT}klant/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            bronorganisatie="123456789",
+            klantnummer="12345678",
+            emailadres="real@example.com",
+            telefoonnummer="0100000000",
+        )
+
+        with requests_mock.mock() as m:
+            m.patch(klant.url, json=asdict(klant))
+
+            self.service.update_klant_from_user(
+                klant, user, update_fields=["emailadres", "telefoonnummer"]
+            )
+
+            self.assertEqual(m.last_request.json(), {"telefoonnummer": "0100000000"})
+
     def test_update_klant_from_user_sends_alternative_phone_from_digital_address(self):
         user = DigidUserFactory(
             phonenumber="0611111111",
@@ -453,6 +473,22 @@ class UpdateUserFromKlantDigitalAddressTestCase(TestCase, DisableRequestLogMixin
     def test_no_push_back_when_esuite_has_email(self):
         user = DigidUserFactory(email="user@example.com")
         klant = self._make_klant(emailadres="user@example.com")
+
+        with requests_mock.mock() as m:
+            m.patch(klant.url, json=self.data.klant_bsn)
+            self.service.update_user_from_klant(klant, user)
+
+        self.assertEqual(len(m.request_history), 0)
+
+    def test_no_push_back_of_placeholder_email(self):
+        user = DigidUserFactory(email="generated@example.org")
+        DigitalAddressFactory(
+            user=user,
+            type=DigitalAddressType.email,
+            value="generated@example.org",
+            is_standard_for_type=True,
+        )
+        klant = self._make_klant(emailadres="")
 
         with requests_mock.mock() as m:
             m.patch(klant.url, json=self.data.klant_bsn)

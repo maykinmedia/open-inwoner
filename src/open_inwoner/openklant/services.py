@@ -70,7 +70,7 @@ from zgw_consumers.models.services import Service as ServiceConfig
 from zgw_consumers.utils import pagination_helper
 
 from open_inwoner.accounts.choices import DigitalAddressType, NotificationChannelChoice
-from open_inwoner.accounts.models import DigitalAddress, User
+from open_inwoner.accounts.models import DigitalAddress, User, is_placeholder_email
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant import metrics as openklant_metrics
 from open_inwoner.openklant.api_models import (
@@ -478,11 +478,14 @@ class eSuiteKlantenService(
                 )
 
         # Push-back: if eSuite has no email, push the local standard email DA there
+        # (unless it is a generated placeholder).
         if not klant.emailadres:
             local_standard_email = user.digital_addresses.filter(
                 type=DigitalAddressType.email, is_standard_for_type=True
             ).first()
-            if local_standard_email:
+            if local_standard_email and not is_placeholder_email(
+                local_standard_email.value
+            ):
                 self.partial_update_klant(
                     klant, {"emailadres": local_standard_email.value}
                 )
@@ -538,6 +541,10 @@ class eSuiteKlantenService(
             for field in the_keys:
                 if field not in update_fields:
                     del update_data[field]
+
+        # Never overwrite the klant's email with a generated placeholder
+        if is_placeholder_email(user.email):
+            update_data.pop("emailadres", None)
 
         klant = self.partial_update_klant(klant, update_data)
         system_action(
@@ -2181,12 +2188,15 @@ class OpenKlant2Service(
             )
 
         # Push-back: if OpenKlant has no standard email (including when it has
-        # no email addresses at all), push the local standard email as the default.
+        # no email addresses at all), push the local standard email as the default
+        # (unless it is a generated placeholder).
         if not remote_standard_uuid_by_type[DigitalAddressType.email]:
             local_standard_email = user.digital_addresses.filter(
                 type=DigitalAddressType.email, is_standard_for_type=True
             ).first()
-            if local_standard_email:
+            if local_standard_email and not is_placeholder_email(
+                local_standard_email.value
+            ):
                 remote_adres, created = self.get_or_create_digitaal_adres_for_partij(
                     partij_uuid=partij_uuid,
                     soort_adres="email",
@@ -2226,6 +2236,11 @@ class OpenKlant2Service(
         }
 
         for address in user.digital_addresses.all():
+            # Generated placeholder emails are never sent to OpenKlant
+            if address.type == DigitalAddressType.email and is_placeholder_email(
+                address.value
+            ):
+                continue
             soort_adres = cast(
                 Literal["email", "telefoonnummer"],
                 "email"
