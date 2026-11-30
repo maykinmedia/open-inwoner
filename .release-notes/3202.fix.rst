@@ -1,0 +1,1 @@
+Persoonsgegevens uit de BRP (naam en adres) werden alleen bij de eerste keer inloggen met DigiD opgehaald. Wijzigingen in de BRP, zoals een verhuizing of naamswijziging, werden daarna niet meer overgenomen in het profiel. Dit is nu aangepast, zodat deze gegevens bij elke keer inloggen opnieuw uit de BRP worden opgehaald.
