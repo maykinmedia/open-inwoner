@@ -1964,6 +1964,30 @@ class OpenKlant2Service(
                         result.addresses_updated += 1
                     continue
 
+                # UUID unknown, but the user already has a local address with
+                # this value (e.g. created locally and not yet pushed): link it
+                # instead of creating a second one, which would violate
+                # unique_digital_address_per_user_type_value.
+                existing_address = user.digital_addresses.filter(
+                    type=digital_address_type, value=value
+                ).first()
+                if existing_address is not None:
+                    if existing_address in local_by_uuid.values():
+                        # Already linked to another remote address with the
+                        # same value: a duplicate on the remote side.
+                        logger.debug(
+                            "skipping remote address: duplicates another remote address",
+                            partij_uuid=partij_uuid,
+                            adres_uuid=remote_ok_uuid,
+                        )
+                        continue
+                    DigitaalAdresOpenKlantMapping.objects.create(
+                        digital_address=existing_address, ok_uuid=remote_ok_uuid
+                    )
+                    local_by_uuid[remote_ok_uuid] = existing_address
+                    result.addresses_linked += 1
+                    continue
+
                 # UUID unknown -> create new address + mapping, unless the email is owned by another user
                 if (
                     digital_address_type == DigitalAddressType.email
@@ -2104,6 +2128,10 @@ class OpenKlant2Service(
                 change_summary.append(
                     f"deleted {result.addresses_deleted} digital address(es)"
                 )
+            if result.addresses_linked:
+                change_summary.append(
+                    f"linked {result.addresses_linked} digital address(es)"
+                )
             if result.user_fields_updated:
                 change_summary.append(
                     f"updated user fields: {', '.join(sorted(result.user_fields_updated))}"
@@ -2126,6 +2154,10 @@ class OpenKlant2Service(
         if result.addresses_deleted:
             openklant_metrics.inbound_sync_address_operations.add(
                 result.addresses_deleted, attributes={"operation": "deleted"}
+            )
+        if result.addresses_linked:
+            openklant_metrics.inbound_sync_address_operations.add(
+                result.addresses_linked, attributes={"operation": "linked"}
             )
         if result.email_conflicts_skipped:
             openklant_metrics.email_address_conflicts.add(

@@ -554,6 +554,65 @@ class UpdateUserFromPartijTestCase(TestCase):
         user.refresh_from_db()
         self.assertIsNone(user.preferred_address)
 
+    def test_unknown_uuid_links_existing_unmapped_local_address(
+        self, mock_client_class
+    ):
+        """A local address not yet linked to OpenKlant is linked, not duplicated."""
+        remote_uuid = "12121212-1212-1212-1212-121212121212"
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_client.digitaal_adres.list.return_value = self._list_response(
+            [
+                self._make_adres(
+                    remote_uuid, "email", "user@example.com", is_standaard=True
+                )
+            ]
+        )
+
+        user = DigidUserFactory(email="user@example.com")
+        address = DigitalAddressFactory(
+            user=user,
+            type=DigitalAddressType.email,
+            value="user@example.com",
+            is_standard_for_type=True,
+        )
+
+        service = OpenKlant2Service(config=self.config)
+        result = service.update_user_from_partij(self._partij(), user)
+
+        self.assertEqual(list(user.digital_addresses.all()), [address])
+        self.assertEqual(str(address.openklant_mapping.ok_uuid), remote_uuid)
+        self.assertEqual(result.addresses_linked, 1)
+        self.assertEqual(result.addresses_created, 0)
+        mock_client.digitaal_adres.create.assert_not_called()
+
+    def test_unknown_uuid_with_duplicate_remote_value_is_skipped(
+        self, mock_client_class
+    ):
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_client.digitaal_adres.list.return_value = self._list_response(
+            [
+                self._make_adres(
+                    "13131313-1313-1313-1313-131313131313", "email", "dup@example.com"
+                ),
+                self._make_adres(
+                    "14141414-1414-1414-1414-141414141414", "email", "dup@example.com"
+                ),
+            ]
+        )
+
+        user = DigidUserFactory()
+
+        service = OpenKlant2Service(config=self.config)
+        result = service.update_user_from_partij(self._partij(), user)
+
+        self.assertEqual(
+            list(user.digital_addresses.values_list("value", flat=True)),
+            ["dup@example.com"],
+        )
+        self.assertEqual(result.addresses_created, 1)
+
 
 @patch("open_inwoner.openklant.services.build_zgw_client")
 class CreateKlantcontactTestCase(TestCase):

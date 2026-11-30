@@ -1,0 +1,4 @@
+Een digitaal adres dat al lokaal bestaat maar nog niet aan Open Klant
+gekoppeld is, wordt bij het synchroniseren vanuit Open Klant nu gekoppeld in
+plaats van dubbel aangemaakt; voorheen liet dit de synchronisatie bij elke
+login mislukken.
