@@ -99,6 +99,11 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         self.assertEqual(menu_data[0], self._home_item(current=True))
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
 
+    def test_menu_is_empty_when_homepage_has_no_children(self):
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual(menu_data, [])
+
     def test_menu_icons_from_draft_page_common_extension(self):
         page_with_icon = api.create_page(
             "Page With Icon",
