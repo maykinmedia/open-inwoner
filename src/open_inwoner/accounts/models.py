@@ -783,12 +783,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_bsn_user_with_brp(self) -> bool:
         """
-        Returns whether user is logged in with digid and data has
-        been requested from haal centraal
+        Returns whether the user has a BSN and their personal data has been
+        retrieved from Haal Centraal (BRP) at least once
         """
         return self.is_bsn_user and self.is_prepopulated
 
-    def populate_from_brp(self, persoon: BRP13Persoon | BRP2xPersoon) -> None:
+    def update_from_brp_data(self, persoon: BRP13Persoon | BRP2xPersoon) -> None:
         brp = BRPData.from_persoon(persoon)
         self.first_name = brp.first_name
         self.infix = brp.infix
