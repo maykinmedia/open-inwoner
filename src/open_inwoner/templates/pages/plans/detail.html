@@ -18,38 +18,8 @@
     {#  Upload notification #}
     {% notifications messages show_local_messages=True closable=True %}
 
-    <aside class="dashboard plan-contact" aria-label="Dashboard">
-        <ul class="dashboard__list">
-            <li class="dashboard__list-item">
-                <nl-paragraph>
-                    <span class="dashboard__item-label">{% trans "Aangemaakt door" %}:</span>
-                    <span class="plan-contact__information">
-                    <span class="plan-contact__info">{{ object.created_by.get_full_name }}</span>
-                    <span class="plan-contact__info">{{ object.created_by.email }}</span>
-                    </span>
-                </nl-paragraph>
-            </li>
-            <li class="dashboard__list-item">
-                <nl-paragraph>
-                    <span class="dashboard__item-label">{% trans "Deelnemers" %}:</span>
-                <span class="plan-contact__information">
-                {% for user in contact_users %}
-                    <span class="plan-contact__info">{{ user.get_full_name }}</span>
-                    <span class="plan-contact__info">{{ user.email }}</span>
-                {% endfor %}
-                </span>
-                </nl-paragraph>
-            </li>
-            <li class="dashboard__list-item">
-                <nl-paragraph>
-                    <span class="dashboard__item-label">{% trans "Samenwerking loopt tot" %}:</span>
-                <span class="plan-contact__information">
-                    <span class="plan-contact__info">{{ object.end_date }}</span>
-                </span>
-                </nl-paragraph>
-            </li>
-        </ul>
-    </aside>
+    {{ samenwerking_datasummary|json_script:"samenwerking_datasummary" }}
+    <oip-data-summary items-id="samenwerking_datasummary"></oip-data-summary>
 
     <section class="tabled tabled--flexible oip-section oip-section--bordered" aria-labelledby="goal">
         <div class="tabled__section">
