@@ -586,8 +586,8 @@ class DigiDOIDCFlowTests(OIDCMixin, WebTest):
 
         db_user = self.regular_users.get()
 
-        # User data was prepopulated, so this should not be called
-        mock_brp.assert_not_called()
+        # BRP data is refreshed on every login, also for prepopulated users
+        mock_brp.assert_called_once_with(db_user)
         self.assertEqual(db_user.id, user.id)
         self.assertEqual(db_user.bsn, "123456782")
         self.assertEqual(db_user.login_type, LoginTypeChoices.digid)
@@ -633,7 +633,8 @@ class DigiDOIDCFlowTests(OIDCMixin, WebTest):
         )
         new_user = User.objects.get(bsn="000000000")
 
-        mock_brp.assert_called_with(new_user)
+        # only fetched on login, not also when the user is created
+        mock_brp.assert_called_once_with(new_user)
         salt = "generate_email_from_bsn"
         hashed_bsn = md5(
             (salt + "000000000").encode(), usedforsecurity=False
