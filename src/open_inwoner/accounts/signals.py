@@ -9,7 +9,7 @@ from django.contrib.auth.signals import (
     user_login_failed,
 )
 from django.core.exceptions import ImproperlyConfigured
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import pre_save
 from django.dispatch import receiver
 from django.http import HttpRequest
 from django.urls import reverse
@@ -104,8 +104,8 @@ def update_user_on_login(sender, user, request, *args, **kwargs):
                 ),
             )
 
-    # update brp fields when login with digid and brp is configured
-    if user.is_bsn_user and not user.is_prepopulated:
+    # refresh brp fields on every login with a BSN, when brp is configured
+    if user.is_bsn_user:
         try:
             _update_user_from_brp(user)
         except Exception:
@@ -222,20 +222,6 @@ def log_user_login(sender, user, request, *args, **kwargs):
 def log_user_logout(sender, user, request, *args, **kwargs):
     if user:
         user_action(request, user, MESSAGE_TYPE["logout"])
-
-
-@receiver(post_save, sender=User)
-def on_bsn_change(instance, **kwargs):
-    if (
-        instance.is_bsn_user
-        and not instance.is_prepopulated
-        and getattr(instance, "_process_on_bsn_change_post_save", True)
-    ):
-        # workaround to not have a post_save-signal loop if we save() again from within this handler
-        # note: this used to be a pre_save, but we need a saved user for the timeline log of the BRP access
-        instance._process_on_bsn_change_post_save = False
-
-        _update_user_from_brp(instance)
 
 
 @receiver(pre_save, sender=User)
