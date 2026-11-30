@@ -72,6 +72,32 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             context = Context(sidenav(self._get_request(user=user, path=path)))
             return react_sidenav_data(context)
 
+    def _home_item(self, current=False):
+        return {
+            "href": self.home_page.get_absolute_url(),
+            "label": "Home",
+            "icon": None,
+            "current": current,
+            "counter": None,
+        }
+
+    def test_home_page_is_first_menu_item(self):
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        menu_data = self._get_menu_data(
+            self.regular_user, path=self.home_page.get_absolute_url()
+        )
+
+        self.assertEqual(menu_data[0], self._home_item(current=True))
+        self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
     def test_menu_icons_from_draft_page_common_extension(self):
         page_with_icon = api.create_page(
             "Page With Icon",
@@ -91,13 +117,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Regular user should see published page with icon
         regular_menu = self._get_menu_data(self.regular_user)
         expected_regular_menu = [
+            self._home_item(),
             {
                 "href": page_with_icon.get_absolute_url(),
                 "label": "Page With Icon",
                 "icon": "person",
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             regular_menu,
@@ -108,13 +135,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Staff user should see the same
         staff_menu = self._get_menu_data(self.staff_user)
         expected_staff_menu = [
+            self._home_item(),
             {
                 "href": page_with_icon.get_absolute_url(),
                 "label": "Page With Icon",
                 "icon": "person",
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             staff_menu,
@@ -136,13 +164,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Regular user should see page with null icon
         regular_menu = self._get_menu_data(self.regular_user)
         expected_regular_menu = [
+            self._home_item(),
             {
                 "href": page_without_icon.get_absolute_url(),
                 "label": "Page Without Icon",
                 "icon": None,
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             regular_menu,
@@ -153,13 +182,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Staff user should see the same structure
         staff_menu = self._get_menu_data(self.staff_user)
         expected_staff_menu = [
+            self._home_item(),
             {
                 "href": page_without_icon.get_absolute_url(),
                 "label": "Page Without Icon",
                 "icon": None,
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             staff_menu,
@@ -186,13 +216,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Regular user should see icon from draft version CommonExtension
         regular_menu = self._get_menu_data(self.regular_user)
         expected_regular_menu = [
+            self._home_item(),
             {
                 "href": page_draft_icon.get_absolute_url(),
                 "label": "Page Draft Icon",
                 "icon": "draft_icon",
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             regular_menu,
@@ -203,13 +234,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Staff user should see the same complete structure
         staff_menu = self._get_menu_data(self.staff_user)
         expected_staff_menu = [
+            self._home_item(),
             {
                 "href": page_draft_icon.get_absolute_url(),
                 "label": "Page Draft Icon",
                 "icon": "draft_icon",
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             staff_menu,
@@ -238,13 +270,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
         menu_data = self._get_menu_data(self.regular_user)
         expected_menu = [
+            self._home_item(),
             {
                 "href": inbox_page.get_absolute_url(),
                 "label": "My Messages",
                 "icon": None,
                 "current": False,
                 "counter": 7,
-            }
+            },
         ]
         self.assertEqual(
             menu_data,
@@ -278,6 +311,7 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         menu_data = self._get_menu_data(self.regular_user, path=visited_page_url)
 
         expected_menu = [
+            self._home_item(),
             {
                 "href": visited_page.get_absolute_url(),
                 "label": "Visited Page",
@@ -416,13 +450,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Menu in Dutch context should only contain Dutch page
         menu_data = self._get_menu_data(self.regular_user)
         expected_menu = [
+            self._home_item(),
             {
                 "href": dutch_page.get_absolute_url(),
                 "label": "Dutch Page",
                 "icon": None,
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             menu_data,
@@ -451,13 +486,14 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         # Menu should still generate successfully with counter as None
         menu_data = self._get_menu_data(self.regular_user)
         expected_menu = [
+            self._home_item(),
             {
                 "href": page_with_broken_counter.get_absolute_url(),
                 "label": "Broken Counter Page",
                 "icon": None,
                 "current": False,
                 "counter": None,
-            }
+            },
         ]
         self.assertEqual(
             menu_data,
