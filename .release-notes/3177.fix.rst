@@ -8,6 +8,12 @@ e-mailadres via de beheeromgeving worden nu ook doorgevoerd in de digitale
 adressen van de gebruiker.
 Een wijziging in alleen hoofdletters van het e-mailadres zorgt er niet langer
 voor dat het e-mailadres opnieuw geverifieerd moet worden.
+Gebruikers die zich registreren met e-mail en wachtwoord, of die voor het eerst
+inloggen via OIDC met een e-mailadres, krijgen nu direct hun e-mailadres (en
+eventueel telefoonnummer) als digitaal adres, zodat deze op de profielpagina
+staan en naar Open Klant worden gesynchroniseerd. Bij het koppelen van een
+bestaande gebruiker aan OIDC wordt het inlogtype van de digitale adressen nu
+ook bijgewerkt.
 Gegenereerde tijdelijke e-mailadressen (eindigend op @example.org of
 @localhost) worden niet langer naar eSuite of Open Klant gestuurd. Een
 digitaal adres dat al lokaal bestaat maar nog niet aan Open Klant gekoppeld

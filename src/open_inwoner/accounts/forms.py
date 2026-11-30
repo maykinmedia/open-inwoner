@@ -146,6 +146,19 @@ class CustomRegistrationForm(RegistrationForm):
         else:
             self.fields["phonenumber"].required = True
 
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        # A plain ModelForm.save() only writes the flat User fields, but the
+        # profile page and OpenKlant sync read from the DigitalAddress rows, so
+        # create the standard ones (mirrors NecessaryUserForm.save()).
+        # Placeholder emails are skipped, so they are never pushed to OpenKlant.
+        if commit:
+            if user.has_usable_email:
+                user.update_email(user.email)
+            if user.phonenumber:
+                user.update_phonenumber(user.phonenumber)
+        return user
+
 
 class BaseUserForm(forms.ModelForm):
     class Meta:

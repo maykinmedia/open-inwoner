@@ -272,6 +272,16 @@ class User(AbstractBaseUser, PermissionsMixin):
             matches = matches.exclude(login_type__in=EMAIL_SHAREABLE_LOGIN_TYPES)
         return matches.exists()
 
+    def sync_digital_addresses_login_type(self) -> None:
+        """
+        Copy the user's login type to all of its digital addresses.
+
+        DigitalAddress.login_type is denormalised from the user and drives the
+        database uniqueness constraint on email addresses, so it has to be
+        updated whenever the user's login type changes.
+        """
+        self.digital_addresses.update(login_type=self.login_type)
+
     @transaction.atomic
     def update_email(self, value: str) -> None:
         """Update email field and keep the standard email DigitalAddress in sync."""

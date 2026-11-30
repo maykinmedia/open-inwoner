@@ -19,7 +19,7 @@ from mozilla_django_oidc_db.constants import OIDC_ADMIN_CONFIG_IDENTIFIER
 from mozilla_django_oidc_db.tests.mixins import OIDCMixin
 from pyquery import PyQuery
 
-from open_inwoner.accounts.choices import LoginTypeChoices
+from open_inwoner.accounts.choices import DigitalAddressType, LoginTypeChoices
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.accounts.oidc_plugins.constants import (
     OIDC_DIGID_IDENTIFIER,
@@ -186,6 +186,7 @@ class OIDCFlowTests(OIDCMixin, TestCase):
             "sub": "some_username",
         }
         user = UserFactory.create(email="existing_user@example.com")
+        user.update_email(user.email)
         self.assertEqual(user.oidc_id, "")
         session = self.client.session
         session["oidc_states"] = {
@@ -213,6 +214,11 @@ class OIDCFlowTests(OIDCMixin, TestCase):
         self.assertEqual(user.oidc_id, "some_username")
         self.assertEqual(user.login_type, LoginTypeChoices.oidc)
         self.assertEqual(user.is_staff, False)
+        # The digital addresses' login type follows the user's
+        self.assertEqual(
+            list(user.digital_addresses.values_list("value", "login_type")),
+            [("existing_user@example.com", LoginTypeChoices.oidc)],
+        )
 
     @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.get_userinfo")
     @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.store_tokens")
@@ -474,6 +480,58 @@ class OIDCFlowTests(OIDCMixin, TestCase):
         self.assertEqual(new_user.oidc_id, "some_username")
         self.assertEqual(new_user.login_type, LoginTypeChoices.oidc)
         self.assertEqual(new_user.is_staff, False)
+        self.assertEqual(
+            list(
+                new_user.digital_addresses.values_list(
+                    "type", "value", "is_standard_for_type", "login_type"
+                )
+            ),
+            [
+                (
+                    DigitalAddressType.email,
+                    "new_user@example.com",
+                    True,
+                    LoginTypeChoices.oidc,
+                )
+            ],
+        )
+
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.get_userinfo")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.store_tokens")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.verify_token")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.get_token")
+    @patch(
+        "open_inwoner.configurations.models.SiteConfiguration.get_solo",
+        return_value=SiteConfiguration(openid_display=OpenIDDisplayChoices.regular),
+    )
+    def test_new_user_without_email_claim_gets_no_digital_address(
+        self,
+        mock_config_get_solo,
+        mock_get_token,
+        mock_verify_token,
+        mock_store_tokens,
+        mock_get_userinfo,
+    ):
+        OIDCClientFactory(with_admin=True, make_users_staff=False)
+        mock_get_userinfo.return_value = {"sub": "some_username"}
+        session = self.client.session
+        session["oidc_states"] = {
+            "mock": {
+                "nonce": "nonce",
+                "config_identifier": OIDC_ADMIN_CONFIG_IDENTIFIER,
+            }
+        }
+        session.save()
+
+        self.client.get(
+            reverse("oidc_authentication_callback"), {"code": "mock", "state": "mock"}
+        )
+
+        new_user = User.objects.get(oidc_id="some_username")
+        # The generated placeholder email must not become a digital address,
+        # or it would be pushed to OpenKlant.
+        self.assertFalse(new_user.has_usable_email)
+        self.assertEqual(list(new_user.digital_addresses.all()), [])
 
     def test_error_page_direct_access_forbidden(self):
         error_url = reverse("admin-oidc-error")
