@@ -65,7 +65,7 @@ def _update_user_from_brp(user: User):
         logger.info("no BRP data found for user", user=user)
         return
 
-    user.populate_from_brp(brp)
+    user.update_from_brp_data(brp)
 
     system_action(_("data was retrieved from haal centraal"), content_object=user)
 
