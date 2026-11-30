@@ -111,6 +111,40 @@ repository and create a pull request to the `main` branch of this project's
 repository. Your pull request will be reviewed, if applicable, feedback will be
 given and if everything is approved, it will be merged.
 
+#### Backporting
+
+To backport a merged pull request to a stable branch, use `bin/backport.sh`
+(requires an authenticated [GitHub CLI](https://cli.github.com/)):
+
+```bash
+bin/backport.sh <pr-number> <target-branch>   # e.g. bin/backport.sh 3273 stable/2.5.x
+```
+
+The script creates a branch `backport/<target-branch>/<source-branch>` from the
+target branch and cherry-picks the commits of the pull request onto it. Each
+commit gets a `Backport-Of: #<pr-number>` trailer. When it is done, it prints
+the commands to push the branch and open the pull request, including the issues
+of the original pull request.
+
+> [!IMPORTANT]
+>
+> Use the commands printed by the script to create the pull request, not the
+> link printed by `git push` or the "Compare & pull request" button on GitHub.
+> Those target the default branch and leave out the title and description the
+> script prepares.
+
+If a cherry-pick stops on a conflict, resolve it, run
+`git cherry-pick --continue` until all commits are applied, and then finish
+with:
+
+```bash
+bin/backport.sh --continue
+```
+
+GitHub does not link a pull request into a release branch to its issues
+automatically. Link them by hand in the "Development" sidebar of the new pull
+request.
+
 ### Updating the changelog
 
 In most cases, you should also document your changes in the release notes. Do
