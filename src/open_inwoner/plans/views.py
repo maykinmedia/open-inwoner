@@ -225,7 +225,26 @@ class PlanDetailView(
         context = super().get_context_data(**kwargs)
         self.object.refresh_from_db()
 
-        context["contact_users"] = obj.get_other_users(user)
+        contact_users = obj.get_other_users(user)
+
+        context["contact_users"] = contact_users
+        context["samenwerking_datasummary"] = [
+            {
+                "label": _("Aangemaakt door"),
+                "value": f"{obj.created_by.get_full_name()} ({obj.created_by.email})",
+            },
+            {
+                "label": _("Deelnemers"),
+                "value": ", ".join(
+                    f"{contact.get_full_name()} ({contact.email})"
+                    for contact in contact_users
+                ),
+            },
+            {
+                "label": _("Samenwerking loopt tot"),
+                "value": obj.end_date,
+            },
+        ]
         context["is_creator"] = user == obj.created_by
         context["anchors"] = [
             ("#goal", _("Doel en omschrijving")),
