@@ -159,6 +159,17 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
             return self.UserModel.objects.none()
         return self.UserModel.objects.filter(**{"oidc_id__iexact": unique_id})
 
+    def update_user(self, user, claims):
+        # The library writes the mapped claims (by default including the email)
+        # directly onto the user on every login, which would leave the standard
+        # email DigitalAddress (read by the profile page and the OpenKlant
+        # sync) behind. Placeholder emails are not written to it.
+        old_email = user.email
+        user = super().update_user(user, claims)
+        if user.email != old_email and user.has_usable_email:
+            user.update_email(user.email)
+        return user
+
 
 class DigiDOIDCBackend(LogMixin, OIDCAuthenticationBackend):
     OIP_UNIQUE_ID_USER_FIELDNAME = "bsn"

@@ -13,3 +13,6 @@ Gegenereerde tijdelijke e-mailadressen (eindigend op @example.org of
 digitaal adres dat al lokaal bestaat maar nog niet aan Open Klant gekoppeld
 is, wordt bij het synchroniseren vanuit Open Klant nu gekoppeld in plaats van
 dubbel aangemaakt; voorheen liet dit de synchronisatie bij elke login mislukken.
+Als het e-mailadres van een beheerder bij het inloggen via OIDC is gewijzigd,
+wordt het nieuwe e-mailadres nu ook doorgevoerd in de digitale adressen van de
+gebruiker.

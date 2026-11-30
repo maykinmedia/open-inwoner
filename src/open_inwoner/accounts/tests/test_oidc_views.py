@@ -278,6 +278,57 @@ class OIDCFlowTests(OIDCMixin, TestCase):
         "open_inwoner.configurations.models.SiteConfiguration.get_solo",
         return_value=SiteConfiguration(openid_display=OpenIDDisplayChoices.regular),
     )
+    def test_changed_email_claim_updates_standard_digital_address(
+        self,
+        mock_config_get_solo,
+        mock_get_token,
+        mock_verify_token,
+        mock_store_tokens,
+        mock_get_userinfo,
+    ):
+        OIDCClientFactory(with_admin=True, make_users_staff=False)
+        mock_get_userinfo.return_value = {
+            "email": "new@example.com",
+            "sub": "some_username",
+        }
+        user = UserFactory.create(
+            oidc_id="some_username",
+            email="old@example.com",
+            login_type=LoginTypeChoices.oidc,
+        )
+        user.update_email(user.email)
+        session = self.client.session
+        session["oidc_states"] = {
+            "mock": {
+                "nonce": "nonce",
+                "config_identifier": OIDC_ADMIN_CONFIG_IDENTIFIER,
+            }
+        }
+        session.save()
+
+        self.client.get(
+            reverse("oidc_authentication_callback"), {"code": "mock", "state": "mock"}
+        )
+
+        user.refresh_from_db()
+        self.assertEqual(user.email, "new@example.com")
+        self.assertEqual(
+            list(
+                user.digital_addresses.values_list(
+                    "type", "value", "is_standard_for_type"
+                )
+            ),
+            [(DigitalAddressType.email, "new@example.com", True)],
+        )
+
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.get_userinfo")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.store_tokens")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.verify_token")
+    @patch("mozilla_django_oidc_db.backends.OIDCAuthenticationBackend.get_token")
+    @patch(
+        "open_inwoner.configurations.models.SiteConfiguration.get_solo",
+        return_value=SiteConfiguration(openid_display=OpenIDDisplayChoices.regular),
+    )
     def test_existing_case_sensitive_email_updates_user(
         self,
         mock_config_get_solo,
