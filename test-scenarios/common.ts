@@ -111,7 +111,6 @@ export async function loginWithDigiD(
   await page.getByRole('link', { name: 'Log in met DigiD' }).click();
 
   await fillKeycloakForm(page, username, password);
-
 }
 
 /**

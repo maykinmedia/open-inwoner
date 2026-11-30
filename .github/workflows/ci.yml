@@ -341,15 +341,15 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-                node-version-file: '.nvmrc'
-                package-manager-cache: false
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci
 
       - name: Set up test environment
         run: |
-            npx playwright install --with-deps firefox chromium
+          npx playwright install --with-deps firefox chromium
 
       - name: Run e2e-tests
         run: npm run test:e2e
