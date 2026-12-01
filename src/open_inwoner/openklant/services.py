@@ -70,7 +70,7 @@ from zgw_consumers.models.services import Service as ServiceConfig
 from zgw_consumers.utils import pagination_helper
 
 from open_inwoner.accounts.choices import DigitalAddressType, NotificationChannelChoice
-from open_inwoner.accounts.models import DigitalAddress, User
+from open_inwoner.accounts.models import DigitalAddress, User, is_placeholder_email
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant import metrics as openklant_metrics
 from open_inwoner.openklant.api_models import (
@@ -402,8 +402,9 @@ class eSuiteKlantenService(
         with transaction.atomic():
             if (
                 klant.emailadres
-                and klant.emailadres != user.email
-                and (not User.objects.filter(email__iexact=klant.emailadres).exists())
+                # A difference in capitalisation only is not a change
+                and klant.emailadres.lower() != user.email.lower()
+                and not user.email_taken_by_other_user(klant.emailadres)
             ):
                 user.update_email(klant.emailadres)
                 changed_fields.append("email")
@@ -477,11 +478,14 @@ class eSuiteKlantenService(
                 )
 
         # Push-back: if eSuite has no email, push the local standard email DA there
+        # (unless it is a generated placeholder).
         if not klant.emailadres:
             local_standard_email = user.digital_addresses.filter(
                 type=DigitalAddressType.email, is_standard_for_type=True
             ).first()
-            if local_standard_email:
+            if local_standard_email and not is_placeholder_email(
+                local_standard_email.value
+            ):
                 self.partial_update_klant(
                     klant, {"emailadres": local_standard_email.value}
                 )
@@ -537,6 +541,10 @@ class eSuiteKlantenService(
             for field in the_keys:
                 if field not in update_fields:
                     del update_data[field]
+
+        # Never overwrite the klant's email with a generated placeholder
+        if is_placeholder_email(user.email):
+            update_data.pop("emailadres", None)
 
         klant = self.partial_update_klant(klant, update_data)
         system_action(
@@ -1959,17 +1967,52 @@ class OpenKlant2Service(
                 local_address = local_by_uuid.get(remote_ok_uuid)
                 if local_address is not None:
                     if local_address.value != value:
+                        # Keep the current local value if the new one is owned
+                        # by another user.
+                        if (
+                            digital_address_type == DigitalAddressType.email
+                            and user.email_taken_by_other_user(value)
+                        ):
+                            logger.debug(
+                                "skipping remote email address update: already owned by another user",
+                                partij_uuid=partij_uuid,
+                                adres_uuid=remote_ok_uuid,
+                            )
+                            result.email_conflicts_skipped += 1
+                            continue
                         local_address.value = value
                         local_address.save(update_fields=["value"])
                         result.addresses_updated += 1
                     continue
 
+                # UUID unknown, but the user already has a local address with
+                # this value (e.g. created locally and not yet pushed): link it
+                # instead of creating a second one, which would violate
+                # unique_digital_address_per_user_type_value.
+                existing_address = user.digital_addresses.filter(
+                    type=digital_address_type, value=value
+                ).first()
+                if existing_address is not None:
+                    if existing_address in local_by_uuid.values():
+                        # Already linked to another remote address with the
+                        # same value: a duplicate on the remote side.
+                        logger.debug(
+                            "skipping remote address: duplicates another remote address",
+                            partij_uuid=partij_uuid,
+                            adres_uuid=remote_ok_uuid,
+                        )
+                        continue
+                    DigitaalAdresOpenKlantMapping.objects.create(
+                        digital_address=existing_address, ok_uuid=remote_ok_uuid
+                    )
+                    local_by_uuid[remote_ok_uuid] = existing_address
+                    result.addresses_linked += 1
+                    continue
+
                 # UUID unknown -> create new address + mapping, unless the email is owned by another user
                 if (
                     digital_address_type == DigitalAddressType.email
-                    and User.objects.filter(email__iexact=value)
-                    .exclude(pk=user.pk)
-                    .exists()
+                    and user.email_taken_by_other_user(value)
                 ):
                     logger.debug(
                         "skipping remote email address: already owned by another user",
@@ -2038,10 +2081,13 @@ class OpenKlant2Service(
             # user.preferred_address) in sync with the remote standard addresses.
             email_uuid = remote_standard_uuid_by_type[DigitalAddressType.email]
             if email_uuid and (email_address := local_by_uuid.get(email_uuid)):
-                if email_address.value != user.email and not (
-                    User.objects.filter(email__iexact=email_address.value)
-                    .exclude(pk=user.pk)
-                    .exists()
+                # Compared exactly (unlike the eSuite sync): the standard
+                # address was already updated in place in Phase 1, so a change
+                # in capitalisation has to be mirrored to keep user.email
+                # identical to its DigitalAddress.
+                if (
+                    email_address.value != user.email
+                    and not user.email_taken_by_other_user(email_address.value)
                 ):
                     user.email = email_address.value
                     result.user_fields_updated.add("email")
@@ -2104,6 +2150,10 @@ class OpenKlant2Service(
                 change_summary.append(
                     f"deleted {result.addresses_deleted} digital address(es)"
                 )
+            if result.addresses_linked:
+                change_summary.append(
+                    f"linked {result.addresses_linked} digital address(es)"
+                )
             if result.user_fields_updated:
                 change_summary.append(
                     f"updated user fields: {', '.join(sorted(result.user_fields_updated))}"
@@ -2127,6 +2177,10 @@ class OpenKlant2Service(
             openklant_metrics.inbound_sync_address_operations.add(
                 result.addresses_deleted, attributes={"operation": "deleted"}
             )
+        if result.addresses_linked:
+            openklant_metrics.inbound_sync_address_operations.add(
+                result.addresses_linked, attributes={"operation": "linked"}
+            )
         if result.email_conflicts_skipped:
             openklant_metrics.email_address_conflicts.add(
                 result.email_conflicts_skipped,
@@ -2134,12 +2188,15 @@ class OpenKlant2Service(
             )
 
         # Push-back: if OpenKlant has no standard email (including when it has
-        # no email addresses at all), push the local standard email as the default.
+        # no email addresses at all), push the local standard email as the default
+        # (unless it is a generated placeholder).
         if not remote_standard_uuid_by_type[DigitalAddressType.email]:
             local_standard_email = user.digital_addresses.filter(
                 type=DigitalAddressType.email, is_standard_for_type=True
             ).first()
-            if local_standard_email:
+            if local_standard_email and not is_placeholder_email(
+                local_standard_email.value
+            ):
                 remote_adres, created = self.get_or_create_digitaal_adres_for_partij(
                     partij_uuid=partij_uuid,
                     soort_adres="email",
@@ -2179,6 +2236,11 @@ class OpenKlant2Service(
         }
 
         for address in user.digital_addresses.all():
+            # Generated placeholder emails are never sent to OpenKlant
+            if address.type == DigitalAddressType.email and is_placeholder_email(
+                address.value
+            ):
+                continue
             soort_adres = cast(
                 Literal["email", "telefoonnummer"],
                 "email"
