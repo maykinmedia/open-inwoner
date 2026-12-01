@@ -336,7 +336,7 @@ def create_apphook_page(
         slug=hook_class.app_name,
         apphook=hook_class.__name__,
         apphook_namespace=hook_class.app_name,
-        in_navigation=True,
+        in_navigation=getattr(hook_class, "in_navigation", True),
         parent=parent_page,
     )
 

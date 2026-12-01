@@ -8,12 +8,14 @@ from django.urls import Resolver404, ResolverMatch, resolve, reverse
 from django.utils.translation import get_language
 
 import structlog
+from cms.app_base import CMSApp
 from cms.models import Page, PageContent
 from djangocms_versioning.constants import DRAFT, PUBLISHED
 from menus.base import NavigationNode
 from menus.menu_pool import menu_pool
 
 from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 
 register = template.Library()
 
@@ -38,9 +40,16 @@ class SideNavMenuData:
     ]
     """List of URL names that will be excluded from the sidenav menu."""
 
+    exclude_apphooks_from_menu: list[type[CMSApp]] = [SitemapApphook]
+    """
+    Apphooks whose pages are excluded from the sidenav menu, whatever their
+    page settings.
+    """
+
     def __init__(self, context, root_id: str = "home"):
         self.context = context
         self.root_id = root_id
+        self._excluded_page_ids: set[int] = set()
         try:
             self.request = context["request"]
         except KeyError as exc:
@@ -78,6 +87,14 @@ class SideNavMenuData:
         # Apply modifiers
         target_nodes = menu_renderer.apply_modifiers(
             target_nodes, namespace=None, root_id=self.root_id, post_cut=True
+        )
+
+        self._excluded_page_ids = set(
+            Page.objects.filter(
+                application_urls__in=[
+                    hook.__name__ for hook in self.exclude_apphooks_from_menu
+                ]
+            ).values_list("pk", flat=True)
         )
 
         menu_items = self._process_nodes_to_json([node] + target_nodes)
@@ -299,6 +316,10 @@ class SideNavMenuData:
             return False
 
     def _should_include_node(self, node: NavigationNode) -> bool:
+        if getattr(node, "id", None) in self._excluded_page_ids:
+            logger.debug("Excluding node of excluded apphook", node=node)
+            return False
+
         url = node.get_absolute_url()
 
         for excluded_url in self.exclude_urls_from_menu:

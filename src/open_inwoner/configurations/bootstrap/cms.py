@@ -37,6 +37,7 @@ from open_inwoner.cms.products.cms_plugins import (
 )
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.utils import page_setup
 from open_inwoner.mijn_afval.cms.cms_apps import MijnAfvalApphook
 from open_inwoner.openklant.cms_apps import OpenklantApphook
@@ -235,7 +236,7 @@ class CMSFooterConfig(ConfigurationModel):
         Field(
             description=(
                 "Adds a 'Pages List' plugin (the footer pages and the sitemap "
-                "link) to this footer block."
+                "page, if published) to this footer block."
             )
         ),
     ] = None
@@ -262,6 +263,7 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     openklant: CMSPageConfig | None = Field(default=None)
     mijn_afval: CMSPageConfig | None = Field(default=None)
     faq: CMSPageConfig | None = Field(default=None)
+    sitemap: CMSPageConfig | None = Field(default=None)
     mijn_vragen: CMSRedirectPageConfig | None = Field(default=None)
     mijn_afspraken: CMSRedirectPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
@@ -279,6 +281,7 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
     "openklant": OpenklantApphook,
     "mijn_afval": MijnAfvalApphook,
     "faq": FAQApphook,
+    "sitemap": SitemapApphook,
 }
 
 # maps the field name on CMSPagesConfigurationModel to the `reverse_id` its redirect
