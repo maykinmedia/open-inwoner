@@ -1,2 +1,5 @@
 Het zoeken, koppelen en aanmaken van gebruikers bij het inloggen via DigiD,
 eHerkenning, eIDAS en OIDC is herschreven en gebeurt nu op één plek.
+Het e-mailadres, het telefoonnummer en de digitale adressen van een
+gebruiker worden nu op één plek bijgewerkt, zodat ze niet meer uit elkaar
+kunnen lopen.

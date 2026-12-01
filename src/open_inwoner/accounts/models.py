@@ -34,6 +34,7 @@ from open_inwoner.utils.validators import (
     validate_vestiging,
 )
 
+from . import contact_details_store
 from .choices import (
     ContactTypeChoices,
     DigitalAddressType,
@@ -42,6 +43,8 @@ from .choices import (
     StatusChoices,
     TypeChoices,
 )
+from .contact_details import clear_primary, set_primary
+from .emails import is_placeholder_email
 from .managers import ActionQueryset, DigidManager, UserManager, eHerkenningManager
 from .query import InviteQuerySet, MessageQuerySet
 from .user_identification import (
@@ -60,15 +63,6 @@ if TYPE_CHECKING:
 # Users with these login types may share an email address with each other
 # (but not with users of any other login type).
 EMAIL_SHAREABLE_LOGIN_TYPES = (LoginTypeChoices.digid, LoginTypeChoices.eherkenning)
-
-# Domains of the placeholder emails generated for users that log in without
-# providing an email (bsn, kvk, oidc). See User.has_usable_email.
-PLACEHOLDER_EMAIL_SUFFIXES = ("@example.org", "@localhost")
-
-
-def is_placeholder_email(value: str) -> bool:
-    """Whether ``value`` is a generated placeholder rather than a real email."""
-    return value.lower().endswith(PLACEHOLDER_EMAIL_SUFFIXES)
 
 
 def generate_uuid_image_name(instance, filename):
@@ -274,13 +268,13 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def sync_digital_addresses_login_type(self) -> None:
         """
-        Copy the user's login type to all of its digital addresses.
+        Copy the user's (stored) login type to all of its digital addresses.
 
         DigitalAddress.login_type is denormalised from the user and drives the
         database uniqueness constraint on email addresses, so it has to be
         updated whenever the user's login type changes.
         """
-        self.digital_addresses.update(login_type=self.login_type)
+        contact_details_store.update(self, lambda details: details)
 
     @transaction.atomic
     def link_to_oidc(self, oidc_id: str) -> None:
@@ -292,53 +286,22 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.save()
         self.sync_digital_addresses_login_type()
 
-    @transaction.atomic
     def update_email(self, value: str) -> None:
         """Update email field and keep the standard email DigitalAddress in sync."""
-        # Remove any non-standard email DA with this value first to avoid
-        # violating unique_digital_address_per_user_type_value. The match is
-        # case-insensitive, so the user doesn't end up with two capitalisations
-        # of the same address (which the profile form rejects as duplicates).
-        self.digital_addresses.filter(
-            type=DigitalAddressType.email,
-            is_standard_for_type=False,
-            value__iexact=value,
-        ).delete()
-        self.email = value
-        self.save(update_fields=["email"])
-        DigitalAddress.objects.update_or_create(
-            user=self,
-            type=DigitalAddressType.email,
-            is_standard_for_type=True,
-            defaults={"value": value, "login_type": self.login_type},
+        contact_details_store.update(
+            self, lambda details: set_primary(details, DigitalAddressType.email, value)
         )
 
-    @transaction.atomic
     def update_phonenumber(self, value: str) -> None:
         """Update phonenumber field and keep the standard phone DigitalAddress in sync."""
-        if value:
-            # Remove any non-standard phone DA with this value first to avoid
-            # violating unique_digital_address_per_user_type_value.
-            self.digital_addresses.filter(
-                type=DigitalAddressType.phone,
-                is_standard_for_type=False,
-                value=value,
-            ).delete()
-            self.phonenumber = value
-            self.save(update_fields=["phonenumber"])
-            DigitalAddress.objects.update_or_create(
-                user=self,
-                type=DigitalAddressType.phone,
-                is_standard_for_type=True,
-                defaults={"value": value, "login_type": self.login_type},
-            )
-        else:
-            self.phonenumber = ""
-            self.save(update_fields=["phonenumber"])
-            self.digital_addresses.filter(
-                type=DigitalAddressType.phone,
-                is_standard_for_type=True,
-            ).delete()
+        contact_details_store.update(
+            self,
+            lambda details: (
+                set_primary(details, DigitalAddressType.phone, value)
+                if value
+                else clear_primary(details, DigitalAddressType.phone)
+            ),
+        )
 
     image = ImageCropField(
         verbose_name=_("Image"),

@@ -69,7 +69,13 @@ from zgw_consumers.concurrent import parallel
 from zgw_consumers.models.services import Service as ServiceConfig
 from zgw_consumers.utils import pagination_helper
 
+from open_inwoner.accounts import contact_details_store
 from open_inwoner.accounts.choices import DigitalAddressType, NotificationChannelChoice
+from open_inwoner.accounts.contact_details import (
+    Address,
+    ContactDetails,
+    replace_addresses,
+)
 from open_inwoner.accounts.models import DigitalAddress, User, is_placeholder_email
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant import metrics as openklant_metrics
@@ -459,16 +465,26 @@ class eSuiteKlantenService(
                 else ""
             )
             if desired_alternative != user.phonenumber_alternative:
-                user.digital_addresses.filter(
-                    type=DigitalAddressType.phone, is_standard_for_type=False
-                ).delete()
-                if desired_alternative:
-                    user.digital_addresses.create(
-                        type=DigitalAddressType.phone,
-                        value=desired_alternative,
-                        login_type=user.login_type,
-                        is_standard_for_type=False,
+
+                def replace_alternative(details: ContactDetails) -> ContactDetails:
+                    addresses = [
+                        a
+                        for a in details.of_type(DigitalAddressType.phone)
+                        if a.is_primary
+                    ]
+                    if desired_alternative:
+                        addresses.append(
+                            Address(
+                                type=DigitalAddressType.phone,
+                                value=desired_alternative,
+                                is_primary=False,
+                            )
+                        )
+                    return replace_addresses(
+                        details, DigitalAddressType.phone, addresses
                     )
+
+                contact_details_store.update(user, replace_alternative)
                 changed_fields.append("phonenumber_alternative")
 
             if changed_fields:

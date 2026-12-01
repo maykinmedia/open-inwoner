@@ -2,3 +2,6 @@ Gebruikers die via DigiD of eHerkenning (SAML) worden aangemaakt, krijgen nu
 een onbruikbaar wachtwoord in plaats van een leeg wachtwoord. Bij het
 inloggen via OIDC zonder e-mailadres wordt niet langer een bestaande
 gebruiker met e-mail en wachtwoord zonder e-mailadres overgenomen.
+Als op de profielpagina een extra e-mailadres of telefoonnummer als primair
+wordt gemarkeerd, blijft de koppeling van dat adres met Open Klant nu
+behouden.

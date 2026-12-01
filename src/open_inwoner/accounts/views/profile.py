@@ -19,12 +19,19 @@ import structlog
 from aldryn_apphooks_config.mixins import AppConfigMixin
 from view_breadcrumbs import BaseBreadcrumbMixin
 
+from open_inwoner.accounts import contact_details_store
 from open_inwoner.accounts.brp import BRPData
 from open_inwoner.accounts.choices import (
     ContactTypeChoices,
     DigitalAddressType,
     LoginTypeChoices,
     StatusChoices,
+)
+from open_inwoner.accounts.contact_details import (
+    Address,
+    ContactDetails,
+    clear_primary,
+    replace_addresses,
 )
 from open_inwoner.accounts.forms import (
     BrpUserForm,
@@ -446,49 +453,46 @@ class EditProfileView(
         """
         Persist one type's digital address formset.
 
-        Deletions run first.  Non-standard addresses are saved directly with the
-        correct type/login_type.  The standard address is always written via
-        User.update_email / User.update_phonenumber so that the User field
-        stays in sync.
+        The formset's list replaces the user's addresses of this type; the
+        contact details store writes the difference and keeps the user's flat
+        field in sync with the primary address.
         """
-        for form in formset.deleted_forms:
-            if form.instance.pk:
-                form.instance.delete()
+        deleted_forms = set(formset.deleted_forms)
 
-        standard_value = None
-        non_standard_forms = []
+        def transition(details: ContactDetails) -> ContactDetails:
+            current = {a.id: a for a in details.of_type(address_type)}
+            addresses = []
+            for form in formset.forms:
+                if form in deleted_forms:
+                    continue
+                if value := form.cleaned_data.get("value", ""):
+                    addresses.append(
+                        Address(
+                            type=address_type,
+                            value=value,
+                            is_primary=bool(
+                                form.cleaned_data.get("is_standard_for_type")
+                            ),
+                            id=form.instance.pk,
+                        )
+                    )
+                elif form.instance.pk in current:
+                    # An existing address whose value was cleared (rather than
+                    # deleted) is left as it is.
+                    addresses.append(current[form.instance.pk])
 
-        for form in formset.forms:
-            if form in formset.deleted_forms:
-                continue
-            value = form.cleaned_data.get("value", "")
-            if not value:
-                continue
-            if form.cleaned_data.get("is_standard_for_type"):
-                standard_value = value
-            else:
-                non_standard_forms.append(form)
+            details = replace_addresses(details, address_type, addresses)
+            # Only clear the phone number when all phone addresses were
+            # explicitly removed, not when the formset had no initial forms.
+            if (
+                address_type == DigitalAddressType.phone
+                and not addresses
+                and formset.initial_form_count() > 0
+            ):
+                details = clear_primary(details, DigitalAddressType.phone)
+            return details
 
-        for form in non_standard_forms:
-            instance = form.instance
-            instance.user = user
-            instance.type = address_type
-            instance.value = form.cleaned_data["value"]
-            instance.is_standard_for_type = False
-            instance.login_type = user.login_type
-            instance.save()
-
-        if standard_value:
-            if address_type == DigitalAddressType.email:
-                user.update_email(standard_value)
-            else:
-                user.update_phonenumber(standard_value)
-        elif address_type == DigitalAddressType.phone:
-            # Only clear phonenumber when all phone addresses were explicitly removed,
-            # not when the formset was empty/unchanged with no initial forms.
-            has_remaining = bool(standard_value or non_standard_forms)
-            if not has_remaining and formset.initial_form_count() > 0:
-                user.update_phonenumber("")
+        contact_details_store.update(user, transition)
 
     def update_klant_via_openklant(
         self,
