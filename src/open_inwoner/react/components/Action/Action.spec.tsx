@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/preact';
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { Action, ACTION_DEFINITION } from '.';
+import type { ActionStatus } from './Action';
 import { WebComponentLoader } from '@react/lib/web-component';
 import { factoryAction } from '.';
 
@@ -64,7 +65,10 @@ describe('Action', () => {
   });
 
   it('falls back to neutral for an unknown status', () => {
-    const action = factoryAction({ label: 'Test label', status: 'onbekend' });
+    const action = factoryAction({
+      label: 'Test label',
+      status: 'onbekend' as unknown as ActionStatus,
+    });
     render(<Action {...action} />);
     expect(screen.getByText(/Test label/)).toHaveClass(
       'utrecht-status-badge--neutral'
