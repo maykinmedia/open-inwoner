@@ -19,6 +19,7 @@ from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.collaborate.cms_apps import CollaborateApphook
 from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.plugins.cms_plugins.appointments import UserAppointmentsPlugin
@@ -260,6 +261,7 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     profile: CMSProfilePageConfig | None = Field(default=None)
     openklant: CMSPageConfig | None = Field(default=None)
     mijn_afval: CMSPageConfig | None = Field(default=None)
+    faq: CMSPageConfig | None = Field(default=None)
     mijn_vragen: CMSRedirectPageConfig | None = Field(default=None)
     mijn_afspraken: CMSRedirectPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
@@ -276,6 +278,7 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
     "profile": ProfileApphook,
     "openklant": OpenklantApphook,
     "mijn_afval": MijnAfvalApphook,
+    "faq": FAQApphook,
 }
 
 # maps the field name on CMSPagesConfigurationModel to the `reverse_id` its redirect

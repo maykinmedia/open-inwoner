@@ -1,0 +1,6 @@
+cms_pages_config_enable: true
+cms_pages_config:
+  faq:
+    enabled: true
+    title: Veelgestelde vragen
+    menu_icon: quiz

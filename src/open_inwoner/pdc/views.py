@@ -67,8 +67,9 @@ class RedirectToLinkMixin:
 class FAQView(CommonPageMixin, TemplateView):
     template_name = "pages/faq.html"
 
+    @property
     def page_title(self):
-        return _("Veelgestelde vragen")
+        return get_cms_page_title(self.request, _("Veelgestelde vragen"))
 
     def get_context_data(self, **kwargs):
         kwargs.update(faqs=Question.objects.general())
