@@ -3,11 +3,8 @@ from collections import defaultdict
 from django.core.management.base import BaseCommand
 
 from open_inwoner.accounts.choices import DigitalAddressType
-from open_inwoner.accounts.models import (
-    EMAIL_SHAREABLE_LOGIN_TYPES,
-    DigitalAddress,
-    User,
-)
+from open_inwoner.accounts.emails import EMAIL_SHAREABLE_LOGIN_TYPES
+from open_inwoner.accounts.models import DigitalAddress, User
 
 
 class Command(BaseCommand):
@@ -45,7 +42,7 @@ class Command(BaseCommand):
         num_duplicates = 0
         for email, user_ids in sorted(shared.items()):
             users = [users_by_id[user_id] for user_id in sorted(user_ids)]
-            # Mirrors User.email_taken_by_other_user(): sharing is only allowed
+            # Mirrors emails.is_email_taken(): sharing is only allowed
             # if every user involved has a shareable login type.
             if all(user.login_type in EMAIL_SHAREABLE_LOGIN_TYPES for user in users):
                 continue

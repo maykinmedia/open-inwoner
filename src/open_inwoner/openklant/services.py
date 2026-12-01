@@ -69,8 +69,16 @@ from zgw_consumers.concurrent import parallel
 from zgw_consumers.models.services import Service as ServiceConfig
 from zgw_consumers.utils import pagination_helper
 
+from open_inwoner.accounts import contact_details_store
 from open_inwoner.accounts.choices import DigitalAddressType, NotificationChannelChoice
-from open_inwoner.accounts.models import DigitalAddress, User, is_placeholder_email
+from open_inwoner.accounts.contact_details import (
+    FLAT_FIELDS,
+    Address,
+    ContactDetails,
+    FlatValueChanged,
+    replace_addresses,
+)
+from open_inwoner.accounts.models import User, is_placeholder_email
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant import metrics as openklant_metrics
 from open_inwoner.openklant.api_models import (
@@ -111,6 +119,7 @@ from open_inwoner.openklant.models import (
     KlantContactMomentAnswer,
     OpenKlant2Config,
 )
+from open_inwoner.openklant.reconcile import UNCHANGED, RemoteAddress, reconcile
 from open_inwoner.openklant.types import InboundOpenklantSyncResult
 from open_inwoner.openzaak.api_models import Zaak
 from open_inwoner.openzaak.models import ZGWApiGroupConfig
@@ -459,16 +468,26 @@ class eSuiteKlantenService(
                 else ""
             )
             if desired_alternative != user.phonenumber_alternative:
-                user.digital_addresses.filter(
-                    type=DigitalAddressType.phone, is_standard_for_type=False
-                ).delete()
-                if desired_alternative:
-                    user.digital_addresses.create(
-                        type=DigitalAddressType.phone,
-                        value=desired_alternative,
-                        login_type=user.login_type,
-                        is_standard_for_type=False,
+
+                def replace_alternative(details: ContactDetails) -> ContactDetails:
+                    addresses = [
+                        a
+                        for a in details.of_type(DigitalAddressType.phone)
+                        if a.is_primary
+                    ]
+                    if desired_alternative:
+                        addresses.append(
+                            Address(
+                                type=DigitalAddressType.phone,
+                                value=desired_alternative,
+                                is_primary=False,
+                            )
+                        )
+                    return replace_addresses(
+                        details, DigitalAddressType.phone, addresses
                     )
+
+                contact_details_store.update(user, replace_alternative)
                 changed_fields.append("phonenumber_alternative")
 
             if changed_fields:
@@ -1919,223 +1938,75 @@ class OpenKlant2Service(
         """
         partij_uuid = partij["uuid"]
         remote_adressen = self.retrieve_digitale_addressen_for_partij(partij_uuid)
-        remote_uuids = {adres["uuid"] for adres in remote_adressen}
+        remote = tuple(RemoteAddress.from_digitaal_adres(a) for a in remote_adressen)
         preferred_ref = partij.get("voorkeursDigitaalAdres")
 
-        result = InboundOpenklantSyncResult()
-
         with transaction.atomic():
-            local_by_uuid: dict[str, DigitalAddress] = {
-                str(mapping.ok_uuid): mapping.digital_address
-                for mapping in DigitaalAdresOpenKlantMapping.objects.filter(
+            local = contact_details_store.load(user, for_update=True)
+            links = {
+                address_id: str(ok_uuid)
+                for address_id, ok_uuid in DigitaalAdresOpenKlantMapping.objects.filter(
                     digital_address__user=user
-                ).select_related("digital_address")
+                ).values_list("digital_address_id", "ok_uuid")
             }
+            candidate_emails = {
+                r.value for r in remote if r.type == DigitalAddressType.email
+            } | {a.value for a in local.of_type(DigitalAddressType.email)}
+            reconciliation = reconcile(
+                local,
+                remote,
+                links=links,
+                preferred_uuid=str(preferred_ref["uuid"]) if preferred_ref else None,
+                taken_emails=user.emails_taken_by_other_users(candidate_emails),
+            )
+            events = contact_details_store.save(user, local, reconciliation.details)
 
-            # Track flat field values that lose their DA so we can restore the
-            # invariant (user.email/phonenumber always has a matching DA) below.
-            orphaned_flat_values: set[tuple[DigitalAddressType, str]] = set()
-
-            # Phase 1: reconcile local DigitalAddress rows against the remote list.
-
-            # - UUID gone -> delete local address (CASCADE removes the mapping)
-            for local_ok_uuid in list(local_by_uuid):
-                if local_ok_uuid not in remote_uuids:
-                    deleted_da = local_by_uuid.pop(local_ok_uuid)
-                    for da_type, flat_value in (
-                        (DigitalAddressType.email, user.email),
-                        (DigitalAddressType.phone, user.phonenumber),
-                    ):
-                        if (
-                            deleted_da.type == da_type
-                            and deleted_da.value == flat_value
-                        ):
-                            orphaned_flat_values.add((da_type, flat_value))
-                    deleted_da.delete()
-                    result.addresses_deleted += 1
-
-            for remote_adres in remote_adressen:
-                remote_ok_uuid = remote_adres["uuid"]
-                value = remote_adres["adres"]
-                digital_address_type = (
-                    DigitalAddressType.email
-                    if remote_adres["soortDigitaalAdres"] == "email"
-                    else DigitalAddressType.phone
+            result = InboundOpenklantSyncResult(
+                addresses_created=reconciliation.created,
+                addresses_updated=reconciliation.updated,
+                addresses_deleted=reconciliation.deleted,
+                addresses_linked=reconciliation.linked,
+                email_conflicts_skipped=reconciliation.conflicts_skipped,
+                orphaned_addresses_restored=reconciliation.restored,
+                user_fields_updated={
+                    FLAT_FIELDS[event.type]
+                    for event in events
+                    if isinstance(event, FlatValueChanged)
+                },
+            )
+            if reconciliation.conflicts_skipped:
+                logger.debug(
+                    "skipped remote email addresses already owned by another user",
+                    partij_uuid=partij_uuid,
+                    count=reconciliation.conflicts_skipped,
                 )
 
-                # - UUID known -> update value in place
-                local_address = local_by_uuid.get(remote_ok_uuid)
-                if local_address is not None:
-                    if local_address.value != value:
-                        # Keep the current local value if the new one is owned
-                        # by another user.
-                        if (
-                            digital_address_type == DigitalAddressType.email
-                            and user.email_taken_by_other_user(value)
-                        ):
-                            logger.debug(
-                                "skipping remote email address update: already owned by another user",
-                                partij_uuid=partij_uuid,
-                                adres_uuid=remote_ok_uuid,
-                            )
-                            result.email_conflicts_skipped += 1
-                            continue
-                        local_address.value = value
-                        local_address.save(update_fields=["value"])
-                        result.addresses_updated += 1
-                    continue
-
-                # UUID unknown, but the user already has a local address with
-                # this value (e.g. created locally and not yet pushed): link it
-                # instead of creating a second one, which would violate
-                # unique_digital_address_per_user_type_value.
-                existing_address = user.digital_addresses.filter(
-                    type=digital_address_type, value=value
-                ).first()
-                if existing_address is not None:
-                    if existing_address in local_by_uuid.values():
-                        # Already linked to another remote address with the
-                        # same value: a duplicate on the remote side.
-                        logger.debug(
-                            "skipping remote address: duplicates another remote address",
-                            partij_uuid=partij_uuid,
-                            adres_uuid=remote_ok_uuid,
-                        )
-                        continue
-                    DigitaalAdresOpenKlantMapping.objects.create(
-                        digital_address=existing_address, ok_uuid=remote_ok_uuid
-                    )
-                    local_by_uuid[remote_ok_uuid] = existing_address
-                    result.addresses_linked += 1
-                    continue
-
-                # UUID unknown -> create new address + mapping, unless the email is owned by another user
-                if (
-                    digital_address_type == DigitalAddressType.email
-                    and user.email_taken_by_other_user(value)
-                ):
-                    logger.debug(
-                        "skipping remote email address: already owned by another user",
-                        partij_uuid=partij_uuid,
-                        adres_uuid=remote_ok_uuid,
-                    )
-                    result.email_conflicts_skipped += 1
-                    continue
-
-                local_address = user.digital_addresses.create(
-                    type=digital_address_type,
-                    value=value,
-                    login_type=user.login_type,
-                )
-                DigitaalAdresOpenKlantMapping.objects.create(
-                    digital_address=local_address, ok_uuid=remote_ok_uuid
-                )
-                local_by_uuid[remote_ok_uuid] = local_address
-                result.addresses_created += 1
-
-            # Phase 2: sync is_standard_for_type from remote isStandaardAdres.
-            # Only acts when remote explicitly designates a standard; if remote
-            # has no standard for a type the local flag is left unchanged.
-            remote_standard_uuid_by_type = {
-                DigitalAddressType.email: next(
-                    (
-                        a["uuid"]
-                        for a in remote_adressen
-                        if a["soortDigitaalAdres"] == "email" and a["isStandaardAdres"]
-                    ),
-                    None,
-                ),
-                DigitalAddressType.phone: next(
-                    (
-                        a["uuid"]
-                        for a in remote_adressen
-                        if a["soortDigitaalAdres"] == "telefoonnummer"
-                        and a["isStandaardAdres"]
-                    ),
-                    None,
-                ),
+            # Link the addresses by their (unique) value, as new ones only got
+            # an id when saved
+            address_ids = {
+                (a.type, a.value): a.id
+                for a in contact_details_store.load(user).addresses
             }
-
-            # Types for which a remote-designated standard was actually applied
-            # to a local row this run -- distinct from remote_standard_uuid_by_type
-            # simply being non-None, since the designated address may not exist
-            # locally (e.g. its email is owned by another user and was skipped
-            # in Phase 1), in which case Phase 2 is a no-op for that type.
-            applied_standard_types: set[DigitalAddressType] = set()
-
-            for (
-                digital_address_type,
-                standard_uuid,
-            ) in remote_standard_uuid_by_type.items():
-                if standard_uuid and (
-                    standard_address := local_by_uuid.get(standard_uuid)
-                ):
-                    user.digital_addresses.filter(type=digital_address_type).update(
-                        is_standard_for_type=False
+            linked_ids = {
+                ok_uuid: address_ids[(address.type, address.value)]
+                for ok_uuid, address in reconciliation.links.items()
+            }
+            for ok_uuid, address_id in linked_ids.items():
+                if links.get(address_id) != ok_uuid:
+                    DigitaalAdresOpenKlantMapping.objects.update_or_create(
+                        digital_address_id=address_id, defaults={"ok_uuid": ok_uuid}
                     )
-                    standard_address.is_standard_for_type = True
-                    standard_address.save(update_fields=["is_standard_for_type"])
-                    applied_standard_types.add(digital_address_type)
 
-            # Phase 3: keep flat fields (user.email, user.phonenumber,
-            # user.preferred_address) in sync with the remote standard addresses.
-            email_uuid = remote_standard_uuid_by_type[DigitalAddressType.email]
-            if email_uuid and (email_address := local_by_uuid.get(email_uuid)):
-                # Compared exactly (unlike the eSuite sync): the standard
-                # address was already updated in place in Phase 1, so a change
-                # in capitalisation has to be mirrored to keep user.email
-                # identical to its DigitalAddress.
-                if (
-                    email_address.value != user.email
-                    and not user.email_taken_by_other_user(email_address.value)
-                ):
-                    user.email = email_address.value
-                    result.user_fields_updated.add("email")
-
-            phone_uuid = remote_standard_uuid_by_type[DigitalAddressType.phone]
-            if phone_uuid and (phone_address := local_by_uuid.get(phone_uuid)):
-                if phone_address.value != user.phonenumber:
-                    user.phonenumber = phone_address.value
-                    result.user_fields_updated.add("phonenumber")
-
-            if preferred_ref:
-                preferred_address = local_by_uuid.get(preferred_ref["uuid"])
-                if (
-                    preferred_address
-                    and user.preferred_address_id != preferred_address.pk
-                ):
-                    user.preferred_address = preferred_address
+            if reconciliation.preferred_uuid is not UNCHANGED:
+                preferred_id = (
+                    linked_ids[reconciliation.preferred_uuid]
+                    if reconciliation.preferred_uuid
+                    else None
+                )
+                if user.preferred_address_id != preferred_id:
+                    user.preferred_address_id = preferred_id
+                    user.save(update_fields=["preferred_address"])
                     result.user_fields_updated.add("preferred_address")
-            elif user.preferred_address_id is not None:
-                user.preferred_address = None
-                result.user_fields_updated.add("preferred_address")
-
-            if result.user_fields_updated:
-                user.save(update_fields=result.user_fields_updated)
-
-            # Restore invariant: if Phase 1 deleted the only DA that matched
-            # user.email or user.phonenumber, recreate it so the flat field is
-            # never left without a backing DigitalAddress.
-            for da_type, flat_value in orphaned_flat_values:
-                if (
-                    flat_value
-                    # Phase 2 already promoted a remote-designated standard
-                    # address for this type this run; restoring the stale
-                    # flat value as standard too would create a second
-                    # is_standard_for_type=True row for (user, type),
-                    # violating unique_standard_digital_address_per_user_type.
-                    and da_type not in applied_standard_types
-                    and not user.digital_addresses.filter(
-                        type=da_type, value=flat_value
-                    ).exists()
-                ):
-                    user.digital_addresses.create(
-                        type=da_type,
-                        value=flat_value,
-                        login_type=user.login_type,
-                        is_standard_for_type=True,
-                    )
-                    result.orphaned_addresses_restored += 1
 
             change_summary = []
             if result.addresses_created:
@@ -2190,7 +2061,9 @@ class OpenKlant2Service(
         # Push-back: if OpenKlant has no standard email (including when it has
         # no email addresses at all), push the local standard email as the default
         # (unless it is a generated placeholder).
-        if not remote_standard_uuid_by_type[DigitalAddressType.email]:
+        if not any(
+            r.type == DigitalAddressType.email and r.is_standard for r in remote
+        ):
             local_standard_email = user.digital_addresses.filter(
                 type=DigitalAddressType.email, is_standard_for_type=True
             ).first()

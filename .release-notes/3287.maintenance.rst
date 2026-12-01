@@ -1,0 +1,13 @@
+Het zoeken, koppelen en aanmaken van gebruikers bij het inloggen via DigiD,
+eHerkenning, eIDAS en OIDC is herschreven en gebeurt nu op één plek.
+Het e-mailadres, het telefoonnummer en de digitale adressen van een
+gebruiker worden nu op één plek bijgewerkt, zodat ze niet meer uit elkaar
+kunnen lopen.
+Of een profielwijziging naar eSuite of Open Klant wordt gestuurd, wordt nu
+bepaald aan de hand van wat er daadwerkelijk is gewijzigd. Als een wijziging
+de verificatie van het e-mailadres ongedaan maakt, wordt dit gelogd.
+Het synchroniseren van digitale adressen vanuit Open Klant is herschreven,
+zonder inhoudelijke wijzigingen.
+De controle of een e-mailadres al door een andere gebruiker wordt gebruikt,
+doet nu één opvraging voor alle te controleren adressen in plaats van één
+per adres.

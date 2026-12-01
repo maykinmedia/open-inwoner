@@ -1,11 +1,10 @@
-import contextlib
 from collections.abc import Generator
 from datetime import date
 from typing import Any
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
+from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
@@ -19,12 +18,24 @@ import structlog
 from aldryn_apphooks_config.mixins import AppConfigMixin
 from view_breadcrumbs import BaseBreadcrumbMixin
 
+from open_inwoner.accounts import contact_details_store
 from open_inwoner.accounts.brp import BRPData
 from open_inwoner.accounts.choices import (
     ContactTypeChoices,
     DigitalAddressType,
     LoginTypeChoices,
     StatusChoices,
+)
+from open_inwoner.accounts.contact_details import (
+    FLAT_FIELDS,
+    Address,
+    AddressAdded,
+    AddressChanged,
+    AddressRemoved,
+    ContactDetails,
+    FlatValueChanged,
+    clear_primary,
+    replace_addresses,
 )
 from open_inwoner.accounts.forms import (
     BrpUserForm,
@@ -47,7 +58,10 @@ from open_inwoner.laposta.forms import NewsletterSubscriptionForm
 from open_inwoner.laposta.models import LapostaConfig
 from open_inwoner.openklant.constants import KlantenServiceType
 from open_inwoner.openklant.exceptions import KlantAPIError
-from open_inwoner.openklant.models import KlantenSysteemConfig
+from open_inwoner.openklant.models import (
+    DigitaalAdresOpenKlantMapping,
+    KlantenSysteemConfig,
+)
 from open_inwoner.openklant.services import OpenKlant2Service, eSuiteKlantenService
 from open_inwoner.plans.models import Plan
 from open_inwoner.qmatic.services import get_appointments_for_user
@@ -320,72 +334,58 @@ class EditProfileView(
 
     def form_valid(self, form, email_formset, phone_formset):
         user: User = self.get_object()
-
-        # Capture current values before any saves for change detection.
-        old_email = user.email
-        old_phonenumber = user.phonenumber
         old_phonenumber_alternative = user.phonenumber_alternative
 
-        # Per-row snapshot so we can tell, after saving, whether any digital
-        # address was added/edited/removed -- changed_data below only tracks
-        # the flat email/phonenumber fields and misses that entirely.
-        pre_save_address_values = {
-            da.pk: da.value
-            for da in user.digital_addresses.filter(
-                type__in=(DigitalAddressType.email, DigitalAddressType.phone)
-            )
-        }
-
         failed_services: list[str] = []
-        changed_data: dict = {}
 
         with transaction.atomic():
             form.save()
 
-            # Collect OpenKlant mapping UUIDs for addresses about to be deleted,
-            # before _save_digital_address_formset cascade-deletes the mappings.
-            ok_uuids_to_delete = []
-            for formset in (email_formset, phone_formset):
-                for da_form in formset.deleted_forms:
-                    if da_form.instance.pk:
-                        with contextlib.suppress(ObjectDoesNotExist):
-                            ok_uuids_to_delete.append(
-                                da_form.instance.openklant_mapping.ok_uuid
-                            )
-
-            self._save_digital_address_formset(
-                email_formset, user, DigitalAddressType.email
-            )
-            self._save_digital_address_formset(
-                phone_formset, user, DigitalAddressType.phone
+            # Looked up before saving, as removing an address removes its
+            # mapping too
+            ok_uuid_by_address_id = dict(
+                DigitaalAdresOpenKlantMapping.objects.filter(
+                    digital_address__user=user
+                ).values_list("digital_address_id", "ok_uuid")
             )
 
-            # Reload to pick up values written by update_email / update_phonenumber.
+            events = contact_details_store.update(
+                user,
+                lambda details: self._apply_digital_address_formset(
+                    self._apply_digital_address_formset(
+                        details, email_formset, DigitalAddressType.email
+                    ),
+                    phone_formset,
+                    DigitalAddressType.phone,
+                ),
+            )
+            # Pick up the fields saved by the profile form
             user.refresh_from_db()
-            if user.email != old_email:
-                changed_data["email"] = user.email
-            if user.phonenumber != old_phonenumber:
-                changed_data["phonenumber"] = user.phonenumber
+
+            changed_data = {
+                FLAT_FIELDS[event.type]: event.after
+                for event in events
+                if isinstance(event, FlatValueChanged)
+            }
             new_alt = user.phonenumber_alternative
             if new_alt != old_phonenumber_alternative:
                 changed_data["phonenumber_alternative"] = new_alt
 
-            post_save_address_values = {
-                da.pk: da.value
-                for da in user.digital_addresses.filter(
-                    type__in=(DigitalAddressType.email, DigitalAddressType.phone)
-                )
-            }
-            # True for anything a plain email/phonenumber diff would miss: a
-            # newly added address, or an edit to one that isn't the standard
-            # (so it never touches user.email/phonenumber). changed_data only
-            # tracks the flat fields, but update_partij_from_user_data pushes
-            # every local address, standard or not -- so it must fire here too.
-            digital_addresses_changed = (
-                post_save_address_values != pre_save_address_values
+            ok_uuids_to_delete = [
+                ok_uuid_by_address_id[event.address.id]
+                for event in events
+                if isinstance(event, AddressRemoved)
+                and event.address.id in ok_uuid_by_address_id
+            ]
+            # update_partij_from_user_data pushes every local address, standard
+            # or not, so any change to an address has to be pushed, not only
+            # one that changes the flat fields.
+            digital_addresses_changed = any(
+                isinstance(event, AddressAdded | AddressChanged | AddressRemoved)
+                for event in events
             )
 
-            if changed_data or ok_uuids_to_delete or digital_addresses_changed:
+            if changed_data or digital_addresses_changed:
                 # Sync address changes to external APIs. API calls run inside
                 # the transaction so that a failure rolls back the DB writes
                 # too, keeping local state consistent with the remote. The
@@ -442,53 +442,44 @@ class EditProfileView(
         return HttpResponseRedirect(self.get_success_url())
 
     @staticmethod
-    def _save_digital_address_formset(formset, user, address_type: str) -> None:
+    def _apply_digital_address_formset(
+        details: ContactDetails, formset, address_type: str
+    ) -> ContactDetails:
         """
-        Persist one type's digital address formset.
-
-        Deletions run first.  Non-standard addresses are saved directly with the
-        correct type/login_type.  The standard address is always written via
-        User.update_email / User.update_phonenumber so that the User field
-        stays in sync.
+        The contact details with the (valid) formset's list of addresses
+        replacing the addresses of ``address_type``; the user's flat field
+        follows the primary address.
         """
-        for form in formset.deleted_forms:
-            if form.instance.pk:
-                form.instance.delete()
-
-        standard_value = None
-        non_standard_forms = []
-
+        deleted_forms = set(formset.deleted_forms)
+        current = {a.id: a for a in details.of_type(address_type)}
+        addresses = []
         for form in formset.forms:
-            if form in formset.deleted_forms:
+            if form in deleted_forms:
                 continue
-            value = form.cleaned_data.get("value", "")
-            if not value:
-                continue
-            if form.cleaned_data.get("is_standard_for_type"):
-                standard_value = value
-            else:
-                non_standard_forms.append(form)
+            if value := form.cleaned_data.get("value", ""):
+                addresses.append(
+                    Address(
+                        type=address_type,
+                        value=value,
+                        is_primary=bool(form.cleaned_data.get("is_standard_for_type")),
+                        id=form.instance.pk,
+                    )
+                )
+            elif form.instance.pk in current:
+                # An existing address whose value was cleared (rather than
+                # deleted) is left as it is.
+                addresses.append(current[form.instance.pk])
 
-        for form in non_standard_forms:
-            instance = form.instance
-            instance.user = user
-            instance.type = address_type
-            instance.value = form.cleaned_data["value"]
-            instance.is_standard_for_type = False
-            instance.login_type = user.login_type
-            instance.save()
-
-        if standard_value:
-            if address_type == DigitalAddressType.email:
-                user.update_email(standard_value)
-            else:
-                user.update_phonenumber(standard_value)
-        elif address_type == DigitalAddressType.phone:
-            # Only clear phonenumber when all phone addresses were explicitly removed,
-            # not when the formset was empty/unchanged with no initial forms.
-            has_remaining = bool(standard_value or non_standard_forms)
-            if not has_remaining and formset.initial_form_count() > 0:
-                user.update_phonenumber("")
+        details = replace_addresses(details, address_type, addresses)
+        # Only clear the phone number when all phone addresses were
+        # explicitly removed, not when the formset had no initial forms.
+        if (
+            address_type == DigitalAddressType.phone
+            and not addresses
+            and formset.initial_form_count() > 0
+        ):
+            details = clear_primary(details, DigitalAddressType.phone)
+        return details
 
     def update_klant_via_openklant(
         self,
