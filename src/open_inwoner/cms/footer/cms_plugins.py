@@ -7,10 +7,10 @@ from cms.plugin_base import CMSPluginBase
 from cms.plugin_pool import plugin_pool
 from djangocms_versioning.constants import PUBLISHED
 
-from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant.models import KlantenSysteemConfig
 
 from .models import CMSFlatPageModel
+from .utils import get_footer_cms_pages
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -22,10 +22,9 @@ class FooterPagesPlugin(CMSPluginBase):
     cache = False
 
     def render(self, context, instance, placeholder):
-        config = SiteConfiguration.get_solo()
         klant_config = KlantenSysteemConfig.get_solo()
 
-        cms_pages = config.get_ordered_cms_pages()
+        cms_pages = get_footer_cms_pages()
         user = context["request"].user
         if not user.is_authenticated:
             cms_pages = [

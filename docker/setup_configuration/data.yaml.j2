@@ -419,6 +419,10 @@ cms_pages_config:
     enabled: true
     title: Veelgestelde vragen
     menu_icon: quiz
+  # Kept out of the main menu by its apphook; listed in the footer instead.
+  sitemap:
+    enabled: true
+    title: Sitemap
   # "Mijn vragen" has no apphook of its own -- its views live inside the `cases`
   # app (`cases:contactmoment_list`), reachable so far only from a card on the
   # profile page. This adds it as its own page-tree node purely so the sidenav
@@ -439,8 +443,8 @@ cms_pages_config:
     requires_auth: true
     requires_auth_bsn_or_kvk: true
     menu_icon: calendar_today
-  # The footer's 'Pages List' plugin, which is also where the sitemap link comes
-  # from -- the footer is empty otherwise.
+  # The footer's 'Pages List' plugin, which is also where the sitemap page is
+  # listed -- the footer is empty otherwise.
   footer:
     pages_list: right
 

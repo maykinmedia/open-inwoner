@@ -20,6 +20,7 @@ from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.tests.cms_tools import (
     create_apphook_page,
@@ -306,31 +307,70 @@ class SitemapViewTest(TestCase):
         self.config = SiteConfiguration.objects.create(name="Test Site")
 
     def test_sitemap_renders_for_anonymous_user(self):
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
-        # Verify sitemap heading is present
-        self.assertContains(response, _("Links naar pagina's op "))
+        self.assertContains(
+            response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
+        )
 
     def test_sitemap_renders_for_authenticated_user(self):
         self.client.force_login(self.user)
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
-        # Verify sitemap heading is present
-        self.assertContains(response, _("Links naar pagina's op "))
+        self.assertContains(
+            response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
+        )
+
+    def test_sitemap_uses_cms_page_title(self):
+        create_apphook_page(SitemapApphook, title="Overzicht van de site")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertContains(
+            response,
+            '<h1 class="utrecht-heading-1">Overzicht van de site</h1>',
+            html=True,
+        )
+        self.assertContains(response, "<title>Overzicht van de site - ")
+
+    def test_sitemap_lists_itself(self):
+        create_apphook_page(SitemapApphook, title="Overzicht van de site")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertContains(
+            response,
+            '<span class="link__text">Overzicht van de site</span>',
+            count=1,
+            html=True,
+        )
+
+    def test_sitemap_listed_once_when_also_in_footer_pages(self):
+        page = create_apphook_page(SitemapApphook, title="Overzicht van de site")
+        self.config.cms_pages.add(page)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertContains(
+            response,
+            '<span class="link__text">Overzicht van de site</span>',
+            count=1,
+            html=True,
+        )
 
     def test_sitemap_includes_categories(self):
         cms_tools.create_apphook_page(ProductsApphook)
         category = CategoryFactory(published=True, visible_for_anonymous=True)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(category.name.encode(), response.content)
 
     def test_sitemap_includes_platform_pages(self):
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Home page"), content)
@@ -339,7 +379,7 @@ class SitemapViewTest(TestCase):
     def test_sitemap_hides_login_for_authenticated_users(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Login or create an account"), content)
@@ -351,13 +391,13 @@ class SitemapViewTest(TestCase):
         create_apphook_page(SSDApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn uitkeringen"), content)
 
     def test_sitemap_excludes_benefits_page_when_not_published(self):
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Mijn uitkeringen"), content)
@@ -366,7 +406,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(CasesApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn zaken"), content)
@@ -376,7 +416,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(CollaborateApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn samenwerkingen"), content)
@@ -385,7 +425,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(InboxApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn berichten"), content)
@@ -394,7 +434,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProductsApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Zelftest"), content)
@@ -403,7 +443,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn profiel"), content)
@@ -411,7 +451,7 @@ class SitemapViewTest(TestCase):
     def test_sitemap_excludes_profile_section_for_anonymous_users(self):
         create_apphook_page(ProfileApphook)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Mijn profiel"), content)
@@ -420,7 +460,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"selected_categories": True})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn Interessegebieden"), content)
@@ -429,7 +469,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"selected_categories": False})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Mijn Interessegebieden"), content)
@@ -438,7 +478,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"my_contacts": True})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Mijn contacten"), content)
@@ -447,7 +487,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"my_contacts": False})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Mijn contacten"), content)
@@ -457,7 +497,7 @@ class SitemapViewTest(TestCase):
         QuestionnaireStepFactory.create(published=True)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Zelfdiagnose"), content)
@@ -466,7 +506,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"selfdiagnose": True})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Zelfdiagnose"), content)
@@ -475,7 +515,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"actions": True})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Openstaande acties"), content)
@@ -484,7 +524,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"actions": False})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Openstaande acties"), content)
@@ -493,7 +533,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"notifications": True})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn(_("Notificatievoorkeuren"), content)
@@ -502,7 +542,7 @@ class SitemapViewTest(TestCase):
         create_apphook_page(ProfileApphook, config_args={"notifications": False})
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn(_("Notificatievoorkeuren"), content)
@@ -516,7 +556,7 @@ class SitemapViewTest(TestCase):
         ProfileConfig.objects.create(namespace="profile2", actions=False)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
 
@@ -527,7 +567,7 @@ class SitemapViewTest(TestCase):
         publish_page(page, "nl")
         self.config.cms_pages.add(page)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn("Privacy Policy", content)
@@ -545,7 +585,7 @@ class SitemapViewTest(TestCase):
         # Add to site configuration
         self.config.cms_pages.add(page)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertNotIn("Members Only", content)
@@ -564,7 +604,7 @@ class SitemapViewTest(TestCase):
         self.config.cms_pages.add(page)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
         content = response.content.decode()
 
         self.assertIn("Members Only", content)

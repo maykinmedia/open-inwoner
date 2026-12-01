@@ -9,6 +9,7 @@ from cms.models import Page, PageContent
 from djangocms_versioning.constants import PUBLISHED
 
 from open_inwoner.accounts.models import User
+from open_inwoner.cms.footer.utils import get_footer_cms_pages
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.utils.page_display import (
     benefits_page_is_published,
@@ -18,10 +19,10 @@ from open_inwoner.cms.utils.page_display import (
     products_page_is_published,
     profile_page_is_published,
 )
-from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant.models import KlantenSysteemConfig
 from open_inwoner.pdc.models.category import Category
 from open_inwoner.questionnaire.models import QuestionnaireStep
+from open_inwoner.utils.views import get_cms_page_title
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -146,9 +147,8 @@ def _get_footer_pages(is_authenticated: bool) -> list:
 
     Returns a list of page dictionaries, filtered by authentication if needed.
     """
-    config = SiteConfiguration.get_solo()
     klant_config = KlantenSysteemConfig.get_solo()
-    cms_footer_pages = list(config.get_ordered_cms_pages())
+    cms_footer_pages = get_footer_cms_pages()
 
     # Add contact form page at the beginning if enabled
     contact_form_page_ids = PageContent._original_manager.filter(
@@ -200,9 +200,6 @@ def _get_sitemap_pages(request) -> list:
     # Home page (always visible)
     pages.append({"url_name": "pages-root", "link_text": _("Home page")})
 
-    # Sitemap (always visible)
-    pages.append({"url_name": "sitemap", "link_text": _("Sitemap")})
-
     # Questionnaire page (Zelftest or Zelfdiagnose)
     pages.extend(_get_questionnaire_page(profile_config))
 
@@ -240,6 +237,7 @@ def sitemap(request):
         Category.get_root_nodes().published().visible_for_user(request.user)
     )
     context = {
+        "page_title": get_cms_page_title(request, _("Sitemap")),
         "category_nodes": [
             _get_category_data_for_user(category, request.user)
             for category in root_categories
