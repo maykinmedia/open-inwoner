@@ -145,5 +145,110 @@
       "product": 9103,
       "order": 0
     }
+  },
+  {
+    "model": "pdc.question",
+    "pk": 9101,
+    "fields": {
+      "category": null,
+      "product": null,
+      "question": "Hoe log ik in?",
+      "answer": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "U logt in met DigiD als inwoner, of met eHerkenning als ondernemer. Kies rechtsboven 'Inloggen'."
+              }
+            ]
+          }
+        ]
+      },
+      "order": 0
+    }
+  },
+  {
+    "model": "pdc.question",
+    "pk": 9102,
+    "fields": {
+      "category": null,
+      "product": null,
+      "question": "Waar vind ik de status van mijn aanvraag?",
+      "answer": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Na het inloggen ziet u uw lopende aanvragen onder 'Mijn aanvragen'. Daar staat per aanvraag de huidige status en welke documenten er zijn."
+              }
+            ]
+          }
+        ]
+      },
+      "order": 1
+    }
+  },
+  {
+    "model": "pdc.question",
+    "pk": 9103,
+    "fields": {
+      "category": null,
+      "product": null,
+      "question": "Hoe wijzig ik mijn contactgegevens?",
+      "answer": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ga na het inloggen naar 'Mijn profiel'. Daar kunt u uw e-mailadres en telefoonnummer aanpassen."
+              }
+            ]
+          }
+        ]
+      },
+      "order": 2
+    }
+  },
+  {
+    "model": "pdc.question",
+    "pk": 9104,
+    "fields": {
+      "category": null,
+      "product": null,
+      "question": "Ik heb een vraag die hier niet tussen staat. Wat nu?",
+      "answer": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Stel uw vraag via het contactformulier, of bel ons op werkdagen tussen 9:00 en 17:00 uur."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Wij reageren binnen vijf werkdagen."
+              }
+            ]
+          }
+        ]
+      },
+      "order": 3
+    }
   }
 ]

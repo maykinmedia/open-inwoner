@@ -5,7 +5,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.core.exceptions import ImproperlyConfigured
 from django.template import Context
 from django.test import RequestFactory, TestCase, override_settings
-from django.urls import NoReverseMatch, Resolver404, resolve
+from django.urls import Resolver404, resolve
 from django.utils import translation
 
 from cms import api
@@ -19,7 +19,8 @@ from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.context_processors import sidenav
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.tests.cms_tools import publish_page
+from open_inwoner.cms.faq.cms_apps import FAQApphook
+from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
 from open_inwoner.components.templatetags.menu import (
     SideNavMenuData,
     is_replaced_in_mobile_menu,
@@ -98,6 +99,30 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
         self.assertEqual(menu_data[0], self._home_item(current=True))
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
+    def test_faq_page_is_a_regular_menu_item(self):
+        faq_page = create_apphook_page(
+            FAQApphook,
+            title="Veelgestelde vragen",
+            extension_args={"menu_icon": "quiz"},
+            parent_page=self.home_page,
+        )
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual(
+            menu_data,
+            [
+                self._home_item(),
+                {
+                    "href": faq_page.get_absolute_url(),
+                    "label": "Veelgestelde vragen",
+                    "icon": "quiz",
+                    "current": False,
+                    "counter": None,
+                },
+            ],
+        )
 
     def test_menu_is_empty_when_homepage_has_no_children(self):
         menu_data = self._get_menu_data(self.regular_user)
@@ -554,90 +579,6 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             bool(context_b["sidenav_items"])
 
         self.assertEqual(mock_get_menu_data.call_count, 2)
-
-
-class TestExtraMenuItemGeneration(TestCase):
-    def setUp(self):
-        self.factory = RequestFactory()
-
-    def test_faq_menu_item_is_added_when_context_indicates_faq_available(self):
-        request = self.factory.get("/some-other-page/")
-        context = Context({"request": request, "has_general_faq_questions": True})
-
-        extra_items = SideNavMenuData(context).get_extra_menu_items()
-
-        expected_faq_item = {
-            "href": "/faq/",  # Based on reverse("general_faq")
-            "label": "Veelgestelde vragen",
-            "icon": "question_answer",
-            "current": False,
-            "counter": None,
-        }
-        self.assertEqual(
-            extra_items,
-            [expected_faq_item],
-            msg="FAQ item should be added when context indicates FAQ available",
-        )
-
-    def test_faq_menu_item_is_marked_current_when_user_is_on_faq_page(self):
-        request = self.factory.get("/faq/some-question/")
-        context = Context({"request": request, "has_general_faq_questions": True})
-
-        extra_items = SideNavMenuData(context).get_extra_menu_items()
-
-        expected_faq_item = {
-            "href": "/faq/",
-            "label": "Veelgestelde vragen",
-            "icon": "question_answer",
-            "current": True,
-            "counter": None,
-        }
-        self.assertEqual(
-            extra_items,
-            [expected_faq_item],
-            msg="FAQ item should be marked current when user is on FAQ page",
-        )
-
-    def test_no_extra_items_when_faq_not_available(self):
-        context_false = Context(
-            {"request": self.factory.get("/"), "has_general_faq_questions": False}
-        )
-        self.assertEqual(SideNavMenuData(context_false).get_extra_menu_items(), [])
-
-        # Test with missing key
-        context_missing = Context({"request": self.factory.get("/")})
-        self.assertEqual(SideNavMenuData(context_missing).get_extra_menu_items(), [])
-
-    def test_faq_item_without_request_in_context_defaults_to_not_current(self):
-        context = Context({"has_general_faq_questions": True})
-
-        with self.assertRaises(ValueError):
-            SideNavMenuData(context).get_extra_menu_items()
-
-    def test_no_extra_items_when_request_has_no_path_attribute(self):
-        request = object()  # no .path attribute
-        context = Context({"request": request, "has_general_faq_questions": True})
-
-        extra_items = SideNavMenuData(context).get_extra_menu_items()
-
-        self.assertEqual(extra_items, [])
-
-    def test_url_reverse_failures_are_handled_gracefully(self):
-        context = Context(
-            {"request": self.factory.get("/"), "has_general_faq_questions": True}
-        )
-
-        with patch("open_inwoner.components.templatetags.menu.reverse") as mock_reverse:
-            mock_reverse.side_effect = NoReverseMatch(
-                "general_faq URL pattern not found"
-            )
-
-            extra_items = SideNavMenuData(context).get_extra_menu_items()
-            self.assertEqual(
-                extra_items,
-                [],
-                msg="Should return empty list on URL failure",
-            )
 
 
 @override_settings(ROOT_URLCONF="open_inwoner.components.tests.test_urls")

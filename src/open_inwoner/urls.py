@@ -32,7 +32,6 @@ from open_inwoner.accounts.views import (
 )
 from open_inwoner.configurations import views
 from open_inwoner.core.views import sitemap
-from open_inwoner.pdc.views import FAQView
 
 handler500 = "open_inwoner.utils.views.server_error"
 admin.site.enable_nav_sidebar = False
@@ -132,7 +131,6 @@ urlpatterns = [
     path("eherkenning-oidc/", include("open_inwoner.accounts.eherkenning_urls")),
     path("eidas-oidc/", include("open_inwoner.accounts.eidas_urls")),
     path("login/failure/", OIDCFailureView.as_view(), name="oidc-error"),
-    path("faq/", FAQView.as_view(), name="general_faq"),
     path("kvk/", include("open_inwoner.kvk.urls")),
     path("", include("open_inwoner.search.urls", namespace="search")),
     path("cms-plugins/", include("open_inwoner.cms.plugins.urls")),

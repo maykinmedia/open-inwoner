@@ -1632,7 +1632,7 @@ class TestRegistrationNecessary(ClearCachesMixin, WebTest):
             reverse("profile:detail"),
             reverse("profile:data"),
             reverse("collaborate:plan_list"),
-            reverse("general_faq"),
+            reverse("faq:index"),
         ]
 
         for url in urls:

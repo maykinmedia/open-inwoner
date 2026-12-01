@@ -1,0 +1,3 @@
+De pagina Veelgestelde vragen is nu een CMS-pagina. Beheerders stellen de
+titel, het icoon en de plaats in het menu voortaan zelf in via de Pagina opties,
+net als bij de andere onderdelen.

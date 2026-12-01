@@ -415,6 +415,10 @@ cms_pages_config:
     title: Mijn afval
     requires_auth: true
     menu_icon: delete
+  faq:
+    enabled: true
+    title: Veelgestelde vragen
+    menu_icon: quiz
   # "Mijn vragen" has no apphook of its own -- its views live inside the `cases`
   # app (`cases:contactmoment_list`), reachable so far only from a card on the
   # profile page. This adds it as its own page-tree node purely so the sidenav
