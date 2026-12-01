@@ -6,3 +6,5 @@ kunnen lopen.
 Of een profielwijziging naar eSuite of Open Klant wordt gestuurd, wordt nu
 bepaald aan de hand van wat er daadwerkelijk is gewijzigd. Als een wijziging
 de verificatie van het e-mailadres ongedaan maakt, wordt dit gelogd.
+Het synchroniseren van digitale adressen vanuit Open Klant is herschreven,
+zonder inhoudelijke wijzigingen.
