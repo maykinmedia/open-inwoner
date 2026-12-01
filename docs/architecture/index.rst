@@ -30,6 +30,7 @@ For making use of these integrations in a pluggable fashion, OIP uses Django CMS
  * `inbox` exposes the internal messaging app to logged-in users (eg. Mijn Berichten)
  * `profile` exposes the profile to logged-in users (eg. Mijn Profiel)
  * `benefits` exposes functionality to download benefit specifications via SSD to logged-in users (eg. Mijn Uitkeringen)
+ * `faq` publishes the general frequently asked questions to anonymous and logged-in users (eg. Veelgestelde vragen)
 
 Each of these `cms` apps can be individually enabled or disabled by (de)activating a Django CMS apphook for that app via the CMS admin interface. Enabling the apphook enables the feature on the CMS page on which it is activated. Generic OIP Django apps like `accounts` are always active and provide overall authentication/authorization and user management features.
 

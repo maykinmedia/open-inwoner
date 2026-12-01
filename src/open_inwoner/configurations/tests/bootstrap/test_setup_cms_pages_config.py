@@ -18,6 +18,7 @@ from PIL import Image as PILImage
 
 from open_inwoner.cms.banner.models import BannerImage, BannerText
 from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.plugins.models.appointments import UserAppointments
 from open_inwoner.cms.plugins.models.tasks import TasksConfig
 from open_inwoner.cms.plugins.models.userfeed import UserFeed
@@ -60,6 +61,7 @@ CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT = str(
 CMS_PAGES_STEP_MIJN_AFSPRAKEN_REDIRECT = str(
     BASE_DIR / "cms_pages_step_mijn_afspraken_redirect.yaml"
 )
+CMS_PAGES_STEP_FAQ = str(BASE_DIR / "cms_pages_step_faq.yaml")
 
 
 def _page_is_published(hook_class) -> bool:
@@ -155,6 +157,21 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertTrue(extension.requires_auth)
         self.assertTrue(extension.requires_auth_bsn_or_kvk)
+
+    def test_faq_page_created_at_faq_url(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            yaml_source=CMS_PAGES_STEP_FAQ,
+        )
+
+        self.assertTrue(_page_is_published(FAQApphook))
+
+        page = Page.objects.get(application_urls=FAQApphook.__name__)
+
+        self.assertEqual(page.get_title("nl"), "Veelgestelde vragen")
+        self.assertEqual(page.get_absolute_url("nl"), "/faq/")
+        self.assertFalse(page.commonextension.requires_auth)
+        self.assertEqual(page.commonextension.menu_icon, "quiz")
 
     def test_only_enabled_pages_are_created(self):
         execute_single_step(

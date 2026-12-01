@@ -108,6 +108,10 @@ homepage map (`cms_pages_config.homepage.product_locations` in `data.yaml`) and
 the products' location lists. Their `geometry` is set directly, so loading them
 doesn't need the PDOK geocoder that saving one through the admin uses.
 
+It also has four general FAQ questions (no category or product), so the FAQ page
+(`cms_pages_config.faq` in `data.yaml`) has something to list. Their `order` is
+set directly, as `loaddata` skips the save that would number them.
+
 ## `superuser.json`
 
 Local superuser `admin` / `admin`. Development only.

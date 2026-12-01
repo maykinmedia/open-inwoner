@@ -4,8 +4,8 @@ from urllib.parse import urlparse
 from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
-from django.urls import NoReverseMatch, Resolver404, ResolverMatch, resolve, reverse
-from django.utils.translation import get_language, gettext_lazy as _
+from django.urls import Resolver404, ResolverMatch, resolve, reverse
+from django.utils.translation import get_language
 
 import structlog
 from cms.models import Page, PageContent
@@ -14,7 +14,6 @@ from menus.base import NavigationNode
 from menus.menu_pool import menu_pool
 
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.pdc.models import Question
 
 register = template.Library()
 
@@ -344,44 +343,8 @@ class SideNavMenuData:
             menu_items.append(menu_item)
             logger.debug("Added menu item", menu_item=menu_item)
 
-        extra_items = self.get_extra_menu_items()
-        complete_menu = menu_items + extra_items
-
-        logger.debug(
-            "Menu items counts",
-            base_items=len(menu_items),
-            extra_items=len(extra_items),
-            total=len(complete_menu),
-        )
-        return complete_menu
-
-    def get_extra_menu_items(self) -> List[MenuItem]:
-        request = self.context.get("request")
-        if not request or not hasattr(request, "path"):
-            return []
-
-        if not self.context.get("has_general_faq_questions", False):
-            return []
-
-        try:
-            faq_url = reverse("general_faq")
-            is_current = request.path.startswith(faq_url)
-        except NoReverseMatch:
-            logger.warning("Could not add FAQ menu item", exc_info=True)
-            return []
-
-        extra_items: List[MenuItem] = [
-            {
-                "href": faq_url,
-                "label": str(_("Veelgestelde vragen")),
-                "icon": "question_answer",
-                "current": is_current,
-                "counter": None,
-            }
-        ]
-
-        logger.debug("Generated extra menu items", count=len(extra_items))
-        return extra_items
+        logger.debug("Menu items count", total=len(menu_items))
+        return menu_items
 
 
 # views that aren't part of normal navigation: either a forced step the user
@@ -414,13 +377,7 @@ def get_sidenav_items(request: HttpRequest) -> List[MenuItem]:
         return []
 
     try:
-        return SideNavMenuData(
-            {
-                "request": request,
-                "has_general_faq_questions": Question.objects.general().exists(),
-            },
-            root_id="home",
-        ).get_menu_data()
+        return SideNavMenuData({"request": request}, root_id="home").get_menu_data()
     except Exception:
         logger.exception("Error loading sidenav menu")
         return []

@@ -3,8 +3,12 @@
 
 {% block content %}
     <h1 class="utrecht-heading-1">
-        {% trans "Veelgestelde vragen" %}
+        {{ page_title }}
     </h1>
 
-    {% include "components/Faq/Faq.html" with questions=faqs hide_title=True only %}
+    {% if faqs %}
+        {% include "components/Faq/Faq.html" with questions=faqs hide_title=True only %}
+    {% else %}
+        <nl-paragraph><strong>{% trans "Er zijn op dit moment geen veelgestelde vragen." %}</strong></nl-paragraph>
+    {% endif %}
 {% endblock %}

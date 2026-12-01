@@ -19,8 +19,6 @@ urlpatterns = [
         "onderwerpen/",
         include((products_patterns, "products"), namespace="products"),
     ),
-    # Add FAQ URL for extra menu items
-    path("faq/", TemplateView.as_view(), name="general_faq"),
     # CMS URLs (must be last to catch all remaining patterns)
     path("", include("cms.urls")),
 ]
