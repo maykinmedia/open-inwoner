@@ -21,7 +21,7 @@ export interface IActionProps {
   message: string;
   actionUrl: string;
   label?: string;
-  status?: string;
+  status?: ActionStatus;
 }
 
 const Action: AC<IActionProps> = ({ actionUrl, message, label, status }) => {
