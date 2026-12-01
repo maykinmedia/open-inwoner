@@ -1,0 +1,1 @@
+Op de detailpagina van een samenwerking is het overzicht veranderd met wie het plan heeft aangemaakt, wie er verder aan deelnemen en tot wanneer de samenwerking loopt. Het ziet er nu hetzelfde uit als op de detailpagina's van Mijn zaken en Mijn vragen.
