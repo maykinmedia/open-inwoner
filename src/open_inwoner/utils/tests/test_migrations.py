@@ -29,10 +29,15 @@ class TestMigrationsBase(TestCase):
                 cursor.execute("SET CONSTRAINTS ALL DEFERRED")
 
     def _revert_to_migrate_from(self):
-        assert self.migrate_from and self.migrate_to and self.app, (
-            "TestCase '%s' must define migrate_from, migrate_to and app properties"
+        """
+        Migrate back to `migrate_from`; leave it None to test the app's first
+        migration.
+        """
+        assert self.migrate_to and self.app, (
+            "TestCase '%s' must define migrate_to and app properties"
             % type(self).__name__
         )
+        is_first_migration = self.migrate_from is None
         self.migrate_from = [(self.app, self.migrate_from)]
 
         # hack to fix issues where related models aren't in the correct state
@@ -41,7 +46,13 @@ class TestMigrationsBase(TestCase):
 
         self.migrate_to = [(self.app, self.migrate_to)]
         executor = MigrationExecutor(connection)
-        self.old_apps = executor.loader.project_state(self.migrate_from).apps
+        if is_first_migration:
+            # the state right before `migrate_to`, with its dependencies applied
+            self.old_apps = executor.loader.project_state(
+                self.migrate_to, at_end=False
+            ).apps
+        else:
+            self.old_apps = executor.loader.project_state(self.migrate_from).apps
 
         with self._immediate_constraints():
             # Reverse to the original migration

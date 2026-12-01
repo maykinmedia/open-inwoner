@@ -10,5 +10,6 @@ urlpatterns = [
     path("collaborate/", include("open_inwoner.cms.collaborate.urls")),
     path("uitkeringen/", include("open_inwoner.cms.benefits.urls")),
     path("faq/", include("open_inwoner.cms.faq.urls")),
+    path("sitemap/", include("open_inwoner.cms.sitemap.urls")),
     path("openklant/", include("open_inwoner.openklant.urls")),
 ] + root_urlpatterns

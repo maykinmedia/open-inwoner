@@ -25,6 +25,7 @@ from open_inwoner.cms.plugins.models.userfeed import UserFeed
 from open_inwoner.cms.plugins.models.zaken import CMSZakenPluginConfig
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests.cms_tools import create_homepage
 from open_inwoner.cms.utils.page_display import (
     case_page_is_published,
@@ -62,6 +63,7 @@ CMS_PAGES_STEP_MIJN_AFSPRAKEN_REDIRECT = str(
     BASE_DIR / "cms_pages_step_mijn_afspraken_redirect.yaml"
 )
 CMS_PAGES_STEP_FAQ = str(BASE_DIR / "cms_pages_step_faq.yaml")
+CMS_PAGES_STEP_SITEMAP = str(BASE_DIR / "cms_pages_step_sitemap.yaml")
 
 
 def _page_is_published(hook_class) -> bool:
@@ -172,6 +174,23 @@ class CMSPagesConfigurationStepTests(TestCase):
         self.assertEqual(page.get_absolute_url("nl"), "/faq/")
         self.assertFalse(page.commonextension.requires_auth)
         self.assertEqual(page.commonextension.menu_icon, "quiz")
+
+    def test_sitemap_page_created_outside_navigation(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            yaml_source=CMS_PAGES_STEP_SITEMAP,
+        )
+
+        self.assertTrue(_page_is_published(SitemapApphook))
+
+        page = Page.objects.get(application_urls=SitemapApphook.__name__)
+        content = PageContent._original_manager.get(
+            page=page, language="nl", versions__state=PUBLISHED
+        )
+
+        self.assertEqual(page.get_title("nl"), "Sitemap")
+        self.assertEqual(page.get_absolute_url("nl"), "/sitemap/")
+        self.assertFalse(content.in_navigation)
 
     def test_only_enabled_pages_are_created(self):
         execute_single_step(

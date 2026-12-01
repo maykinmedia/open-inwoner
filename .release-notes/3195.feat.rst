@@ -1,3 +1,7 @@
 De pagina Veelgestelde vragen is nu een CMS-pagina. Beheerders stellen de
 titel, het icoon en de plaats in het menu voortaan zelf in via de Pagina opties,
 net als bij de andere onderdelen.
+
+Hetzelfde geldt voor de Sitemap. De link in de footer verschijnt zodra deze
+pagina gepubliceerd is. Bestaande installaties krijgen deze pagina bij de
+update automatisch, al gepubliceerd.

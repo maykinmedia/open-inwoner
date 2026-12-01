@@ -31,7 +31,6 @@ from open_inwoner.accounts.views import (
     generic_oidc_logout,
 )
 from open_inwoner.configurations import views
-from open_inwoner.core.views import sitemap
 
 handler500 = "open_inwoner.utils.views.server_error"
 admin.site.enable_nav_sidebar = False
@@ -119,7 +118,6 @@ urlpatterns = [
     path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
     # Views
     path("accounts/", include("open_inwoner.accounts.urls", namespace="accounts")),
-    path("sitemap/", sitemap, name="sitemap"),
     path("mail-editor/", include("mail_editor.urls", namespace="mail_editor")),
     path(
         "sessions/",

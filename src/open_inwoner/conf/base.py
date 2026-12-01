@@ -506,6 +506,7 @@ INSTALLED_APPS = [
     "open_inwoner.cms.plugins",
     "open_inwoner.cms.benefits",
     "open_inwoner.cms.faq",
+    "open_inwoner.cms.sitemap",
     "djchoices",
     "django_celery_beat",
     "django_celery_monitor",

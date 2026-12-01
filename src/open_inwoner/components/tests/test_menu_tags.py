@@ -20,6 +20,7 @@ from open_inwoner.cms.context_processors import sidenav
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
 from open_inwoner.components.templatetags.menu import (
     SideNavMenuData,
@@ -123,6 +124,25 @@ class TestSideNavigationMenuFactory(CMSTestCase):
                 },
             ],
         )
+
+    def test_sitemap_page_is_never_a_menu_item(self):
+        sitemap_page = create_apphook_page(SitemapApphook, parent_page=self.home_page)
+        # even if an editor puts it in the navigation
+        PageContent._original_manager.filter(page=sitemap_page).update(
+            in_navigation=True
+        )
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
 
     def test_menu_is_empty_when_homepage_has_no_children(self):
         menu_data = self._get_menu_data(self.regular_user)
