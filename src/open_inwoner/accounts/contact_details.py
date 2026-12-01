@@ -8,13 +8,18 @@ A user's email and phone number are stored twice: in the flat ``User.email`` /
 syncs), next to any additional addresses. This module describes how they
 should change together, without touching the database. Persisting is done
 exclusively by :mod:`open_inwoner.accounts.contact_details_store`.
+
+What a change amounts to is described by the events :func:`changes` derives
+from the value before and after it; the store writes the addresses from them,
+and callers use them to decide on follow-up effects (e.g. pushing the change to
+a klanten API).
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from .choices import DigitalAddressType
-from .emails import is_placeholder_email
+from .emails import is_placeholder_email, is_verified_email
 
 FLAT_FIELDS = {
     DigitalAddressType.email: "email",
@@ -46,6 +51,9 @@ class ContactDetails:
     email: str
     phonenumber: str
     addresses: tuple[Address, ...] = ()
+    # Not changed by any transition, but needed to tell whether a change of
+    # email loses its verification
+    verified_email: str = ""
 
     def flat_value(self, type: str) -> str:
         return getattr(self, FLAT_FIELDS[type])
@@ -55,6 +63,82 @@ class ContactDetails:
 
     def primary(self, type: str) -> Address | None:
         return next((a for a in self.of_type(type) if a.is_primary), None)
+
+    @property
+    def has_verified_email(self) -> bool:
+        return is_verified_email(self.email, self.verified_email)
+
+
+@dataclass(frozen=True)
+class AddressAdded:
+    address: Address
+
+
+@dataclass(frozen=True)
+class AddressRemoved:
+    address: Address
+
+
+@dataclass(frozen=True)
+class AddressChanged:
+    """The value and/or primary flag of a stored address changed."""
+
+    before: Address
+    after: Address
+
+
+@dataclass(frozen=True)
+class FlatValueChanged:
+    """The user's ``email`` or ``phonenumber`` (see ``FLAT_FIELDS``) changed."""
+
+    type: str
+    before: str
+    after: str
+
+
+@dataclass(frozen=True)
+class EmailVerificationLost:
+    """The user's email changed to an address other than the verified one."""
+
+    verified_email: str
+    email: str
+
+
+Event = (
+    AddressAdded
+    | AddressRemoved
+    | AddressChanged
+    | FlatValueChanged
+    | EmailVerificationLost
+)
+
+
+def changes(old: ContactDetails, new: ContactDetails) -> tuple[Event, ...]:
+    """
+    The events that take ``old`` to ``new``. Stored addresses are matched by
+    id; an address without one is new.
+    """
+    old_by_id = {a.id: a for a in old.addresses}
+    new_ids = {a.id for a in new.addresses if a.id is not None}
+    if unknown := new_ids - old_by_id.keys():
+        raise ValueError(f"Unknown address ids: {sorted(unknown)}")
+
+    events: list[Event] = [
+        AddressRemoved(a) for a in old.addresses if a.id not in new_ids
+    ]
+    for address in new.addresses:
+        if address.id is None:
+            events.append(AddressAdded(address))
+        elif address != old_by_id[address.id]:
+            events.append(AddressChanged(old_by_id[address.id], address))
+    events.extend(
+        FlatValueChanged(type, old.flat_value(type), new.flat_value(type))
+        for type in FLAT_FIELDS
+        if old.flat_value(type) != new.flat_value(type)
+    )
+    if old.has_verified_email and not new.has_verified_email:
+        events.append(EmailVerificationLost(new.verified_email, new.email))
+    return tuple(events)
 
 
 def set_primary(details: ContactDetails, type: str, value: str) -> ContactDetails:

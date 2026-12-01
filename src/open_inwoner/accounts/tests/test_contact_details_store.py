@@ -6,7 +6,11 @@ from open_inwoner.accounts import contact_details_store
 from open_inwoner.accounts.choices import DigitalAddressType, LoginTypeChoices
 from open_inwoner.accounts.contact_details import (
     Address,
+    AddressChanged,
+    AddressRemoved,
     ContactDetails,
+    EmailVerificationLost,
+    FlatValueChanged,
     check_invariants,
     replace_addresses,
     set_primary,
@@ -183,3 +187,30 @@ class ContactDetailsStoreTests(TestCase):
                 )
             ],
         )
+
+    def test_update_returns_what_changed(self):
+        User.objects.filter(pk=self.user.pk).update(verified_email="me@example.com")
+
+        events = contact_details_store.update(
+            self.user, lambda d: set_primary(d, EMAIL, "me.other@example.com")
+        )
+
+        self.assertEqual(
+            events,
+            (
+                AddressRemoved(
+                    Address(
+                        EMAIL, "me.other@example.com", False, id=self.other_email.pk
+                    )
+                ),
+                AddressChanged(
+                    Address(EMAIL, "me@example.com", True, id=self.primary_email.pk),
+                    Address(
+                        EMAIL, "me.other@example.com", True, id=self.primary_email.pk
+                    ),
+                ),
+                FlatValueChanged(EMAIL, "me@example.com", "me.other@example.com"),
+                EmailVerificationLost("me@example.com", "me.other@example.com"),
+            ),
+        )
+        self.assertFalse(self.user.has_verified_email())

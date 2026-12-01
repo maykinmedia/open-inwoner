@@ -44,7 +44,7 @@ from .choices import (
     TypeChoices,
 )
 from .contact_details import clear_primary, set_primary
-from .emails import is_placeholder_email
+from .emails import is_placeholder_email, is_verified_email
 from .managers import ActionQueryset, DigidManager, UserManager, eHerkenningManager
 from .query import InviteQuerySet, MessageQuerySet
 from .user_identification import (
@@ -191,12 +191,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
 
     def has_verified_email(self):
-        # Email addresses are treated as case-insensitive (as for login and
-        # uniqueness), so a change in capitalisation keeps the verification.
-        return (
-            self.verified_email != ""
-            and self.email.lower() == self.verified_email.lower()
-        )
+        return is_verified_email(self.email, self.verified_email)
 
     preferred_address = models.ForeignKey(
         "accounts.DigitalAddress",

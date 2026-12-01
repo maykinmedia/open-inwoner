@@ -5,7 +5,13 @@ from django.test import SimpleTestCase
 from open_inwoner.accounts.choices import DigitalAddressType
 from open_inwoner.accounts.contact_details import (
     Address,
+    AddressAdded,
+    AddressChanged,
+    AddressRemoved,
     ContactDetails,
+    EmailVerificationLost,
+    FlatValueChanged,
+    changes,
     check_invariants,
     clear_primary,
     replace_addresses,
@@ -179,3 +185,73 @@ class CheckInvariantsTests(SimpleTestCase):
         for description, details, expected in specs:
             with self.subTest(description):
                 self.assertEqual(check_invariants(details), expected)
+
+
+class ChangesTests(SimpleTestCase):
+    def test_changes(self):
+        verified = replace(DETAILS, verified_email="Me@Example.com")
+        specs = (
+            ("nothing changed", DETAILS, DETAILS, ()),
+            (
+                "new primary email (in place) replaces the additional one",
+                DETAILS,
+                set_primary(DETAILS, EMAIL, "me.other@example.com"),
+                (
+                    AddressRemoved(OTHER_EMAIL),
+                    AddressChanged(
+                        PRIMARY_EMAIL,
+                        replace(PRIMARY_EMAIL, value="me.other@example.com"),
+                    ),
+                    FlatValueChanged(EMAIL, "me@example.com", "me.other@example.com"),
+                ),
+            ),
+            (
+                "added phone number",
+                replace(DETAILS, phonenumber="", addresses=(PRIMARY_EMAIL,)),
+                set_primary(
+                    replace(DETAILS, phonenumber="", addresses=(PRIMARY_EMAIL,)),
+                    PHONE,
+                    "0612345678",
+                ),
+                (
+                    AddressAdded(Address(PHONE, "0612345678", True)),
+                    FlatValueChanged(PHONE, "", "0612345678"),
+                ),
+            ),
+            (
+                "verified email changed",
+                verified,
+                set_primary(verified, EMAIL, "new@example.com"),
+                (
+                    AddressChanged(
+                        PRIMARY_EMAIL, replace(PRIMARY_EMAIL, value="new@example.com")
+                    ),
+                    FlatValueChanged(EMAIL, "me@example.com", "new@example.com"),
+                    EmailVerificationLost("Me@Example.com", "new@example.com"),
+                ),
+            ),
+            (
+                "verified email changed in capitalisation only",
+                verified,
+                set_primary(verified, EMAIL, "ME@example.com"),
+                (
+                    AddressChanged(
+                        PRIMARY_EMAIL, replace(PRIMARY_EMAIL, value="ME@example.com")
+                    ),
+                    FlatValueChanged(EMAIL, "me@example.com", "ME@example.com"),
+                ),
+            ),
+        )
+        for description, old, new, expected in specs:
+            with self.subTest(description):
+                self.assertEqual(changes(old, new), expected)
+
+    def test_unknown_address_ids_are_rejected(self):
+        with self.assertRaises(ValueError):
+            changes(
+                DETAILS,
+                replace(
+                    DETAILS,
+                    addresses=(*DETAILS.addresses, replace(OTHER_EMAIL, id=99)),
+                ),
+            )

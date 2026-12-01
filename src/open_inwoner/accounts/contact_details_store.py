@@ -6,7 +6,9 @@ denormalised onto those rows.
 Callers describe a change as a transition on the immutable
 :class:`~open_inwoner.accounts.contact_details.ContactDetails` value; this
 module loads the current state (locking the user row), applies the transition
-and writes the difference.
+and writes the difference, as described by the events of
+:func:`~open_inwoner.accounts.contact_details.changes`. The events are returned
+to the caller.
 """
 
 from collections.abc import Callable
@@ -16,14 +18,25 @@ from django.db import transaction
 
 import structlog
 
-from .contact_details import Address, ContactDetails, check_invariants
+from .contact_details import (
+    Address,
+    AddressAdded,
+    AddressChanged,
+    AddressRemoved,
+    ContactDetails,
+    EmailVerificationLost,
+    Event,
+    changes,
+    check_invariants,
+)
 
 if TYPE_CHECKING:
     from .models import User
 
 logger = structlog.stdlib.get_logger(__name__)
 
-FLAT_USER_FIELDS = ("email", "phonenumber", "login_type")
+# Fields of the user that are part of its contact details
+USER_FIELDS = ("email", "phonenumber", "login_type", "verified_email")
 
 
 def load(user: "User", *, for_update: bool = False) -> ContactDetails:
@@ -34,11 +47,14 @@ def load(user: "User", *, for_update: bool = False) -> ContactDetails:
     users = type(user)._default_manager.filter(pk=user.pk)
     if for_update:
         users = users.select_for_update()
-    email, phonenumber, login_type = users.values_list(*FLAT_USER_FIELDS).get()
+    email, phonenumber, login_type, verified_email = users.values_list(
+        *USER_FIELDS
+    ).get()
     return ContactDetails(
         login_type=login_type,
         email=email,
         phonenumber=phonenumber,
+        verified_email=verified_email,
         addresses=tuple(
             Address(type=type_, value=value, is_primary=is_primary, id=pk)
             for pk, type_, value, is_primary in user.digital_addresses.order_by(
@@ -48,31 +64,31 @@ def load(user: "User", *, for_update: bool = False) -> ContactDetails:
     )
 
 
-def save(user: "User", old: ContactDetails, new: ContactDetails) -> None:
+def save(user: "User", old: ContactDetails, new: ContactDetails) -> tuple[Event, ...]:
     """
-    Write the difference between ``old`` (as loaded) and ``new``. The flat
-    fields of the ``user`` instance are updated too.
+    Write the difference between ``old`` (as loaded) and ``new``, and return it
+    as events. The contact detail fields of the ``user`` instance are updated
+    too.
     """
-    old_by_id = {a.id: a for a in old.addresses}
-    new_ids = {a.id for a in new.addresses if a.id is not None}
+    events = changes(old, new)
 
     # Deletions first, so their values are free for updates and creations
-    if removed := [pk for pk in old_by_id if pk not in new_ids]:
+    if removed := [e.address.id for e in events if isinstance(e, AddressRemoved)]:
         user.digital_addresses.filter(pk__in=removed).delete()
 
     # Demotions before promotions: a user has at most one primary per type
-    changed = [a for a in new.addresses if a.id is not None and a != old_by_id[a.id]]
+    changed = [e.after for e in events if isinstance(e, AddressChanged)]
     for address in sorted(changed, key=lambda a: a.is_primary):
         user.digital_addresses.filter(pk=address.id).update(
             value=address.value, is_standard_for_type=address.is_primary
         )
 
-    for address in new.addresses:
-        if address.id is None:
+    for event in events:
+        if isinstance(event, AddressAdded):
             user.digital_addresses.create(
-                type=address.type,
-                value=address.value,
-                is_standard_for_type=address.is_primary,
+                type=event.address.type,
+                value=event.address.value,
+                is_standard_for_type=event.address.is_primary,
                 login_type=new.login_type,
             )
 
@@ -82,8 +98,8 @@ def save(user: "User", old: ContactDetails, new: ContactDetails) -> None:
         login_type=new.login_type
     )
 
-    changed_fields = [f for f in FLAT_USER_FIELDS if getattr(old, f) != getattr(new, f)]
-    for field in FLAT_USER_FIELDS:
+    changed_fields = [f for f in USER_FIELDS if getattr(old, f) != getattr(new, f)]
+    for field in USER_FIELDS:
         setattr(user, field, getattr(new, field))
     if changed_fields:
         user.save(update_fields=changed_fields)
@@ -93,14 +109,19 @@ def save(user: "User", old: ContactDetails, new: ContactDetails) -> None:
         logger.warning(
             "contact_details_inconsistent", user_id=user.pk, problems=problems
         )
+    if any(isinstance(e, EmailVerificationLost) for e in events):
+        logger.info("email_verification_lost", user_id=user.pk)
+
+    return events
 
 
 def update(
     user: "User", transition: Callable[[ContactDetails], ContactDetails]
-) -> ContactDetails:
-    """Apply ``transition`` to the (locked) stored contact details of ``user``."""
+) -> tuple[Event, ...]:
+    """
+    Apply ``transition`` to the (locked) stored contact details of ``user``,
+    and return what changed.
+    """
     with transaction.atomic():
         old = load(user, for_update=True)
-        new = transition(old)
-        save(user, old, new)
-    return new
+        return save(user, old, transition(old))
