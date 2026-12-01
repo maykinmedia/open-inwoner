@@ -283,6 +283,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.digital_addresses.update(login_type=self.login_type)
 
     @transaction.atomic
+    def link_to_oidc(self, oidc_id: str) -> None:
+        """Turn this (email/password) user into a user that logs in via OIDC."""
+        self.oidc_id = oidc_id
+        self.login_type = LoginTypeChoices.oidc
+        # TODO verify we want unusable_password
+        self.set_unusable_password()
+        self.save()
+        self.sync_digital_addresses_login_type()
+
+    @transaction.atomic
     def update_email(self, value: str) -> None:
         """Update email field and keep the standard email DigitalAddress in sync."""
         # Remove any non-standard email DA with this value first to avoid

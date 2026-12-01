@@ -1,0 +1,2 @@
+Het zoeken, koppelen en aanmaken van gebruikers bij het inloggen via DigiD,
+eHerkenning, eIDAS en OIDC is herschreven en gebeurt nu op één plek.
