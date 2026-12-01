@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, assert_never, cast
 from uuid import uuid4
@@ -12,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import models, transaction
 from django.db.models import Q, UniqueConstraint
+from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import get_random_string
@@ -44,7 +46,15 @@ from .choices import (
     TypeChoices,
 )
 from .contact_details import clear_primary, set_primary
-from .emails import is_placeholder_email, is_verified_email
+from .emails import (
+    EmailProblem,
+    EmailUse,
+    email_key,
+    email_problem,
+    is_email_taken,
+    is_placeholder_email,
+    is_verified_email,
+)
 from .managers import ActionQueryset, DigidManager, UserManager, eHerkenningManager
 from .query import InviteQuerySet, MessageQuerySet
 from .user_identification import (
@@ -62,7 +72,12 @@ if TYPE_CHECKING:
 
 # Users with these login types may share an email address with each other
 # (but not with users of any other login type).
-EMAIL_SHAREABLE_LOGIN_TYPES = (LoginTypeChoices.digid, LoginTypeChoices.eherkenning)
+
+
+EMAIL_PROBLEM_MESSAGES = {
+    EmailProblem.TAKEN: _("This email is already taken."),
+    EmailProblem.DEACTIVATED: _("This account has been deactivated"),
+}
 
 
 def generate_uuid_image_name(instance, filename):
@@ -221,45 +236,67 @@ class User(AbstractBaseUser, PermissionsMixin):
         )
         return da or ""
 
-    def email_taken_by_other_user(self, value: str) -> bool:
+    @staticmethod
+    def email_uses(values: Iterable[str]) -> tuple[EmailUse, ...]:
         """
-        Whether ``value`` is already in use as an email by another user.
+        All uses (as ``User.email`` or email DigitalAddress) of the emails in
+        ``values``, ignoring capitalisation, by any user.
+        """
+        keys = {email_key(value) for value in values if value}
+        if not keys:
+            return ()
+        users = (
+            User.objects.annotate(email_key=Lower("email"))
+            .filter(email_key__in=keys)
+            .values_list("pk", "email", "login_type", "is_active", "bsn")
+        )
+        addresses = (
+            DigitalAddress.objects.filter(type=DigitalAddressType.email)
+            .annotate(value_key=Lower("value"))
+            .filter(value_key__in=keys)
+            .values_list(
+                "user_id", "value", "user__login_type", "user__is_active", "user__bsn"
+            )
+        )
+        return tuple(
+            EmailUse(email, user_id, login_type, True, is_active, bsn)
+            for user_id, email, login_type, is_active, bsn in users
+        ) + tuple(
+            EmailUse(value, user_id, login_type, False, is_active, bsn)
+            for user_id, value, login_type, is_active, bsn in addresses
+        )
 
-        This is the application-level email uniqueness policy. It compares
-        case-insensitively against both ``User.email`` and every email
-        ``DigitalAddress`` (standard or not) of all other users.
+    def emails_taken_by_other_users(self, values: Iterable[str]) -> frozenset[str]:
+        """
+        The keys (see ``email_key``) of the emails in ``values`` that are
+        already in use by another user (see ``emails.is_email_taken``).
 
-        Users with a login type in ``EMAIL_SHAREABLE_LOGIN_TYPES`` may share an
-        email with each other, but never with a user of another login type.
-        Users of any other login type may not share an email with anyone.
-
-        This is stricter than the database, which only backs it up partially:
-        the unique constraints on ``User.email`` and ``DigitalAddress.value``
-        are case-sensitive and only cover rows with ``login_type=default``
-        (for ``DigitalAddress`` that is the address's own, denormalised
+        This is the application-level email uniqueness policy, and stricter
+        than the database, which only backs it up partially: the unique
+        constraints on ``User.email`` and ``DigitalAddress.value`` are
+        case-sensitive and only cover rows with ``login_type=default`` (for
+        ``DigitalAddress`` that is the address's own, denormalised
         ``login_type``, not the user's). Uniqueness for other login types,
         case-insensitive uniqueness, and uniqueness between one user's
-        ``User.email`` and another user's ``DigitalAddress`` are enforced
-        only here. The check is not atomic with the subsequent write.
+        ``User.email`` and another user's ``DigitalAddress`` are enforced only
+        here. The check is not atomic with the subsequent write.
 
         Collisions with the user's *own* addresses (constraint
         ``unique_digital_address_per_user_type_value``) are not checked.
         """
-        if not value:
-            return False
-
-        matches = User.objects.filter(
-            Q(email__iexact=value)
-            | Q(
-                digital_addresses__type=DigitalAddressType.email,
-                digital_addresses__value__iexact=value,
+        values = tuple(values)
+        uses = self.email_uses(values)
+        return frozenset(
+            email_key(value)
+            for value in values
+            if is_email_taken(
+                value, user_id=self.pk, login_type=self.login_type, uses=uses
             )
         )
-        if self.pk:
-            matches = matches.exclude(pk=self.pk)
-        if self.login_type in EMAIL_SHAREABLE_LOGIN_TYPES:
-            matches = matches.exclude(login_type__in=EMAIL_SHAREABLE_LOGIN_TYPES)
-        return matches.exists()
+
+    def email_taken_by_other_user(self, value: str) -> bool:
+        """Whether ``value`` is already in use as an email by another user."""
+        return bool(self.emails_taken_by_other_users([value]))
 
     def sync_digital_addresses_login_type(self) -> None:
         """
@@ -576,20 +613,16 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def _validate_email(self) -> None:
         """Reject emails of deactivated accounts and emails taken by other users."""
-        existing_users = User.objects.filter(email__iexact=self.email)
-        if self.pk:
-            existing_users = existing_users.exclude(pk=self.pk)
-
-        # account has been deactivated
-        for user in existing_users:
-            if user.is_bsn_user and user.bsn == self.bsn and not user.is_active:
-                raise ValidationError(
-                    {"email": ValidationError(_("This account has been deactivated"))}
-                )
-
-        if self.email_taken_by_other_user(self.email):
+        problem = email_problem(
+            self.email,
+            user_id=self.pk,
+            login_type=self.login_type,
+            bsn=self.bsn,
+            uses=self.email_uses([self.email]),
+        )
+        if problem is not None:
             raise ValidationError(
-                {"email": ValidationError(_("This email is already taken."))}
+                {"email": ValidationError(EMAIL_PROBLEM_MESSAGES[problem])}
             )
 
     @property

@@ -76,7 +76,6 @@ from open_inwoner.accounts.contact_details import (
     Address,
     ContactDetails,
     FlatValueChanged,
-    address_key,
     replace_addresses,
 )
 from open_inwoner.accounts.models import User, is_placeholder_email
@@ -1958,11 +1957,7 @@ class OpenKlant2Service(
                 remote,
                 links=links,
                 preferred_uuid=str(preferred_ref["uuid"]) if preferred_ref else None,
-                taken_emails={
-                    address_key(DigitalAddressType.email, value)
-                    for value in candidate_emails
-                    if user.email_taken_by_other_user(value)
-                },
+                taken_emails=user.emails_taken_by_other_users(candidate_emails),
             )
             events = contact_details_store.save(user, local, reconciliation.details)
 
