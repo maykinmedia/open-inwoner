@@ -343,7 +343,7 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
 
         with self.assertRaises(RuntimeError):
             self.service.create_question_for_partij(
-                self.een_persoon["uuid"],
+                self.een_persoon,
                 question="A question asked by Alice",
                 subject="Important questions",
             )
@@ -353,14 +353,14 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
             with self.subTest("{q=} is not a valid question"):
                 with self.assertRaises(ValueError):
                     self.service.create_question_for_partij(
-                        self.een_persoon["uuid"],
+                        self.een_persoon,
                         question=question,
                         subject="Important questions",
                     )
 
     def test_create_question(self):
         question = self.service.create_question_for_partij(
-            self.een_persoon["uuid"],
+            self.een_persoon,
             question="A question asked by Alice",
             subject="Important questions",
         )
@@ -398,7 +398,7 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
         for persoon in (self.een_persoon, self.een_ander_persoon):
             raw_questions = [
                 self.service.create_question_for_partij(
-                    persoon["uuid"],
+                    persoon,
                     question=f"A question asked by {persoon['uuid']}, part {i}",
                     subject="Life and stuff",
                 )
@@ -439,7 +439,7 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
 
         zaak = MockZaak()
         question = self.service.create_question_for_zaak(
-            self.een_persoon["uuid"],
+            self.een_persoon,
             question="A question asked by Morice",
             zaak=zaak,
         )
@@ -474,12 +474,12 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
         persoon, _ = self.service.get_or_create_partij_for_user(user=self.user)
         zaak = MockZaak()
         question_initiated_by_user = self.service.create_question_for_zaak(
-            persoon["uuid"],
+            persoon,
             question="A question asked by Morice",
             zaak=zaak,
         )
         question_initiated_by_another_partij = self.service.create_question_for_zaak(
-            self.een_persoon["uuid"],
+            self.een_persoon,
             question="A question asked by Morice",
             zaak=zaak,
         )
@@ -636,7 +636,7 @@ class QuestionAnswerTestCase(Openklant2ServiceTestCase):
     def test_questions_for_partij_ignores_anonymous_questions(self):
         # Create a question for a partij
         partij_question = self.service.create_question_for_partij(
-            self.een_persoon["uuid"],
+            self.een_persoon,
             question="A question from Alice",
             subject="Alice's question",
         )
