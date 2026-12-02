@@ -119,6 +119,34 @@ def _normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+DEFAULT_BETROKKENE_ORGANISATIENAAM = "Open Inwoner Platform"
+
+
+def organisatienaam_for_partij(partij: Partij) -> str:
+    """The organisatie's current name, for a betrokkene; others get the default."""
+    if partij["soortPartij"] == "organisatie":
+        return partij["partijIdentificatie"]["naam"]
+
+    return DEFAULT_BETROKKENE_ORGANISATIENAAM
+
+
+def contactnaam_for_partij(partij: Partij) -> CreateContactnaam | None:
+    """The partij's current name, for a betrokkene; organisaties have none."""
+    if partij["soortPartij"] == "organisatie":
+        return None
+
+    contactnaam = partij["partijIdentificatie"].get("contactnaam")
+    if not contactnaam:
+        return None
+
+    return CreateContactnaam(
+        voorletters=contactnaam["voorletters"],
+        voornaam=contactnaam["voornaam"],
+        voorvoegselAchternaam=contactnaam["voorvoegselAchternaam"],
+        achternaam=contactnaam["achternaam"],
+    )
+
+
 def contactmoment_has_new_answer(
     contactmoment: ContactMoment,
     local_kcm_mapping: dict[str, KlantContactMomentAnswer] | None = None,
@@ -2162,12 +2190,13 @@ class OpenKlant2Service(
         klantcontact_uuid: str,
         was_partij: ForeignKeyRef | None,
         contactnaam: CreateContactnaam | None,
+        organisatienaam: str = DEFAULT_BETROKKENE_ORGANISATIENAAM,
     ) -> Betrokkene:
         data = BetrokkeneCreateData(
             wasPartij=was_partij,
             rol="klant",
             hadKlantcontact={"uuid": klantcontact_uuid},
-            organisatienaam="Open Inwoner Platform",
+            organisatienaam=organisatienaam,
             initiator=True,
             contactnaam=contactnaam,
         )
@@ -2199,15 +2228,17 @@ class OpenKlant2Service(
 
     def create_question_for_partij(
         self,
-        partij_uuid: str,
+        partij: Partij,
         question: str,
         subject: str,
     ) -> OpenKlant2Question:
+        partij_uuid = partij["uuid"]
         klantcontact = self._create_klantcontact(question=question, subject=subject)
         self._create_betrokkene_in_klantcontact(
             klantcontact_uuid=klantcontact["uuid"],
             was_partij={"uuid": partij_uuid},
-            contactnaam=None,
+            contactnaam=contactnaam_for_partij(partij),
+            organisatienaam=organisatienaam_for_partij(partij),
         )
         # The question is already visible and registered by this point, so a failure
         # below must not fail the call.
@@ -2256,12 +2287,13 @@ class OpenKlant2Service(
 
     def create_question_for_zaak(
         self,
-        partij_uuid: str,
+        partij: Partij,
         question: str,
         zaak: Zaak,
     ) -> OpenKlant2Question:
+        partij_uuid = partij["uuid"]
         ok2_question = self.create_question_for_partij(
-            partij_uuid=partij_uuid,
+            partij=partij,
             question=question,
             subject=f"Vraag voor zaak: {zaak.identificatie}",
         )
