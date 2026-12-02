@@ -1,0 +1,4 @@
+Python package ``django`` is bijgewerkt van ``5.2.18`` naar ``5.2.20`` vanwege
+meerdere beveiligingsproblemen (hoog tot laag). Open Inwoner is alleen beperkt
+kwetsbaar voor twee informatielekken in de admin, die alleen door ingelogde
+beheerders misbruikt konden worden.
