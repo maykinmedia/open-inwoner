@@ -8,6 +8,7 @@ import {
   type StatusFilter,
   type TestUser,
   loginWithDigiD,
+  openMobileMenu,
 } from './common';
 const scenarios: { name: string; user: TestUser; vestiging?: string }[] = [
   { name: 'bsn (DigiD)', user: testUsers.bsn },
@@ -42,7 +43,8 @@ const allCases = [
   ),
 ];
 
-async function navigateMijnZaken(page: Page) {
+async function navigateMijnZaken(page: Page, isMobile: boolean) {
+  await openMobileMenu(page, isMobile);
   await page.getByRole('link', { name: 'Mijn zaken' }).click();
   await expect(page).toHaveURL(`${base_url}/cases/`);
 }
@@ -54,9 +56,10 @@ for (const { name, user, vestiging } of scenarios) {
     test('toont alle verwachte zaken zonder filter', async ({
       loggedInPage: page,
       expectedCases,
+      isMobile,
     }) => {
       const allExpected = Object.values(expectedCases).flat();
-      await navigateMijnZaken(page);
+      await navigateMijnZaken(page, isMobile);
 
       const caseCards = page.getByRole('link', { name: 'Bekijk zaak' });
       await expect(
@@ -78,12 +81,20 @@ for (const { name, user, vestiging } of scenarios) {
       test(`filter "${filterOption}" toont alleen de verwachte zaken`, async ({
         loggedInPage: page,
         expectedCases,
+        isMobile,
       }) => {
         const expected = expectedCases[filterOption];
-        await navigateMijnZaken(page);
+        await navigateMijnZaken(page, isMobile);
 
         const mijnZakenText = page.getByText(`Mijn zaken (${expected.length})`);
-        await page.getByRole('button', { name: 'Status' }).click();
+         /**Op een klein scherm opent "Filters" een paneel waarin de
+           statusopties meteen zichtbaar zijn; op desktop is "Status" een dropdown. */
+
+        if (isMobile) {
+          await page.getByRole('button', { name: 'Filters' }).click();
+        } else {
+          await page.getByRole('button', { name: 'Status' }).click();
+        }
         await page.getByText(filterOption, { exact: true }).click();
         await page.getByRole('button', { name: 'Toon resultaten' }).click();
 
@@ -104,7 +115,7 @@ for (const { name, user, vestiging } of scenarios) {
   });
 }
 
-test('Mock 500 API request', async ({ page }) => {
+test('Mock 500 API request', async ({ page, isMobile }) => {
   await page.route('**/content/**', async (route) => {
     await route.fulfill({
       status: 500,
@@ -114,10 +125,12 @@ test('Mock 500 API request', async ({ page }) => {
   });
   const responsePromise = page.waitForResponse('**/content/**');
   await loginWithDigiD(page, 'bsn', 'bsn');
-  await navigateMijnZaken(page);
+  await navigateMijnZaken(page, isMobile);
   const response = await responsePromise;
   expect(response.status()).toBe(500);
-  await expect(
-    page.getByText('We konden geen zaken ophalen. Probeer het later opnieuw.')
-  ).toBeVisible();
+  const errorMessage = page.locator('#any-error');
+  await expect(errorMessage).toBeVisible();
+  await expect(errorMessage).toHaveText(
+    'We konden geen zaken ophalen. Probeer het later opnieuw.'
+  );
 });

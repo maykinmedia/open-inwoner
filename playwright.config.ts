@@ -60,7 +60,7 @@ export default defineConfig({
     {
       name: 'Mobile Safari',
       use: {
-        ...devices['iPhone 13'],
+        ...devices['iPhone 17 Pro Max'],
       },
     },
 

@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, chromium, type Page } from '@playwright/test';
 const base_url = 'http://localhost:9000/';
 
 export type StatusFilter =
@@ -97,8 +97,36 @@ async function fillKeycloakForm(
 ) {
   await expect(page.getByText('Sign in to your account')).toBeVisible();
   await page.getByLabel('username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();
+}
+
+/**
+ * Playwright crasht in WebKit ("Error: Assertion error" uit
+ * `WKPage._onTargetCreated`) op de redirect van Keycloak terug naar
+ * localhost: WebKit wisselt dan twee keer snel van proces en Playwright
+ * verwacht dat niet. Daarom loggen we bij WebKit in met een losse
+ * Chromium browser en zetten we de cookies daarna over naar de WebKit-pagina.
+ * Bij andere browsers loggen we gewoon in op `page` zelf.
+ */
+async function login(page: Page, doLogin: (loginPage: Page) => Promise<void>) {
+  const browserName = page.context().browser()?.browserType().name();
+  if (browserName !== 'webkit') {
+    await doLogin(page);
+    return;
+  }
+
+  const loginBrowser = await chromium.launch();
+  try {
+    const loginContext = await loginBrowser.newContext({
+      storageState: await page.context().storageState(),
+    });
+    await doLogin(await loginContext.newPage());
+    await page.context().addCookies(await loginContext.cookies());
+  } finally {
+    await loginBrowser.close();
+  }
+  await page.goto(base_url);
 }
 
 export async function loginWithDigiD(
@@ -106,11 +134,14 @@ export async function loginWithDigiD(
   username: string,
   password: string
 ) {
-  await page.goto(`${base_url}accounts/login/`);
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('link', { name: 'Log in met DigiD' }).click();
+  await login(page, async (loginPage) => {
+    await loginPage.goto(`${base_url}accounts/login/`);
+    await loginPage.waitForLoadState('networkidle');
+    await loginPage.getByRole('link', { name: 'Log in met DigiD' }).click();
 
-  await fillKeycloakForm(page, username, password);
+    await fillKeycloakForm(loginPage, username, password);
+    await expect(loginPage).toHaveURL(base_url);
+  });
 }
 
 /**
@@ -124,21 +155,32 @@ export async function loginWithEherkenning(
   password: string,
   vestiging?: string
 ) {
-  await page.goto(`${base_url}accounts/login/`);
-  await page.waitForLoadState('networkidle');
-  await page.getByText('Zakelijk').click();
-  await page.getByRole('link', { name: 'Inloggen met Eherkenning' }).click();
+  await login(page, async (loginPage) => {
+    await loginPage.goto(`${base_url}accounts/login/`);
+    await loginPage.waitForLoadState('networkidle');
+    await loginPage.getByText('Zakelijk').click();
+    await loginPage
+      .getByRole('link', { name: 'Inloggen met Eherkenning' })
+      .click();
 
-  await fillKeycloakForm(page, username, password);
+    await fillKeycloakForm(loginPage, username, password);
 
-  await page.waitForURL(
-    (url) => url.pathname === '/' || url.pathname === '/kvk/branches/'
-  );
-  if (new URL(page.url()).pathname === '/kvk/branches/') {
-    await chooseBranch(page, vestiging);
+    await loginPage.waitForURL(
+      (url) => url.pathname === '/' || url.pathname === '/kvk/branches/'
+    );
+    if (new URL(loginPage.url()).pathname === '/kvk/branches/') {
+      await chooseBranch(loginPage, vestiging);
+    }
+
+    await expect(loginPage).toHaveURL(base_url);
+  });
+}
+
+/** Op een klein scherm zitten de navigatielinks achter de knop "Menu". */
+export async function openMobileMenu(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Menu' }).click();
   }
-
-  await expect(page).toHaveURL(`${base_url}`);
 }
 
 async function chooseBranch(page: Page, vestiging?: string) {

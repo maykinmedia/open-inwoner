@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { loginWithDigiD } from './common';
+import { loginWithDigiD, openMobileMenu } from './common';
 
 const test = base.extend<{ digidPage: Page }>({
   // Een `page` die al via DigiD is ingelogd.
@@ -9,8 +9,12 @@ const test = base.extend<{ digidPage: Page }>({
   },
 });
 
-async function navigateMijnProfiel(page: Page) {
-  await page.getByRole('button', { name: 'Test' }).click();
+async function navigateMijnProfiel(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await openMobileMenu(page, isMobile);
+  } else {
+    await page.getByRole('button', { name: 'Test' }).click();
+  }
   await page.getByRole('link', { name: 'Mijn profiel' }).click();
   await expect(page).toHaveURL('http://localhost:9000/profile/');
 }
@@ -18,8 +22,8 @@ async function navigateMijnProfiel(page: Page) {
 test(
   'edit user-email',
   { tag: ['@modifies-state'] },
-  async ({ digidPage: page }) => {
-    await navigateMijnProfiel(page);
+  async ({ digidPage: page, isMobile }) => {
+    await navigateMijnProfiel(page, isMobile);
     await page.getByLabel('Bewerk persoonsgegevens').click();
     await expect(page).toHaveURL('http://localhost:9000/profile/edit/');
     await page
@@ -34,8 +38,8 @@ test(
 test(
   'add another email',
   { tag: ['@modifies-state'] },
-  async ({ digidPage: page }) => {
-    await navigateMijnProfiel(page);
+  async ({ digidPage: page, isMobile }) => {
+    await navigateMijnProfiel(page, isMobile);
     await page.getByLabel('Bewerk persoonsgegevens').click();
     await expect(page).toHaveURL('http://localhost:9000/profile/edit/');
     await page.getByLabel('Voeg e-mailadres toe').click();
