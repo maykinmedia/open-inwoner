@@ -37,6 +37,14 @@ from open_inwoner.openzaak.tests.factories import ServiceFactory
 from open_inwoner.utils.test import ClearCachesMixin
 
 
+def make_persoon(uuid="partij", contactnaam=None):
+    return {
+        "uuid": uuid,
+        "soortPartij": "persoon",
+        "partijIdentificatie": {"contactnaam": contactnaam},
+    }
+
+
 class OpenKlant2ServiceClientAuthTestCase(TestCase):
     """
     Regression test: OpenKlant2Service.__init__ used to read the Service's
@@ -614,6 +622,90 @@ class CreateKlantcontactTestCase(TestCase):
 
         # Verify return value
         self.assertEqual(result["uuid"], "kc-uuid")
+
+
+@patch("open_inwoner.openklant.services.build_zgw_client")
+class CreateQuestionContactnaamTestCase(ClearCachesMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.config = OpenKlant2ConfigFactory()
+
+    def _create_question(self, mock_client_class, partij):
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_client.klant_contact.create.return_value = make_klantcontact(
+            "kc-uuid", "Question?", "2024-10-01T10:00:00Z"
+        )
+        mock_client.betrokkene.create.return_value = {"uuid": "betrokkene-uuid"}
+
+        service = OpenKlant2Service(config=self.config)
+        service.create_question_for_partij(partij, "Question?", "Philosophy")
+
+        return mock_client.betrokkene.create.call_args.kwargs["data"]
+
+    def test_betrokkene_gets_the_current_name_of_a_persoon(self, mock_client_class):
+        contactnaam = {
+            "voorletters": "J.",
+            "voornaam": "Jan",
+            "voorvoegselAchternaam": "van der",
+            "achternaam": "Berg",
+        }
+
+        data = self._create_question(
+            mock_client_class, make_persoon(contactnaam=contactnaam)
+        )
+
+        self.assertEqual(
+            data,
+            {
+                "wasPartij": {"uuid": "partij"},
+                "rol": "klant",
+                "hadKlantcontact": {"uuid": "kc-uuid"},
+                "organisatienaam": "Open Inwoner Platform",
+                "initiator": True,
+                "contactnaam": contactnaam,
+            },
+        )
+
+    def test_betrokkene_has_no_contactnaam_for_a_persoon_without_name(
+        self, mock_client_class
+    ):
+        data = self._create_question(mock_client_class, make_persoon(contactnaam=None))
+
+        self.assertEqual(
+            data,
+            {
+                "wasPartij": {"uuid": "partij"},
+                "rol": "klant",
+                "hadKlantcontact": {"uuid": "kc-uuid"},
+                "organisatienaam": "Open Inwoner Platform",
+                "initiator": True,
+                "contactnaam": None,
+            },
+        )
+
+    def test_betrokkene_gets_the_current_name_of_an_organisatie(
+        self, mock_client_class
+    ):
+        organisatie = {
+            "uuid": "partij",
+            "soortPartij": "organisatie",
+            "partijIdentificatie": {"naam": "Maykin Media"},
+        }
+
+        data = self._create_question(mock_client_class, organisatie)
+
+        self.assertEqual(
+            data,
+            {
+                "wasPartij": {"uuid": "partij"},
+                "rol": "klant",
+                "hadKlantcontact": {"uuid": "kc-uuid"},
+                "organisatienaam": "Maykin Media",
+                "initiator": True,
+                "contactnaam": None,
+            },
+        )
 
 
 @patch("open_inwoner.openklant.services.build_zgw_client")
@@ -1499,7 +1591,9 @@ class OpenKlant2QuestionAnswerTestCase(ClearCachesMixin, TestCase):
             ) as listing,
         ):
             service.questions_for_partij("partij")
-            service.create_question_for_partij("partij", "Question?", "Philosophy")
+            service.create_question_for_partij(
+                make_persoon(), "Question?", "Philosophy"
+            )
             service.questions_for_partij("partij")
 
         self.assertEqual(listing.call_count, 2)
@@ -1531,7 +1625,7 @@ class OpenKlant2QuestionAnswerTestCase(ClearCachesMixin, TestCase):
             service.questions_for_partij("partij")
 
             result = service.create_question_for_partij(
-                "partij", "Question?", "Philosophy"
+                make_persoon(), "Question?", "Philosophy"
             )
             self.assertEqual(result.question_kcm_uuid, "q1")
 
