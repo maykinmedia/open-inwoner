@@ -15,7 +15,7 @@ interactions:
     response:
       body:
         string:
-          '{"uuid":"ae8d081f-3212-438c-8cf0-acf7603969f6","url":"http://localhost:8338/klantinteracties/api/v1/actoren/ae8d081f-3212-438c-8cf0-acf7603969f6","naam":"Afdeling
+          '{"uuid":"7a90e2b5-e3e9-4f08-be03-92329297b3a9","url":"http://localhost:8338/klantinteracties/api/v1/actoren/7a90e2b5-e3e9-4f08-be03-92329297b3a9","naam":"Afdeling
           Klantenservice","soortActor":"organisatorische_eenheid","indicatieActief":true,"actoridentificator":{"objectId":"","codeObjecttype":"","codeRegister":"","codeSoortObjectId":""},"actorIdentificatie":null}'
       headers:
         API-version:
@@ -25,17 +25,18 @@ interactions:
         Content-Length:
           - '366'
         Content-Security-Policy:
-          - "script-src 'self' 'unsafe-inline'; form-action 'self'; img-src
-            'self' data: cdn.redoc.ly; font-src 'self' fonts.gstatic.com;
-            object-src 'none'; frame-src 'self'; default-src 'self'; base-uri
-            'self'; worker-src 'self' blob:; frame-ancestors 'none'; style-src
-            'self' 'unsafe-inline' fonts.googleapis.com"
+          - "form-action 'self'; font-src 'self' fonts.gstatic.com;
+            frame-ancestors 'none'; img-src 'self' data: cdn.redoc.ly;
+            script-src 'self' 'unsafe-inline'; worker-src 'self' blob:;
+            frame-src 'self'; default-src 'self'; style-src 'self'
+            'unsafe-inline' fonts.googleapis.com; object-src 'none'; base-uri
+            'self'"
         Content-Type:
           - application/json
         Cross-Origin-Opener-Policy:
           - same-origin
         Location:
-          - http://localhost:8338/klantinteracties/api/v1/actoren/ae8d081f-3212-438c-8cf0-acf7603969f6
+          - http://localhost:8338/klantinteracties/api/v1/actoren/7a90e2b5-e3e9-4f08-be03-92329297b3a9
         Referrer-Policy:
           - same-origin
         Vary:
@@ -67,7 +68,7 @@ interactions:
     response:
       body:
         string:
-          '{"uuid":"6f2eee4c-16ae-4b32-9640-3f83fe0ab973","url":"http://localhost:8338/klantinteracties/api/v1/partijen/6f2eee4c-16ae-4b32-9640-3f83fe0ab973","nummer":"0000000001","interneNotitie":"","betrokkenen":[],"categorieRelaties":[],"digitaleAdressen":[],"voorkeursDigitaalAdres":null,"vertegenwoordigden":[],"rekeningnummers":[],"voorkeursRekeningnummer":null,"partijIdentificatoren":[],"soortPartij":"persoon","indicatieGeheimhouding":false,"voorkeurstaal":"nld","indicatieActief":true,"bezoekadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"correspondentieadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"partijIdentificatie":{"contactnaam":{"voorletters":"","voornaam":"Alice","voorvoegselAchternaam":"","achternaam":"McAlice"},"volledigeNaam":"Alice
+          '{"uuid":"d16f6f25-c690-42a8-b57a-0607a2888ea1","url":"http://localhost:8338/klantinteracties/api/v1/partijen/d16f6f25-c690-42a8-b57a-0607a2888ea1","nummer":"0000000001","interneNotitie":"","betrokkenen":[],"categorieRelaties":[],"digitaleAdressen":[],"voorkeursDigitaalAdres":null,"vertegenwoordigden":[],"rekeningnummers":[],"voorkeursRekeningnummer":null,"partijIdentificatoren":[],"soortPartij":"persoon","indicatieGeheimhouding":false,"voorkeurstaal":"nld","indicatieActief":true,"bezoekadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"correspondentieadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"partijIdentificatie":{"contactnaam":{"voorletters":"","voornaam":"Alice","voorvoegselAchternaam":"","achternaam":"McAlice"},"volledigeNaam":"Alice
           McAlice"}}'
       headers:
         API-version:
@@ -77,17 +78,18 @@ interactions:
         Content-Length:
           - '1021'
         Content-Security-Policy:
-          - "script-src 'self' 'unsafe-inline'; form-action 'self'; img-src
-            'self' data: cdn.redoc.ly; font-src 'self' fonts.gstatic.com;
-            object-src 'none'; frame-src 'self'; default-src 'self'; base-uri
-            'self'; worker-src 'self' blob:; frame-ancestors 'none'; style-src
-            'self' 'unsafe-inline' fonts.googleapis.com"
+          - "form-action 'self'; font-src 'self' fonts.gstatic.com;
+            frame-ancestors 'none'; img-src 'self' data: cdn.redoc.ly;
+            script-src 'self' 'unsafe-inline'; worker-src 'self' blob:;
+            frame-src 'self'; default-src 'self'; style-src 'self'
+            'unsafe-inline' fonts.googleapis.com; object-src 'none'; base-uri
+            'self'"
         Content-Type:
           - application/json
         Cross-Origin-Opener-Policy:
           - same-origin
         Location:
-          - http://localhost:8338/klantinteracties/api/v1/partijen/6f2eee4c-16ae-4b32-9640-3f83fe0ab973
+          - http://localhost:8338/klantinteracties/api/v1/partijen/d16f6f25-c690-42a8-b57a-0607a2888ea1
         Referrer-Policy:
           - same-origin
         Vary:
@@ -119,7 +121,7 @@ interactions:
     response:
       body:
         string:
-          '{"uuid":"17f8a764-dd93-40f5-a555-06d0f2eb2465","url":"http://localhost:8338/klantinteracties/api/v1/partijen/17f8a764-dd93-40f5-a555-06d0f2eb2465","nummer":"0000000002","interneNotitie":"","betrokkenen":[],"categorieRelaties":[],"digitaleAdressen":[],"voorkeursDigitaalAdres":null,"vertegenwoordigden":[],"rekeningnummers":[],"voorkeursRekeningnummer":null,"partijIdentificatoren":[],"soortPartij":"persoon","indicatieGeheimhouding":false,"voorkeurstaal":"nld","indicatieActief":true,"bezoekadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"correspondentieadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"partijIdentificatie":{"contactnaam":{"voorletters":"","voornaam":"Bob","voorvoegselAchternaam":"","achternaam":"McBob"},"volledigeNaam":"Bob
+          '{"uuid":"613fd7b9-07ca-46e5-9d60-82f153eb2f0b","url":"http://localhost:8338/klantinteracties/api/v1/partijen/613fd7b9-07ca-46e5-9d60-82f153eb2f0b","nummer":"0000000002","interneNotitie":"","betrokkenen":[],"categorieRelaties":[],"digitaleAdressen":[],"voorkeursDigitaalAdres":null,"vertegenwoordigden":[],"rekeningnummers":[],"voorkeursRekeningnummer":null,"partijIdentificatoren":[],"soortPartij":"persoon","indicatieGeheimhouding":false,"voorkeurstaal":"nld","indicatieActief":true,"bezoekadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"correspondentieadres":{"nummeraanduidingId":"","straatnaam":"","huisnummer":null,"huisnummertoevoeging":"","postcode":"","stad":"","adresregel1":"","adresregel2":"","adresregel3":"","land":""},"partijIdentificatie":{"contactnaam":{"voorletters":"","voornaam":"Bob","voorvoegselAchternaam":"","achternaam":"McBob"},"volledigeNaam":"Bob
           McBob"}}'
       headers:
         API-version:
@@ -129,17 +131,18 @@ interactions:
         Content-Length:
           - '1013'
         Content-Security-Policy:
-          - "script-src 'self' 'unsafe-inline'; form-action 'self'; img-src
-            'self' data: cdn.redoc.ly; font-src 'self' fonts.gstatic.com;
-            object-src 'none'; frame-src 'self'; default-src 'self'; base-uri
-            'self'; worker-src 'self' blob:; frame-ancestors 'none'; style-src
-            'self' 'unsafe-inline' fonts.googleapis.com"
+          - "form-action 'self'; font-src 'self' fonts.gstatic.com;
+            frame-ancestors 'none'; img-src 'self' data: cdn.redoc.ly;
+            script-src 'self' 'unsafe-inline'; worker-src 'self' blob:;
+            frame-src 'self'; default-src 'self'; style-src 'self'
+            'unsafe-inline' fonts.googleapis.com; object-src 'none'; base-uri
+            'self'"
         Content-Type:
           - application/json
         Cross-Origin-Opener-Policy:
           - same-origin
         Location:
-          - http://localhost:8338/klantinteracties/api/v1/partijen/17f8a764-dd93-40f5-a555-06d0f2eb2465
+          - http://localhost:8338/klantinteracties/api/v1/partijen/613fd7b9-07ca-46e5-9d60-82f153eb2f0b
         Referrer-Policy:
           - same-origin
         Vary:
@@ -167,7 +170,7 @@ interactions:
     response:
       body:
         string:
-          '{"uuid":"3610ee32-9dd9-4d15-a4e4-c9137cbc8a14","url":"http://localhost:8338/klantinteracties/api/v1/actoren/3610ee32-9dd9-4d15-a4e4-c9137cbc8a14","naam":"Afdeling
+          '{"uuid":"1239b0fc-b3fc-402a-9123-5a1f108f5f67","url":"http://localhost:8338/klantinteracties/api/v1/actoren/1239b0fc-b3fc-402a-9123-5a1f108f5f67","naam":"Afdeling
           klantenservice","soortActor":"organisatorische_eenheid","indicatieActief":true,"actoridentificator":{"objectId":"","codeObjecttype":"","codeRegister":"","codeSoortObjectId":""},"actorIdentificatie":null}'
       headers:
         API-version:
@@ -177,17 +180,18 @@ interactions:
         Content-Length:
           - '366'
         Content-Security-Policy:
-          - "script-src 'self' 'unsafe-inline'; form-action 'self'; img-src
-            'self' data: cdn.redoc.ly; font-src 'self' fonts.gstatic.com;
-            object-src 'none'; frame-src 'self'; default-src 'self'; base-uri
-            'self'; worker-src 'self' blob:; frame-ancestors 'none'; style-src
-            'self' 'unsafe-inline' fonts.googleapis.com"
+          - "form-action 'self'; font-src 'self' fonts.gstatic.com;
+            frame-ancestors 'none'; img-src 'self' data: cdn.redoc.ly;
+            script-src 'self' 'unsafe-inline'; worker-src 'self' blob:;
+            frame-src 'self'; default-src 'self'; style-src 'self'
+            'unsafe-inline' fonts.googleapis.com; object-src 'none'; base-uri
+            'self'"
         Content-Type:
           - application/json
         Cross-Origin-Opener-Policy:
           - same-origin
         Location:
-          - http://localhost:8338/klantinteracties/api/v1/actoren/3610ee32-9dd9-4d15-a4e4-c9137cbc8a14
+          - http://localhost:8338/klantinteracties/api/v1/actoren/1239b0fc-b3fc-402a-9123-5a1f108f5f67
         Referrer-Policy:
           - same-origin
         Vary:

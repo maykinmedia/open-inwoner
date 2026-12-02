@@ -211,7 +211,7 @@ class ContactFormView(
             if user.is_authenticated:
                 partij, _ = self.vragen_service.get_or_create_partij_for_user(user)
                 question = self.vragen_service.create_question_for_partij(
-                    partij_uuid=partij["uuid"], question=question, subject=subject
+                    partij=partij, question=question, subject=subject
                 )
                 email = getattr(user, "email", None)
             else:

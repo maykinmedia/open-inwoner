@@ -867,6 +867,15 @@ class MockAPICreateData(MockAPIData):
                 "results": [
                     {
                         "uuid": self.partij_uuid,
+                        "soortPartij": "persoon",
+                        "partijIdentificatie": {
+                            "contactnaam": {
+                                "voorletters": "Dr.",
+                                "voornaam": "Test Persoon",
+                                "voorvoegselAchternaam": "Mrs.",
+                                "achternaam": "Gamble",
+                            }
+                        },
                     },
                 ],
             },
@@ -882,6 +891,15 @@ class MockAPICreateData(MockAPIData):
                 "results": [
                     {
                         "uuid": self.partij_uuid,
+                        "soortPartij": "persoon",
+                        "partijIdentificatie": {
+                            "contactnaam": {
+                                "voorletters": "Dr.",
+                                "voornaam": "Test Persoon",
+                                "voorvoegselAchternaam": "Mrs.",
+                                "achternaam": "Gamble",
+                            }
+                        },
                     },
                 ],
             },
@@ -1013,6 +1031,7 @@ class MockAPICreateData(MockAPIData):
                 "contactnaam": {
                     "voorletters": "T.",
                     "voornaam": "Test",
+                    "voorvoegselAchternaam": "",
                     "achternaam": "User",
                 }
             },
