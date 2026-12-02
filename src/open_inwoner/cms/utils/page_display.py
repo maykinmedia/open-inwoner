@@ -2,6 +2,7 @@
 
 from django.db.models import Q
 
+from cms.app_base import CMSApp
 from cms.models import Page, PageContent
 from djangocms_versioning.constants import PUBLISHED
 
@@ -25,6 +26,23 @@ cms_apps = {
 }
 
 
+def get_published_apphook_page(hook_class: type[CMSApp]) -> Page | None:
+    """
+    Return the page that hosts `hook_class`, or None if it is missing or not
+    published
+    """
+    # CMS uses the hook's classname as urls value
+    # NOTE: the old approach of filtering on application_namespace breaks for hooks with app-configs
+    page = Page.objects.filter(application_urls=hook_class.__name__).first()
+    if not page:
+        return None
+    if not PageContent._original_manager.filter(
+        page=page, versions__state=PUBLISHED
+    ).exists():
+        return None
+    return page
+
+
 def _is_published(page_name: str) -> bool:
     """
     Determine whether the page associated with a specific CMS app is published
@@ -32,14 +50,7 @@ def _is_published(page_name: str) -> bool:
     hook = cms_apps.get(page_name)
     if not hook:
         return False
-    # CMS uses the hook's classname as urls value
-    # NOTE: the old approach of filtering on application_namespace breaks for hooks with app-configs
-    page = Page.objects.filter(application_urls=hook.__name__).first()
-    if not page:
-        return False
-    return PageContent._original_manager.filter(
-        page=page, versions__state=PUBLISHED
-    ).exists()
+    return get_published_apphook_page(hook) is not None
 
 
 def inbox_page_is_published() -> bool:

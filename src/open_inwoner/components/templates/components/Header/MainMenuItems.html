@@ -1,0 +1,27 @@
+{% load link_tags %}
+{# Items of the mobile main menu; includes itself for pages below a page #}
+{% for item in items %}
+    {% if item.key == navigation.topics_key and navigation.topics %}
+        {% include "components/Header/Topics.html" with label=item.label icon=item.icon topics=navigation.topics %}
+    {% else %}
+        {% if top and forloop.first %}
+            {% firstof item.icon "home" as item_icon %}
+        {% else %}
+            {% firstof item.icon "" as item_icon %}
+        {% endif %}
+        <li class="primary-navigation__list-item">
+            {% link text=item.label href=item.href icon=item_icon icon_outlined=True icon_position="before" active=item.current %}
+            {% if item.counter %}
+                <span class="indicator"><a class="link secondary indicator__link" href="{{ item.href }}">{{ item.counter }}</a></span>
+            {% endif %}
+            {% if item.children %}
+                <ul class="primary-navigation__list subpage-list">
+                    {# a variable name, so the include resolves when rendered, not when compiled #}
+                    {% with template_name="components/Header/MainMenuItems.html" %}
+                        {% include template_name with items=item.children top=False %}
+                    {% endwith %}
+                </ul>
+            {% endif %}
+        </li>
+    {% endif %}
+{% endfor %}

@@ -2,10 +2,11 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.template import Context, Template
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
+from cms import api
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
@@ -14,9 +15,12 @@ from open_inwoner.accounts.tests.factories import (
     eHerkenningUserFactory,
     eHerkenningVestigingUserFactory,
 )
+from open_inwoner.cms.extensions.constants import IndicatorChoices
+from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests import cms_tools
-from open_inwoner.cms.tests.cms_tools import create_apphook_page
+from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.pdc.tests.factories import CategoryFactory
 
@@ -365,4 +369,102 @@ class DisplaySearchTemplateTagTest(TestCase):
         self.assertFalse(
             self._should_display_search(context),
             "Anonymous users should not see search when hide_search_from_anonymous_users is True",
+        )
+
+
+class MobileMainMenuTest(TestCase):
+    def setUp(self):
+        self.home = cms_tools.create_homepage()
+        CategoryFactory(
+            path="0001", name="Afval", slug="afval", visible_for_anonymous=True
+        )
+
+    def _mobile_menu(self):
+        doc = PyQuery(self.client.get("/").content)
+        return doc.find(".primary-navigation--mobile[aria-label='Hoofd navigatie']")
+
+    def test_home_comes_first_with_home_icon(self):
+        menu = self._mobile_menu()
+
+        first_link = menu.find("li a").eq(0)
+        self.assertEqual(first_link.attr("href"), self.home.get_absolute_url())
+        self.assertIn("home", first_link.text())
+
+    def test_pages_below_a_page_are_nested(self):
+        about = api.create_page(
+            "Over ons", "cms/fullwidth.html", "nl", parent=self.home, in_navigation=True
+        )
+        publish_page(about, "nl")
+        team = api.create_page(
+            "Team", "cms/fullwidth.html", "nl", parent=about, in_navigation=True
+        )
+        publish_page(team, "nl")
+
+        menu = self._mobile_menu()
+
+        nested = menu.find(f"a[href='{about.get_absolute_url()}'] ~ ul li a")
+        self.assertEqual(
+            [link.attrib["href"] for link in nested], [team.get_absolute_url()]
+        )
+
+    def test_topics_listed_under_products_page_with_its_title(self):
+        create_apphook_page(ProductsApphook, title="Thema's", parent_page=self.home)
+
+        menu = self._mobile_menu()
+
+        toggle = menu.find('[title="Thema\'s"]')
+        self.assertEqual(len(toggle), 1)
+        self.assertEqual(
+            [link.attrib["href"] for link in menu.find('[title="Thema\'s"] + ul li a')],
+            [reverse("products:category_detail", kwargs={"slug": "afval"})],
+        )
+        # not listed a second time at the end of the menu
+        self.assertEqual(len(menu.find("[title='Onderwerpen']")), 0)
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class AccountMenuTest(TestCase):
+    def setUp(self):
+        self.home = cms_tools.create_homepage()
+        self.profile = create_apphook_page(
+            ProfileApphook, title="Mijn gegevens", parent_page=self.home
+        )
+        self.user = DigidUserFactory()
+        self.client.force_login(self.user)
+
+    def _menus(self):
+        doc = PyQuery(self.client.get("/").content)
+        return (
+            doc.find(".header__settings"),
+            doc.find("#authenticated-navigation-submenu"),
+        )
+
+    def test_profile_page_and_logout_in_both_account_menus(self):
+        for menu in self._menus():
+            with self.subTest(menu=menu.attr("class") or menu.attr("id")):
+                hrefs = [link.attrib["href"] for link in menu.find("a")]
+
+                self.assertIn(self.profile.get_absolute_url(), hrefs)
+                self.assertIn(reverse("logout_confirm"), hrefs)
+                self.assertIn("Mijn gegevens", menu.text())
+
+    def test_no_indicator_dot_without_counters(self):
+        doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(
+            len(doc.find(".primary-navigation__authenticated .indicator__dot")), 0
+        )
+
+    def test_indicator_dot_with_counters(self):
+        create_apphook_page(
+            InboxApphook,
+            parent_page=self.home,
+            extension_args={"menu_indicator": IndicatorChoices.inbox_new_messages},
+        )
+
+        with patch.object(type(self.user), "get_new_messages_total", return_value=2):
+            doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(
+            len(doc.find(".primary-navigation__authenticated .indicator__dot")), 1
         )

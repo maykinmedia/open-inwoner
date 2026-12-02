@@ -17,9 +17,9 @@
 {% block main_outer %}
     <main id="content" class="container container--fullwidth">
         {% block main_inner %}
-            <div class="grid{% if sidenav_items %} grid--with-sidebar{% else %} grid--no-sidebar{% endif %}{% block grid_class %}{% endblock %}">
+            <div class="grid{% if navigation.sidenav %} grid--with-sidebar{% else %} grid--no-sidebar{% endif %}{% block grid_class %}{% endblock %}">
                 {% spaceless %}
-                    {% if sidenav_items %}
+                    {% if navigation.sidenav %}
                         <div class="grid__sidebar">
                             {% block sidebar_content %}
                                 {% include "components/Sidenav/Sidenav.html" %}

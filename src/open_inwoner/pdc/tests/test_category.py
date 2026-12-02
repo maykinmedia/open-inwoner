@@ -9,6 +9,7 @@ from open_inwoner.accounts.tests.factories import (
     UserFactory,
     eHerkenningUserFactory,
 )
+from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 
@@ -78,28 +79,34 @@ class TestPublishedCategories(WebTest):
         cms_tools.create_homepage()
 
     def test_only_published_categories_exist_in_breadcrumbs_when_anonymous(self):
+        cms_tools.create_apphook_page(ProductsApphook)
+
         response = self.app.get("/")
         self.assertEqual(
-            list(response.context["menu_categories"]),
-            [self.published1, self.published2],
+            [topic.label for topic in response.context["navigation"].topics],
+            [self.published1.name, self.published2.name],
         )
 
     def test_only_published_categories_exist_in_breadcrumbs_when_logged_in_with_digid(
         self,
     ):
+        cms_tools.create_apphook_page(ProductsApphook)
+
         response = self.app.get("/", user=self.digid_user)
         self.assertEqual(
-            list(response.context["menu_categories"]),
-            [self.published2, self.published4],
+            [topic.label for topic in response.context["navigation"].topics],
+            [self.published2.name, self.published4.name],
         )
 
     def test_only_published_categories_exist_in_breadcrumbs_when_logged_in_with_eherkenning(
         self,
     ):
+        cms_tools.create_apphook_page(ProductsApphook)
+
         response = self.app.get("/", user=self.eherkenning_user)
         self.assertEqual(
-            list(response.context["menu_categories"]),
-            [self.published3, self.published4],
+            [topic.label for topic in response.context["navigation"].topics],
+            [self.published3.name, self.published4.name],
         )
 
     def test_only_published_categories_exist_in_list_page_when_anonymous(self):

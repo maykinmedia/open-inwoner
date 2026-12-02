@@ -43,7 +43,8 @@ class CategoriesPlugin(CMSActiveAppMixin, CMSPluginBase):
         request = context["request"]
 
         # Check if user has menu items instead of just authentication
-        self.limit = 3 if context.get("sidenav_items") else 4
+        navigation = context.get("navigation")
+        self.limit = 3 if navigation and navigation.sidenav else 4
 
         if (
             request.user.is_authenticated

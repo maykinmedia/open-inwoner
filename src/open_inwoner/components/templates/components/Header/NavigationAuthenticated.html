@@ -15,27 +15,21 @@
                     {% button text=user.display_name type="button" text_icon="how_to_reg" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="authenticated-navigation-submenu" %}
                 {% endif %}
 
-                {% if request.user.num_indicators %}
-                    {# num_indicators is set from a modifier in show_menu_below_id #}
+                {% if navigation.has_counters %}
                     <span class="indicator"><span class="indicator__dot"></span></span>
                 {% endif %}
 
                 <ul id="authenticated-navigation-submenu" class="primary-navigation__list subpage-list">
-                    {{ rendered_cms_menu__home }}
-                    {% if user.is_eherkenning_user %}
-                        {% session_is_branch_restricted as is_branch_restricted %}
-                        {% if not is_branch_restricted %}
-                            <li class="primary-navigation__list-item primary-navigation__list-item--always-visible">
-                                {% link text=_("Wissel van vestiging") href="kvk:branches" icon="autorenew" icon_position="before" primary=True icon_outlined=True %}
-                            </li>
-                        {% endif %}
-                    {% endif %}
-                    <li class="primary-navigation__list-item primary-navigation__list-item--always-visible">
-                        <a href="{% url 'logout_confirm' %}" class="link link--primary link--icon link--icon-position-before">
-                            <span class="link__text">{% trans "Uitloggen" %}</span>
-                            {% icon icon="logout" %}
-                        </a>
-                    </li>
+                    {% for item in navigation.account_links %}
+                        <li class="primary-navigation__list-item primary-navigation__list-item--always-visible">
+                            {% link text=item.label href=item.href icon=item.icon icon_outlined=True icon_position="before" active=item.current %}
+                        </li>
+                    {% endfor %}
+                    {% for item in navigation.account_actions %}
+                        <li class="primary-navigation__list-item primary-navigation__list-item--always-visible">
+                            {% include "components/Header/AccountAction.html" with item=item %}
+                        </li>
+                    {% endfor %}
                 </ul>
             </li>
         </ul>

@@ -2,25 +2,18 @@
 {% load i18n list_tags icon_tags %}
 
 {% block content %}
-    <h1 class="utrecht-heading-1">{% trans "Links naar pagina's op " %}{{ site_name }}</h1>
+    <h1 class="utrecht-heading-1">{{ page_title }}</h1>
 
     <div class="sitemap">
-        {# All pages - flat list, alphabetically sorted #}
+        {# All pages in the menus and the footer - flat list, alphabetically sorted #}
         <section class="sitemap__section">
             <ul class="utrecht-unordered-list">
-                {% for page in sitemap_pages %}
+                {% for item in navigation.sitemap %}
                     <li class="utrecht-unordered-list__item">
-                        {% if page.url_name %}
-                            <a href="{% url page.url_name %}" class="link--secondary">
-                                {% icon icon="chevron_right" icon_position="before" primary=True outlined=True %}
-                                <span class="link__text">{{ page.link_text }}</span>
-                            </a>
-                        {% elif page.url %}
-                            <a href="{{ page.url }}" class="link--secondary">
-                                {% icon icon="chevron_right" icon_position="before" primary=True outlined=True %}
-                                <span class="link__text">{{ page.link_text }}</span>
-                            </a>
-                        {% endif %}
+                        <a href="{{ item.href }}" class="link--secondary">
+                            {% icon icon="chevron_right" icon_position="before" primary=True outlined=True %}
+                            <span class="link__text">{{ item.label }}</span>
+                        </a>
                     </li>
                 {% endfor %}
             </ul>

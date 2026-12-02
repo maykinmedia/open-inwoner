@@ -3,9 +3,9 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils.crypto import get_random_string
-from django.utils.translation import gettext as _
 
 from cms import api
+from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
     DigidUserFactory,
@@ -14,12 +14,11 @@ from open_inwoner.accounts.tests.factories import (
 )
 from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
-from open_inwoner.cms.collaborate.cms_apps import CollaborateApphook
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
-from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.tests.cms_tools import (
     create_apphook_page,
@@ -29,7 +28,6 @@ from open_inwoner.cms.tests.cms_tools import (
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.core.views import _get_category_data_for_user
 from open_inwoner.pdc.tests.factories import CategoryFactory, ProductFactory
-from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 
 
 class SitemapCategoryDataTest(TestCase):
@@ -299,226 +297,137 @@ class SitemapCategoryDataTest(TestCase):
 class SitemapViewTest(TestCase):
     def setUp(self):
         self.user = UserFactory()
-
-        # Homepage is required for sitemap
-        create_homepage()
-
+        self.home = create_homepage()
         self.config = SiteConfiguration.objects.create(name="Test Site")
 
+    def _link_list(self, response) -> list[tuple[str, str]]:
+        """The sitemap's page links, as (label, href) pairs."""
+        doc = PyQuery(response.content)
+        return [
+            (link.find(".link__text").text(), link.attr("href"))
+            for link in doc.find(".sitemap__section:first-child a").items()
+        ]
+
+    def _links(self, response) -> dict[str, str]:
+        """The sitemap's page links, as {label: href}."""
+        return dict(self._link_list(response))
+
     def test_sitemap_renders_for_anonymous_user(self):
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
-        # Verify sitemap heading is present
-        self.assertContains(response, _("Links naar pagina's op "))
+        self.assertContains(
+            response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
+        )
 
     def test_sitemap_renders_for_authenticated_user(self):
         self.client.force_login(self.user)
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
-        # Verify sitemap heading is present
-        self.assertContains(response, _("Links naar pagina's op "))
+        self.assertContains(
+            response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
+        )
+
+    def test_sitemap_uses_cms_page_title(self):
+        create_apphook_page(SitemapApphook, title="Overzicht van de site")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertContains(
+            response,
+            '<h1 class="utrecht-heading-1">Overzicht van de site</h1>',
+            html=True,
+        )
+        self.assertContains(response, "<title>Overzicht van de site - ")
+
+    def test_sitemap_does_not_list_itself(self):
+        # in the footer, so it would otherwise be listed
+        create_apphook_page(SitemapApphook, title="Overzicht van de site")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Overzicht van de site", self._links(response))
 
     def test_sitemap_includes_categories(self):
         cms_tools.create_apphook_page(ProductsApphook)
         category = CategoryFactory(published=True, visible_for_anonymous=True)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(category.name.encode(), response.content)
 
-    def test_sitemap_includes_platform_pages(self):
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
+    def test_sitemap_includes_homepage(self):
+        response = self.client.get(reverse("sitemap:index"))
 
-        self.assertIn(_("Home page"), content)
-        self.assertIn(_("Login or create an account"), content)
+        self.assertEqual(self._links(response)["Home"], self.home.get_absolute_url())
 
-    def test_sitemap_hides_login_for_authenticated_users(self):
-        self.client.force_login(self.user)
+    def test_sitemap_has_no_login_link(self):
+        response = self.client.get(reverse("sitemap:index"))
 
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
+        self.assertNotIn(reverse("login"), self._links(response).values())
 
-        self.assertNotIn(_("Login or create an account"), content)
-
-    # Contact form was removed from sitemap to avoid duplicates (see commit 7941087c9)
-    # It now appears in footer via CMS pages if configured
-
-    def test_sitemap_includes_benefits_page_when_published(self):
-        create_apphook_page(SSDApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn uitkeringen"), content)
-
-    def test_sitemap_excludes_benefits_page_when_not_published(self):
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Mijn uitkeringen"), content)
-
-    def test_sitemap_includes_case_pages_when_published(self):
-        create_apphook_page(CasesApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn zaken"), content)
-        self.assertIn(_("Mijn vragen"), content)
-
-    def test_sitemap_includes_collaborate_page_when_published(self):
-        create_apphook_page(CollaborateApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn samenwerkingen"), content)
-
-    def test_sitemap_includes_inbox_page_when_published(self):
-        create_apphook_page(InboxApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn berichten"), content)
-
-    def test_sitemap_includes_products_page_when_published(self):
-        create_apphook_page(ProductsApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Zelftest"), content)
-
-    def test_sitemap_includes_profile_pages_when_published(self):
-        create_apphook_page(ProfileApphook)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn profiel"), content)
-
-    def test_sitemap_excludes_profile_section_for_anonymous_users(self):
-        create_apphook_page(ProfileApphook)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Mijn profiel"), content)
-
-    def test_sitemap_includes_profile_selected_categories(self):
-        create_apphook_page(ProfileApphook, config_args={"selected_categories": True})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn Interessegebieden"), content)
-
-    def test_sitemap_excludes_profile_selected_categories_when_disabled(self):
-        create_apphook_page(ProfileApphook, config_args={"selected_categories": False})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Mijn Interessegebieden"), content)
-
-    def test_sitemap_includes_profile_my_contacts(self):
-        create_apphook_page(ProfileApphook, config_args={"my_contacts": True})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Mijn contacten"), content)
-
-    def test_sitemap_excludes_profile_my_contacts_when_disabled(self):
-        create_apphook_page(ProfileApphook, config_args={"my_contacts": False})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Mijn contacten"), content)
-
-    def test_sitemap_includes_profile_selfdiagnose(self):
-        create_apphook_page(ProfileApphook, config_args={"selfdiagnose": True})
-        QuestionnaireStepFactory.create(published=True)
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Zelfdiagnose"), content)
-
-    def test_sitemap_excludes_profile_selfdiagnose_when_no_questionnaires(self):
-        create_apphook_page(ProfileApphook, config_args={"selfdiagnose": True})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Zelfdiagnose"), content)
-
-    def test_sitemap_includes_profile_actions(self):
-        create_apphook_page(ProfileApphook, config_args={"actions": True})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Openstaande acties"), content)
-
-    def test_sitemap_excludes_profile_actions_when_disabled(self):
-        create_apphook_page(ProfileApphook, config_args={"actions": False})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Openstaande acties"), content)
-
-    def test_sitemap_includes_profile_notifications(self):
-        create_apphook_page(ProfileApphook, config_args={"notifications": True})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertIn(_("Notificatievoorkeuren"), content)
-
-    def test_sitemap_excludes_profile_notifications_when_disabled(self):
-        create_apphook_page(ProfileApphook, config_args={"notifications": False})
-        self.client.force_login(self.user)
-
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
-
-        self.assertNotIn(_("Notificatievoorkeuren"), content)
-
-    def test_sitemap_handles_multiple_profile_configs_gracefully(self):
-        # Create first profile page with config
-        create_apphook_page(
-            ProfileApphook, config_args={"namespace": "profile1", "actions": True}
+    def test_sitemap_includes_menu_pages(self):
+        page = create_apphook_page(
+            SSDApphook,
+            title="Mijn uitkeringen",
+            parent_page=self.home,
+            extension_args={"requires_auth": True},
         )
-        # Create second profile config
-        ProfileConfig.objects.create(namespace="profile2", actions=False)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
+        response = self.client.get(reverse("sitemap:index"))
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            self._links(response)["Mijn uitkeringen"], page.get_absolute_url()
+        )
+
+    def test_sitemap_excludes_login_only_menu_pages_for_anonymous_user(self):
+        create_apphook_page(
+            SSDApphook,
+            title="Mijn uitkeringen",
+            parent_page=self.home,
+            extension_args={"requires_auth": True},
+        )
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Mijn uitkeringen", self._links(response))
+
+    def test_sitemap_excludes_unpublished_menu_pages(self):
+        create_apphook_page(
+            CasesApphook, title="Mijn zaken", parent_page=self.home, publish=False
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Mijn zaken", self._links(response))
+
+    def test_sitemap_includes_account_pages_but_not_logout(self):
+        page = create_apphook_page(
+            ProfileApphook, title="Mijn profiel", parent_page=self.home
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+        links = self._links(response)
+
+        self.assertEqual(links["Mijn profiel"], page.get_absolute_url())
+        self.assertNotIn(reverse("logout_confirm"), links.values())
+
+    def test_sitemap_lists_page_in_menu_and_footer_once(self):
+        page = create_apphook_page(
+            InboxApphook, title="Mijn berichten", parent_page=self.home
+        )
+        self.config.cms_pages.add(page)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        labels = [label for label, _href in self._link_list(response)]
+        self.assertEqual(labels.count("Mijn berichten"), 1)
 
     def test_sitemap_includes_footer_cms_pages(self):
         page = api.create_page(
@@ -527,44 +436,59 @@ class SitemapViewTest(TestCase):
         publish_page(page, "nl")
         self.config.cms_pages.add(page)
 
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
+        response = self.client.get(reverse("sitemap:index"))
 
-        self.assertIn("Privacy Policy", content)
+        self.assertIn("Privacy Policy", self._links(response))
 
     def test_sitemap_excludes_auth_required_footer_pages_for_anonymous(self):
-        # Create a CMS page that requires auth
         page = api.create_page(
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        published_page = page
-        CommonExtension.objects.create(
-            extended_object=published_page, requires_auth=True
-        )
-        # Add to site configuration
+        CommonExtension.objects.create(extended_object=page, requires_auth=True)
         self.config.cms_pages.add(page)
 
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
+        response = self.client.get(reverse("sitemap:index"))
 
-        self.assertNotIn("Members Only", content)
+        self.assertNotIn("Members Only", self._links(response))
 
     def test_sitemap_includes_auth_required_footer_pages_for_authenticated(self):
-        # Create a CMS page that requires auth
         page = api.create_page(
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        published_page = page
-        CommonExtension.objects.create(
-            extended_object=published_page, requires_auth=True
-        )
-        # Add to site configuration
+        CommonExtension.objects.create(extended_object=page, requires_auth=True)
         self.config.cms_pages.add(page)
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("sitemap"))
-        content = response.content.decode()
+        response = self.client.get(reverse("sitemap:index"))
 
-        self.assertIn("Members Only", content)
+        self.assertIn("Members Only", self._links(response))
+
+    def _add_bsn_or_kvk_footer_page(self):
+        page = api.create_page(
+            "Alleen DigiD", "cms/fullwidth.html", "nl", in_navigation=True
+        )
+        publish_page(page, "nl")
+        CommonExtension.objects.create(
+            extended_object=page, requires_auth_bsn_or_kvk=True
+        )
+        self.config.cms_pages.add(page)
+
+    def test_sitemap_excludes_bsn_or_kvk_footer_pages_for_user_without_bsn_or_kvk(
+        self,
+    ):
+        self._add_bsn_or_kvk_footer_page()
+        self.client.force_login(UserFactory(bsn="", kvk=""))
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Alleen DigiD", self._links(response))
+
+    def test_sitemap_includes_bsn_or_kvk_footer_pages_for_digid_user(self):
+        self._add_bsn_or_kvk_footer_page()
+        self.client.force_login(DigidUserFactory())
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertIn("Alleen DigiD", self._links(response))

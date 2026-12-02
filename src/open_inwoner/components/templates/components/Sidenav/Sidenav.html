@@ -1,6 +1,6 @@
 {% load menu %}
 
-{# callers decide whether to show this: check "sidenav_items" first #}
+{# callers decide whether to show this: check "navigation.sidenav" first #}
 <div class="side-navigation--oip">
     {% react_sidenav_data as menu_data %}
     {{ menu_data|json_script:"sidenav-menu-data" }}

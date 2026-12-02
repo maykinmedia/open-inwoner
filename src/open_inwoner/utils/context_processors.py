@@ -1,7 +1,6 @@
 from django.conf import settings as django_settings
 
 from open_inwoner.configurations.models import SiteConfiguration
-from open_inwoner.pdc.models import Category, Question
 from open_inwoner.search.forms import SearchForm
 
 
@@ -91,15 +90,11 @@ def settings(request):
         "theme_stylesheet": (
             config.theme_stylesheet.url if config.theme_stylesheet else None
         ),
-        "menu_categories": (
-            Category.get_root_nodes().published().visible_for_user(request.user)
-        ),
         # default SearchForm, might be overwritten by actual SearchView
         "search_form": SearchForm(auto_id=False),
         "search_filter_categories": config.search_filter_categories,
         "search_filter_tags": config.search_filter_tags,
         "search_filter_organizations": config.search_filter_organizations,
-        "has_general_faq_questions": Question.objects.general().exists(),
         "settings": {k: getattr(django_settings, k, None) for k in public_settings},
         "hide_categories_from_anonymous_users": config.hide_categories_from_anonymous_users,
         "warning_banner_enabled": config.warning_banner_enabled,
