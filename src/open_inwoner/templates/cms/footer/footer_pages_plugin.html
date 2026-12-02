@@ -1,9 +1,9 @@
-{% load solo_tags link_tags %}
+{% load link_tags %}
 <nav class="footer__links" aria-label="Footer navigatie">
     <ul class="footer__list">
-        {% for cms_page in cms_pages %}
+        {% for item in footer_items %}
             <li class="footer__list-item">
-                {% link text=cms_page.get_title secondary=True href=cms_page.get_absolute_url %}
+                {% link text=item.label secondary=True href=item.href %}
             </li>
         {% endfor %}
     </ul>

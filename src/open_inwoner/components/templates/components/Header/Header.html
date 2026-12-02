@@ -43,39 +43,12 @@
 
             <nav class="primary-navigation primary-navigation--mobile" aria-label="Hoofd navigatie">
                 <ul class="primary-navigation__list">
+                    {% include "components/Header/MainMenuItems.html" with items=navigation.main top=True %}
 
-                    <li class="primary-navigation__list-item">
-                        {% trans "Homepage" as link_text %}
-                        {% link text=link_text href="/" icon="home" icon_position="before" icon_outlined=True %}
-                    </li>
-
-                    {{ rendered_cms_menu__home }}
-
-                    {% if cms_apps.products %}
-                        {% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
-                            <li class="primary-navigation__list-item dropdown-nav__toggle">
-                                <a href="#" class="link link--toggle link--icon link--icon-position-before" aria-label="{% trans "Onderwerpen" %}" title="{% trans "Onderwerpen" %}" aria-expanded="false">
-                                    <span >{% trans "Onderwerpen" %}</span>
-                                    <span aria-hidden="true" class="material-icons-outlined ">source</span>
-                                    {% icon icon="expand_more" icon_position="after" icon_outlined=True %}
-                                </a>
-
-                                {% if menu_categories %}
-                                    <ul class="primary-navigation__list subpage-list">
-                                        {% for category in menu_categories %}
-                                            <li class="primary-navigation__list-item">
-                                            {% url 'products:category_detail' slug=category.slug as category_href %}
-                                            {% if request.path == category_href %}
-                                                {% link text=category.name href=category_href active=True %}
-                                            {% else %}
-                                                {% link text=category.name href=category_href %}
-                                            {% endif %}
-                                        </li>
-                                        {% endfor %}
-                                    </ul>
-                                {% endif %}
-                            </li>
-                        {% endif %}
+                    {# topics without a products page in the menu to list them under #}
+                    {% if navigation.topics and not navigation.topics_key %}
+                        {% trans "Onderwerpen" as topics_label %}
+                        {% include "components/Header/Topics.html" with label=topics_label topics=navigation.topics %}
                     {% endif %}
                 </ul>
             </nav>
@@ -91,29 +64,24 @@
                 <div class="header__text-actions">
 
                     {% if request.user.is_authenticated %}
-                       <nav class="primary-navigation primary-navigation--mobile" aria-label="Profiel navigatie">
-                            <ul class="primary-navigation__list">
-                                <li class="primary-navigation__list-item">
-                                    {% trans "Mijn profiel" as link_text %}
-                                    {% link text=link_text href="profile:detail" icon="person" icon_position="before" icon_outlined=True %}
-                                </li>
-                            </ul>
-                        </nav>
+                        {% if navigation.account_links %}
+                            <nav class="primary-navigation primary-navigation--mobile" aria-label="Profiel navigatie">
+                                <ul class="primary-navigation__list">
+                                    {% for item in navigation.account_links %}
+                                        <li class="primary-navigation__list-item">
+                                            {% firstof item.icon "person" as item_icon %}
+                                            {% link text=item.label href=item.href icon=item_icon icon_position="before" icon_outlined=True active=item.current %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </nav>
+                        {% endif %}
                         <ul class="header__list">
-                            {% if user.is_eherkenning_user %}
-                                {% session_is_branch_restricted as is_branch_restricted %}
-                                {% if not is_branch_restricted %}
+                            {% for item in navigation.account_actions %}
                                 <li class="header__list-item">
-                                    {% link text=_("Wissel van vestiging") href="kvk:branches" icon="autorenew" icon_position="before" primary=True icon_outlined=True %}
+                                    {% include "components/Header/AccountAction.html" with item=item %}
                                 </li>
-                                {% endif %}
-                            {% endif %}
-                            <li class="header__list-item">
-                                <a href="{% url 'logout_confirm' %}" class="link link--primary link--icon link--icon-position-before">
-                                    <span class="link__text">{% trans "Uitloggen" %}</span>
-                                    {% icon icon="logout" %}
-                                </a>
-                            </li>
+                            {% endfor %}
                         </ul>
                     {% elif config.login_show %}
                         <ul class="header__list">

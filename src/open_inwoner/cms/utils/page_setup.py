@@ -480,7 +480,7 @@ def create_redirect_page(
     """
     Create a plain CMS page with no apphook that redirects to `redirect_url`.
 
-    The sidenav (`SideNavMenuData.get_menu_data`) is built entirely from the CMS
+    The sidenav (`navigation.services.collect_main_pages`) is built entirely from the CMS
     page tree, so a feature whose content lives at a URL belonging to another app's
     apphook -- rather than one of its own -- needs a page-tree node of its own to get
     a nav entry. This is that node: visiting it sends the browser straight to

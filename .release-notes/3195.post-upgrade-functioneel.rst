@@ -1,0 +1,7 @@
+Controleer na de upgrade de volgorde van de pagina's in de CMS-paginaboom: het
+zijmenu en het mobiele menu volgen deze volgorde. In het mobiele menu staat
+'Onderwerpen' niet meer altijd onderaan, maar op de plek van de
+productenpagina, met de titel en het icoon van die pagina. Veelgestelde vragen
+staat niet meer vast onderaan het menu: maak hiervoor een CMS-pagina aan
+(bijvoorbeeld via de ``faq``-stap van de setup-configuratie) en plaats deze op
+de gewenste plek.

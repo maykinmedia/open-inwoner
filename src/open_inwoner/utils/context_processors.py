@@ -1,7 +1,6 @@
 from django.conf import settings as django_settings
 
 from open_inwoner.configurations.models import SiteConfiguration
-from open_inwoner.pdc.models import Category
 from open_inwoner.search.forms import SearchForm
 
 
@@ -90,9 +89,6 @@ def settings(request):
         else None,
         "theme_stylesheet": (
             config.theme_stylesheet.url if config.theme_stylesheet else None
-        ),
-        "menu_categories": (
-            Category.get_root_nodes().published().visible_for_user(request.user)
         ),
         # default SearchForm, might be overwritten by actual SearchView
         "search_form": SearchForm(auto_id=False),
