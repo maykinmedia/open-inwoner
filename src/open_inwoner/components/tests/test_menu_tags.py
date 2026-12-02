@@ -1,10 +1,13 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.sessions.backends.db import SessionStore
 from django.core.exceptions import ImproperlyConfigured
+from django.db import connection
 from django.template import Context
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import Resolver404, resolve
 from django.utils import translation
 
@@ -16,18 +19,14 @@ from djangocms_versioning.constants import DRAFT
 from djangocms_versioning.models import Version
 
 from open_inwoner.accounts.tests.factories import UserFactory
-from open_inwoner.cms.context_processors import sidenav
+from open_inwoner.cms.context_processors import site_navigation
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
+from open_inwoner.cms.navigation import services
 from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
-from open_inwoner.components.templatetags.menu import (
-    SideNavMenuData,
-    is_replaced_in_mobile_menu,
-    react_sidenav_data,
-    should_show_menu_item_in_dropdown,
-)
+from open_inwoner.components.templatetags.menu import react_sidenav_data
 
 
 @override_settings(
@@ -72,7 +71,7 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
     def _get_menu_data(self, user, path="/"):
         with translation.override("nl"):
-            context = Context(sidenav(self._get_request(user=user, path=path)))
+            context = Context(site_navigation(self._get_request(user=user, path=path)))
             return react_sidenav_data(context)
 
     def _home_item(self, current=False):
@@ -100,6 +99,27 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
         self.assertEqual(menu_data[0], self._home_item(current=True))
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
+    def test_menu_follows_page_tree_order(self):
+        pages = {}
+        for title in ("Eerste", "Tweede", "Derde"):
+            pages[title] = api.create_page(
+                title,
+                "cms/fullwidth.html",
+                "nl",
+                parent=self.home_page,
+                in_navigation=True,
+            )
+            publish_page(pages[title], "nl")
+        # tree order differs from creation order
+        pages["Derde"].move_page(self.home_page, position="first-child")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual(
+            [item["label"] for item in menu_data],
+            ["Home", "Derde", "Eerste", "Tweede"],
+        )
 
     def test_faq_page_is_a_regular_menu_item(self):
         faq_page = create_apphook_page(
@@ -409,13 +429,11 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
     def test_draft_page_not_visible_to_regular_users_but_visible_to_staff(self):
         """
-        _is_visible_to_user filters out draft pages for regular users but
-        allows staff through. Tested directly on _is_visible_to_user because
+        _visible_page_ids filters out draft pages for regular users but
+        allows staff through. Tested directly on _visible_page_ids because
         the CMS 4.1.x default menu (outside edit mode) only delivers published
-        nodes, so draft pages never reach _is_visible_to_user via the full stack.
+        nodes, so draft pages never reach _visible_page_ids via the full stack.
         """
-        from unittest.mock import MagicMock
-
         page = api.create_page(
             "Draft Page",
             "cms/fullwidth.html",
@@ -426,31 +444,24 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         publish_page(page, "nl")
         self._downgrade_to_draft(page)
 
-        node = MagicMock()
-        node.id = page.pk
-
         with translation.override("nl"):
             regular_request = self._make_request(self.regular_user)
-            self.assertFalse(
-                SideNavMenuData(
-                    Context({"request": regular_request})
-                )._is_visible_to_user(node),
+            self.assertNotIn(
+                page.pk,
+                services._visible_page_ids([page.pk], regular_request),
                 msg="Regular user must not see a draft-only page",
             )
 
             staff_request = self._make_request(self.staff_user)
-            self.assertTrue(
-                SideNavMenuData(
-                    Context({"request": staff_request})
-                )._is_visible_to_user(node),
+            self.assertIn(
+                page.pk,
+                services._visible_page_ids([page.pk], staff_request),
                 msg="Staff user must see a draft-only page",
             )
 
     def test_menu_icons_on_draft_only_pages_are_visible_to_staff(self):
         """See test_draft_page_not_visible_to_regular_users_but_visible_to_staff
-        for why we test _is_visible_to_user and _extract_icon directly."""
-        from unittest.mock import MagicMock
-
+        for why we test _visible_page_ids and _menu_icons directly."""
         page = api.create_page(
             "Draft Page With Icon",
             "cms/fullwidth.html",
@@ -462,20 +473,17 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         CommonExtension.objects.create(extended_object=page, menu_icon="edit")
         self._downgrade_to_draft(page)
 
-        node = MagicMock()
-        node.id = page.pk
-
         with translation.override("nl"):
             staff_request = self._make_request(self.staff_user)
-            menu_data = SideNavMenuData(Context({"request": staff_request}))
 
-            self.assertTrue(
-                menu_data._is_visible_to_user(node),
+            self.assertIn(
+                page.pk,
+                services._visible_page_ids([page.pk], staff_request),
                 msg="Staff user must see a draft-only page",
             )
             self.assertEqual(
-                menu_data._extract_icon(node),
-                "edit",
+                services._menu_icons([page.pk]),
+                {page.pk: "edit"},
                 msg="Staff user must see icon on a draft-only page",
             )
 
@@ -558,90 +566,114 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         request = self.factory.get("/")
         request.user = self.regular_user
         request.toolbar = CMSToolbar(request)
-        context = Context({"request": request})
 
         with self.assertRaisesRegex(
             ImproperlyConfigured,
             "You must define a root CMS page with reverse_id='home'",
         ):
-            SideNavMenuData(context).get_menu_data()
+            services._collect_cms_page_tree(request)
+
+    def test_page_not_in_navigation_left_out_of_menu(self):
+        shown = api.create_page(
+            "Shown",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(shown, "nl")
+        hidden = api.create_page(
+            "Hidden",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=False,
+        )
+        publish_page(hidden, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual([item["label"] for item in menu_data], ["Home", "Shown"])
+
+    def _count_collect_queries(self) -> int:
+        with translation.override("nl"):
+            # the first run fills the CMS menu cache, which new pages clear
+            services._collect_cms_page_tree(self._get_request())
+            with CaptureQueriesContext(connection) as queries:
+                services._collect_cms_page_tree(self._get_request())
+        return len(queries)
+
+    def _create_menu_page(self, title, parent):
+        page = api.create_page(
+            title, "cms/fullwidth.html", "nl", parent=parent, in_navigation=True
+        )
+        publish_page(page, "nl")
+        CommonExtension.objects.create(extended_object=page, menu_icon="edit")
+        return page
+
+    def test_queries_do_not_grow_with_the_number_of_pages(self):
+        # the same depth both times: `MenuModifier` queries once per level
+        parent = self._create_menu_page("Page 1", self.home_page)
+        self._create_menu_page("Page 2", parent)
+        few_pages = self._count_collect_queries()
+
+        self._create_menu_page("Page 3", self.home_page)
+        for number in range(4, 8):
+            self._create_menu_page(f"Page {number}", parent)
+        many_pages = self._count_collect_queries()
+
+        self.assertEqual(many_pages, few_pages)
 
     def test_menu_data_is_not_built_until_it_is_used(self):
         # the context processor runs on every render, including the admin, so it
-        # must not walk the menu tree for pages that never show the sidenav
-        with patch.object(SideNavMenuData, "get_menu_data") as mock_get_menu_data:
-            sidenav(self._get_request())
+        # must not walk the menu tree for pages that never show the desktop sidebar
+        with patch.object(services, "_collect_cms_page_tree") as mock_collect:
+            site_navigation(self._get_request())
 
-        mock_get_menu_data.assert_not_called()
+        mock_collect.assert_not_called()
+
+    def test_menu_data_is_not_built_for_anonymous_users(self):
+        request = self._get_request()
+        request.user = AnonymousUser()
+
+        with patch.object(services, "_collect_cms_page_tree") as mock_collect:
+            shown = site_navigation(request)["site_navigation"].show_desktop_sidebar
+
+        self.assertFalse(shown)
+        mock_collect.assert_not_called()
+
+    def test_menu_data_is_not_built_on_flow_views(self):
+        request = self._get_request()
+        request.resolver_match = MagicMock(namespaces=[], url_name="logout_confirm")
+
+        with patch.object(services, "_collect_cms_page_tree") as mock_collect:
+            shown = site_navigation(request)["site_navigation"].show_desktop_sidebar
+
+        self.assertFalse(shown)
+        mock_collect.assert_not_called()
 
     def test_menu_data_is_computed_once_per_request(self):
         request = self._get_request()
-        context = Context(sidenav(request))
+        context = Context(site_navigation(request))
 
         with patch.object(
-            SideNavMenuData, "get_menu_data", wraps=SideNavMenuData.get_menu_data
-        ) as mock_get_menu_data:
-            # both the "is there a sidenav" check and the JSON payload
-            first_result = bool(context["sidenav_items"])
+            services, "_collect_cms_page_tree", wraps=services._collect_cms_page_tree
+        ) as mock_collect:
+            # both the "is there a desktop sidebar" check and the JSON payload
+            first_result = context["site_navigation"].show_desktop_sidebar
             second_result = react_sidenav_data(context)
 
-        mock_get_menu_data.assert_called_once()
+        mock_collect.assert_called_once()
         self.assertEqual(first_result, bool(second_result))
 
     def test_menu_data_is_not_shared_between_requests(self):
-        context_a = Context(sidenav(self._get_request()))
-        context_b = Context(sidenav(self._get_request()))
+        context_a = Context(site_navigation(self._get_request()))
+        context_b = Context(site_navigation(self._get_request()))
 
         with patch.object(
-            SideNavMenuData, "get_menu_data", wraps=SideNavMenuData.get_menu_data
-        ) as mock_get_menu_data:
-            bool(context_a["sidenav_items"])
-            bool(context_b["sidenav_items"])
+            services, "_collect_cms_page_tree", wraps=services._collect_cms_page_tree
+        ) as mock_collect:
+            context_a["site_navigation"].show_desktop_sidebar
+            context_b["site_navigation"].show_desktop_sidebar
 
-        self.assertEqual(mock_get_menu_data.call_count, 2)
-
-
-@override_settings(ROOT_URLCONF="open_inwoner.components.tests.test_urls")
-class TestDropdownMenuItems(TestCase):
-    def test_profile_detail_is_shown(self):
-        self.assertTrue(should_show_menu_item_in_dropdown("/profile/detail/"))
-
-    def test_profile_detail_is_shown_for_fully_qualified_url(self):
-        self.assertTrue(
-            should_show_menu_item_in_dropdown("http://testserver/profile/detail/")
-        )
-
-    def test_other_pages_are_hidden(self):
-        self.assertFalse(should_show_menu_item_in_dropdown("/faq/"))
-
-    def test_empty_url_is_hidden(self):
-        self.assertFalse(should_show_menu_item_in_dropdown(""))
-
-    def test_unresolvable_url_is_hidden(self):
-        with patch(
-            "open_inwoner.components.templatetags.menu.resolve",
-            side_effect=Resolver404,
-        ):
-            self.assertFalse(should_show_menu_item_in_dropdown("/no-such-page/"))
-
-
-@override_settings(ROOT_URLCONF="open_inwoner.components.tests.test_urls")
-class TestIsReplacedInMobileMenu(TestCase):
-    def test_products_landing_page_is_replaced(self):
-        self.assertTrue(is_replaced_in_mobile_menu("/onderwerpen/"))
-
-    def test_products_landing_page_is_replaced_for_fully_qualified_url(self):
-        self.assertTrue(is_replaced_in_mobile_menu("http://testserver/onderwerpen/"))
-
-    def test_other_pages_are_not_replaced(self):
-        self.assertFalse(is_replaced_in_mobile_menu("/profile/detail/"))
-
-    def test_empty_url_is_not_replaced(self):
-        self.assertFalse(is_replaced_in_mobile_menu(""))
-
-    def test_unresolvable_url_is_not_replaced(self):
-        with patch(
-            "open_inwoner.components.templatetags.menu.resolve",
-            side_effect=Resolver404,
-        ):
-            self.assertFalse(is_replaced_in_mobile_menu("/no-such-page/"))
+        self.assertEqual(mock_collect.call_count, 2)

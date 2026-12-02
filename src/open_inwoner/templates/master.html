@@ -109,10 +109,6 @@
 
         {% cms_toolbar %}
 
-        {# render the cms menu and save for display in both mobile and desktop #}
-        {% capture as rendered_cms_menu__home %}
-            {% show_menu_below_id "home" 0 100 100 100 "cms/menu/primary.html" %}
-        {% endcapture %}
         {% include "components/Header/Header.html" %}
 
         {# javascript and the form-attribute are used to connect various forms and controls to this invisible form #}
@@ -145,7 +141,7 @@
             <main id="content" class="container">
                 {% block main_inner %}
                     <div class="grid{% block grid_class %}{% endblock %}">
-                        {% spaceless %}<div class="grid__sidebar">{% if sidenav_items %}{% include "components/Sidenav/Sidenav.html" %}{% else %}{% block sidebar_content %}{% endblock sidebar_content %}{% endif %}</div>{% endspaceless %}
+                        {% spaceless %}<div class="grid__sidebar">{% if site_navigation.show_desktop_sidebar %}{% include "components/Sidenav/Sidenav.html" %}{% else %}{% block sidebar_content %}{% endblock sidebar_content %}{% endif %}</div>{% endspaceless %}
 
                         <div class="grid__main">
                             {% block content %}Please provide the content{% endblock content %}

@@ -1,43 +1,14 @@
-from django.db.models import Q
-from django.utils.functional import SimpleLazyObject
+from django.http import HttpRequest
 
-from cms.models import Page
-
-from open_inwoner.cms.utils.page_display import get_published_page_ids
-from open_inwoner.components.templatetags.menu import get_sidenav_items
+from open_inwoner.cms.navigation.services import CONTEXT_NAME, RequestNavigation
 
 
-def active_apphooks(request):
+def site_navigation(request: HttpRequest) -> dict[str, RequestNavigation]:
     """
-    add lookup of active CMS apps to context
+    add the navigation for all menus to the context, as ``site_navigation``
 
-    "cms_apps": {
-        "ProfileApphook": True,
-        "profile": True,
-    }
+    Lazy on purpose: building a menu walks the CMS menu tree and queries the
+    database, which should not happen on requests that never render it, such
+    as the admin. `RequestNavigation` only builds a list on first use.
     """
-    active_app_hooks = (
-        Page.objects.filter(id__in=get_published_page_ids())
-        .exclude(Q(application_urls="") | Q(application_urls__isnull=True))
-        .values_list("application_urls", "application_namespace")
-    )
-
-    lookup = dict()
-
-    for classname, namespace in active_app_hooks:
-        lookup[classname] = True
-        lookup[namespace] = True
-
-    context = {"cms_apps": lookup}
-    return context
-
-
-def sidenav(request):
-    """
-    add the side navigation menu items to the context
-
-    Lazy on purpose: building the items walks the CMS menu tree and queries per
-    node, which should not happen on requests that never render the sidenav,
-    such as the admin.
-    """
-    return {"sidenav_items": SimpleLazyObject(lambda: get_sidenav_items(request))}
+    return {CONTEXT_NAME: RequestNavigation(request)}

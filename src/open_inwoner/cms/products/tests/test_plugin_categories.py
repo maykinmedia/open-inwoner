@@ -46,6 +46,44 @@ class TestPluginBasics(TestCase):
 
 
 @override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class TestCategoriesLimit(TestCase):
+    """Fewer categories fit next to the desktop sidebar."""
+
+    def setUp(self):
+        home = cms_tools.create_homepage()
+        # a page below the homepage, so logged-in users get the desktop sidebar
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=home)
+        for number in range(5):
+            CategoryFactory(
+                name=f"Categorie {number}",
+                highlighted=True,
+                visible_for_anonymous=True,
+                visible_for_citizens=True,
+            )
+
+    def test_three_categories_next_to_desktop_sidebar(self):
+        html, context = cms_tools.render_plugin(
+            CategoriesPlugin, user=DigidUserFactory()
+        )
+
+        self.assertTrue(context["site_navigation"].show_desktop_sidebar)
+        self.assertEqual(len(context["categories"]), 3)
+
+    def test_four_categories_without_desktop_sidebar(self):
+        html, context = cms_tools.render_plugin(CategoriesPlugin)
+
+        self.assertFalse(context["site_navigation"].show_desktop_sidebar)
+        self.assertEqual(len(context["categories"]), 4)
+
+    def test_three_categories_next_to_desktop_sidebar_without_context_processors(self):
+        request = cms_tools.get_request(user=DigidUserFactory())
+
+        context = CategoriesPlugin().render({"request": request}, None, None)
+
+        self.assertEqual(len(context["categories"]), 3)
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
 class TestHighlightedCategories(WebTest):
     def setUp(self):
         cms_tools.create_apphook_page(ProductsApphook)

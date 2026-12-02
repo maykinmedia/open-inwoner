@@ -1,0 +1,17 @@
+{% load icon_tags link_tags %}
+{# The topics (root product categories) as a dropdown in the mobile main menu #}
+<li class="primary-navigation__list-item dropdown-nav__toggle">
+    <a href="#" class="link link--toggle link--icon link--icon-position-before" aria-label="{{ label }}" title="{{ label }}" aria-expanded="false">
+        <span>{{ label }}</span>
+        <span aria-hidden="true" class="material-icons-outlined ">{{ icon|default:"source" }}</span>
+        {% icon icon="expand_more" icon_position="after" icon_outlined=True %}
+    </a>
+
+    <ul class="primary-navigation__list subpage-list">
+        {% for topic in topics %}
+            <li class="primary-navigation__list-item">
+                {% link text=topic.label href=topic.href active=topic.current %}
+            </li>
+        {% endfor %}
+    </ul>
+</li>
