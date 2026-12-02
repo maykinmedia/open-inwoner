@@ -1,24 +1,19 @@
-{% load i18n form_tags icon_tags link_tags string_tags solo_tags menu_tags button_tags %}
-
-{% get_solo "configurations.SiteConfiguration" as config %}
+{% load i18n link_tags button_tags %}
 
 <nav class="primary-navigation primary-navigation--desktop primary-navigation__main" aria-label="Hoofd navigatie">
     <ul class="primary-navigation__list">
-        {% if cms_apps.products and menu_categories %}
-            {% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
-                <li class="primary-navigation__list-item">
-                    {% button text=_('Onderwerpen') type="button" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="onderwerpen-submenu" %}
+        {% if site_navigation.topics %}
+            <li class="primary-navigation__list-item">
+                {% button text=_('Onderwerpen') type="button" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="onderwerpen-submenu" %}
 
-                    <ul id="onderwerpen-submenu" class="primary-navigation__list subpage-list">
-                        {% for category in menu_categories %}
-                            <li class="primary-navigation__list-item">
-                                {% url 'products:category_detail' slug=category.slug as category_href %}
-                                {% link text=category.name href=category_href %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
+                <ul id="onderwerpen-submenu" class="primary-navigation__list subpage-list">
+                    {% for topic in site_navigation.topics %}
+                        <li class="primary-navigation__list-item">
+                            {% link text=topic.label href=topic.href %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </li>
         {% endif %}
     </ul>
 </nav>

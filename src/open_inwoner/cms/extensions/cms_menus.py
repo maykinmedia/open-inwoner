@@ -1,11 +1,13 @@
 from django.core.exceptions import ObjectDoesNotExist
+from django.http import HttpRequest
 
 from cms.models import Page
-from menus.base import Modifier
+from menus.base import Modifier, NavigationNode
 from menus.menu_pool import menu_pool
 
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.extensions.services import page_hidden_for_user
 
 
 def lookup_plan_contacts(request, namespace) -> int:
@@ -29,13 +31,20 @@ menu_indicator_lookups = {
 class MenuModifier(Modifier):
     default_common = CommonExtension()
 
-    def modify(self, request, nodes, namespace, root_id, post_cut, breadcrumb):
+    def modify(
+        self,
+        request: HttpRequest,
+        nodes: list[NavigationNode],
+        namespace: str | None,
+        root_id: str | None,
+        post_cut: bool,
+        breadcrumb: bool,
+    ) -> list[NavigationNode]:
         if post_cut:
             page_nodes = {n.id: n for n in nodes if n.attr["is_page"]}
             pages = Page.objects.filter(id__in=page_nodes.keys()).select_related(
                 "commonextension"
             )
-            num_indicators = 0
 
             for page in pages:
                 node = page_nodes[page.id]
@@ -47,15 +56,7 @@ class MenuModifier(Modifier):
                 # keep this if we need it for templates
                 node.common = ext
 
-                # modify menu check for page visibility; staff users see all
-                # pages so they can reach them for editing via the CMS toolbar
-                hidden = (ext.requires_auth and not request.user.is_authenticated) or (
-                    ext.requires_auth_bsn_or_kvk
-                    and not (
-                        request.user.is_bsn_user or request.user.is_eherkenning_user
-                    )
-                )
-                if hidden and not request.user.is_staff:
+                if page_hidden_for_user(ext, request.user):
                     nodes.remove(node)
                     continue
 
@@ -65,14 +66,6 @@ class MenuModifier(Modifier):
                     node.indicator = indicator_lookup(request, namespace)
                 else:
                     node.indicator = 0
-
-                try:
-                    num_indicators += int(node.indicator)
-                except (ValueError, TypeError):
-                    num_indicators = None
-
-            # store total on something we can access from outside the template tags
-            request.user.num_indicators = num_indicators
 
         return nodes
 
