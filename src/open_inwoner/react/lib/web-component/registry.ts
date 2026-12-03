@@ -15,6 +15,7 @@ import { ACTION_DEFINITION } from '@react/components/Action/constants';
 import { SEARCH_DEFINITION } from '@react/components/Search/constants';
 import { DATASUMMARY_DEFINITION } from '@react/components/DataSummary/constants';
 import { HEADING_DEFINITION } from '@react/components/Heading/constants';
+import { FORMFIELDLABEL_DEFINITION } from '@react/components/FormFieldLabel/constants';
 
 /**
  * Web component registry
@@ -45,4 +46,5 @@ export const WEB_COMPONENT_REGISTRY = {
   [SEARCH_DEFINITION.tagName]: SEARCH_DEFINITION,
   [DATASUMMARY_DEFINITION.tagName]: DATASUMMARY_DEFINITION,
   [HEADING_DEFINITION.tagName]: HEADING_DEFINITION,
+  [FORMFIELDLABEL_DEFINITION.tagName]: FORMFIELDLABEL_DEFINITION,
 } as const;

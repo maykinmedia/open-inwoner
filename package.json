@@ -51,6 +51,7 @@
     "@utrecht/button-css": "^2.3.1",
     "@utrecht/document-css": "^1.5.1",
     "@utrecht/form-fieldset-css": "^1.5.1",
+    "@utrecht/form-label-css": "^3.0.1",
     "@utrecht/heading-1-css": "^1.5.1",
     "@utrecht/heading-2-css": "^1.5.1",
     "@utrecht/heading-3-css": "^1.5.1",
