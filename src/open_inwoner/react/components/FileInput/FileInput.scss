@@ -1,0 +1,13 @@
+.ams-file-input.oip-file-input {
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      --ams-file-input-border-color: #0065bd;
+      --ams-file-input-border-width: 2px;
+    }
+
+    &[aria-invalid='true'] {
+      --ams-file-input-border-color: #e0001a;
+      --ams-file-input-file-selector-button-color: #000;
+    }
+  }
+}

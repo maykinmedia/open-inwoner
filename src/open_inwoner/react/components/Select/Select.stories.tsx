@@ -5,6 +5,11 @@ import { Select, SELECT_DEFINITION } from '.';
 const meta: Meta<typeof Select> = {
   title: 'Components/Select',
   component: Select,
+  args: {
+    name: 'select-default',
+    required: false,
+    disabled: false,
+  },
   parameters: {
     layout: 'padded',
     docs: {
