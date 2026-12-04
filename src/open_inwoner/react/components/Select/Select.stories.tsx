@@ -15,11 +15,18 @@ Select is a Preact component that renders a dropdown list of options using the U
 **Features:**
 - Built on @utrecht/component-library-react
 - Options can be passed as props or loaded from a JSON script tag
+- Custom dropdown arrow (Material icon expand_more)
+- Supports required and disabled states
 
 **Props:**
 - \`options\`: Array of SelectOptionItem objects with value and label.
   - \`value\`: The value submitted with the form.
   - \`label\`: The text.
+- \`optionsId\`: ID of a JSON script tag containing the options (for web component usage).
+- \`name\`: Name of the select, used when submitting a form.
+- \`required\`: Makes the select required (default: false).
+- \`disabled\`: Disables the select (default: false).
+- \`className\`: Extra CSS class, added next to \`oip-select\`.
       `,
       },
     },
@@ -39,8 +46,26 @@ const MOCK_SELECT_OPTIONS = [
 export const Default: Story = {
   name: 'Default',
   args: {
-    name: 'select-voorbeeld',
+    name: 'select-default',
     options: MOCK_SELECT_OPTIONS,
+  },
+};
+
+export const Required: Story = {
+  name: 'Required',
+  args: {
+    name: 'select-required',
+    options: MOCK_SELECT_OPTIONS,
+    required: true,
+  },
+};
+
+export const Disabled: Story = {
+  name: 'Disabled',
+  args: {
+    name: 'select-disabled',
+    options: MOCK_SELECT_OPTIONS,
+    disabled: true,
   },
 };
 
@@ -52,7 +77,7 @@ export const AsWebComponent: Story = {
       <script type="application/json" id="select-options">
         {JSON.stringify(MOCK_SELECT_OPTIONS)}
       </script>
-      <oip-select options-id="select-options" />
+      <oip-select name="select-webcomponent" options-id="select-options" />
     </>
   ),
 };

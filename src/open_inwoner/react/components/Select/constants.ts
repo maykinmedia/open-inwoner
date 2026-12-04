@@ -6,7 +6,7 @@ export const SELECT_DEFINITION: WebComponentDefinition<
   ISelectProps
 > = {
   tagName: 'oip-select',
-  propNames: ['options', 'optionsId', 'name'],
+  propNames: ['options', 'optionsId', 'name', 'disabled', 'required'],
   options: { shadow: false },
   importer: () => import('./Select'),
 };
