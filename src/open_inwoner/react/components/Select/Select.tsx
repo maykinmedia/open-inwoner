@@ -15,15 +15,32 @@ export interface SelectOptionItem {
 export interface ISelectProps extends SelectProps {
   options?: SelectOptionItem[];
   optionsId?: string;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
 }
 
-const SelectField: AC<ISelectProps> = ({ options, optionsId, ...props }) => {
+const SelectField: AC<ISelectProps> = ({
+  options,
+  optionsId,
+  name,
+  required = false,
+  disabled = false,
+  className,
+  ...props
+}) => {
   const data = usePropsOrScriptData<SelectOptionItem[]>(options, optionsId);
 
   if (!data?.length) return <></>;
 
   return (
-    <Select {...props}>
+    <Select
+      className="oip-select"
+      name={name}
+      required={required}
+      disabled={disabled}
+      {...props}
+    >
       {data.map(({ value, label }) => (
         <SelectOption key={value} value={value}>
           {label}
