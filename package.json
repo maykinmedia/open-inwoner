@@ -37,6 +37,8 @@
   "license": "UNLICENSED",
   "homepage": "https://maykin.nl",
   "dependencies": {
+    "@amsterdam/design-system-css": "^4.5.0",
+    "@amsterdam/design-system-react": "^4.5.0",
     "@fortawesome/fontawesome-free": "^6.4.2",
     "@gemeente-denhaag/action": "^4.0.1",
     "@gemeente-denhaag/descriptionlist": "^4.1.2",
