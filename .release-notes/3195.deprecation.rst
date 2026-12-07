@@ -6,3 +6,8 @@ oude instellingen werken nog en worden in een volgende release verwijderd.
 De lijst 'CMS pagina's in de footer' in de Algemene configuratie en het veld
 'Titel' van de plugin 'CMS Flatpage' worden niet meer gebruikt en verdwijnen in
 een volgende release.
+
+De instelling ``redirect_url_name`` van ``mijn_vragen`` en ``mijn_afspraken`` in
+de ``cms_pages_config``-stap van de setup-configuratie wordt niet meer gebruikt:
+deze pagina's staan voor hun onderdeel. De instelling wordt in een volgende
+release verwijderd.

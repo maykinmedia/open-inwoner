@@ -1067,6 +1067,9 @@ Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitlogg
 
 Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct in wanneer u op :guilabel:`Opslaan` klikt, ook voor de gepubliceerde versie: publiceren is niet nodig.
 
+| **Onderdeel**
+| Een deel van een applicatie waar de pagina voor staat, zoals Mijn vragen (een onderdeel van Mijn Zaken) of Mijn afspraken (een onderdeel van Mijn Profiel). Zo krijgt het onderdeel een eigen plaats in de menu's. De pagina leidt naar het onderdeel: wie de pagina opent, komt op het onderdeel terecht, en in het menu is de pagina actief zolang de gebruiker in het onderdeel is. De pagina staat alleen in de menu's als het onderdeel beschikbaar is, bijvoorbeeld als Mijn afspraken aanstaat in de configuratie van Mijn Profiel en de pagina van Mijn Profiel gepubliceerd is. Een pagina met een gekoppelde applicatie kan niet voor een onderdeel staan. De toegang van de pagina geldt ook voor het onderdeel zelf.
+
 | **Toegang**
 | Wie de pagina mag openen. U kiest uit:
 
