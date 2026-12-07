@@ -1,4 +1,5 @@
 {% load link_tags %}
+{% if footer_items %}
 <nav class="footer__links" aria-label="Footer navigatie">
     <ul class="footer__list">
         {% for item in footer_items %}
@@ -8,3 +9,4 @@
         {% endfor %}
     </ul>
 </nav>
+{% endif %}
