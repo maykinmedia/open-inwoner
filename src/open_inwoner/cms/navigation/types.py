@@ -4,6 +4,18 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class Route:
+    """Where a view belongs in the navigation, see `manifest.classify`."""
+
+    # class name of the apphook whose page the view belongs to, if any
+    app: str | None = None
+    # name of the section the view belongs to, if any
+    section: str | None = None
+    # a step the user has to finish: shows no navigation
+    is_flow: bool = False
+
+
+@dataclass(frozen=True)
 class Location:
     """Where the user is, i.e. the current request."""
 
@@ -11,6 +23,11 @@ class Location:
     # qualified URL name of the current view (e.g. "cases:index"); None if the
     # path did not resolve
     view_name: str | None
+    # where the view belongs; nowhere in particular if it did not resolve
+    route: Route = Route()
+    # the CMS page rendered in edit or preview mode, whose menu links then point
+    # to its admin URL instead of the page itself; None outside these modes
+    page_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +50,8 @@ class CMSPageEntry:
     redirect_url_name: str | None = None
     # the page's "in navigation" setting: whether it is in the main menu
     in_main_menu: bool = True
+    # the app section the page stands for (for a redirect page: its target's)
+    section: str | None = None
     # pages below this one that the user may see
     children: tuple["CMSPageEntry", ...] = ()
 
