@@ -2,6 +2,18 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class AccessLevel(models.IntegerChoices):
+    """
+    Who may open a page, and so who sees it listed. Ordered: each level includes
+    the ones below it.
+    """
+
+    ANONYMOUS = 0, _("Iedereen")
+    LOGGED_IN = 10, _("Ingelogd")
+    VERIFIED = 20, _("Ingelogd met DigiD of eHerkenning")
+    STAFF = 30, _("Beheerders")
+
+
 class IndicatorChoices(models.TextChoices):
     plan_new_contacts = "plan_new_contacts", _("Plans > new contacts")
     inbox_new_messages = "inbox_new_messages", _("Inbox > new messages")

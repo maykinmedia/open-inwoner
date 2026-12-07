@@ -34,3 +34,13 @@ class MenuIconsAdminViewTests(WebTest):
         response = self.app.get(url, user=user)
 
         self.assertContains(response, reverse("admin:cms_extensions_menu_icons"))
+
+    def test_form_offers_access_level_instead_of_deprecated_flags(self):
+        user = UserFactory(is_staff=True, is_superuser=True)
+        url = reverse("admin:extensions_commonextension_add")
+
+        form = self.app.get(url, user=user).forms["commonextension_form"]
+
+        self.assertIn("access_level", form.fields)
+        self.assertNotIn("requires_auth", form.fields)
+        self.assertNotIn("requires_auth_bsn_or_kvk", form.fields)

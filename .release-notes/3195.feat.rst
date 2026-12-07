@@ -12,3 +12,10 @@ gebruiker beschikbaar zijn, zonder een link naar zichzelf.
 In het menu blijft het onderdeel nu ook gemarkeerd op de onderliggende pagina's,
 zoals een zaak bij Mijn zaken, een vraag bij Mijn vragen, een gesprek bij Mijn
 berichten en een plan bij Samenwerken.
+
+In de Pagina opties stellen beheerders nu per pagina één toegangsniveau in:
+iedereen, ingelogd, ingelogd met DigiD of eHerkenning, of beheerders. Wie de
+pagina niet mag openen, ziet haar niet in de menu's, de footer en de sitemap, en
+wordt bij het openen doorgestuurd naar de inlogpagina (niet ingelogd) of de
+homepage (ingelogd). Voorheen verborg de instelling een pagina alleen uit de
+menu's. Bestaande instellingen worden bij de update omgezet.

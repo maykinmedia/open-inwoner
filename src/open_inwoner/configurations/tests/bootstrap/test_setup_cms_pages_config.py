@@ -18,6 +18,7 @@ from PIL import Image as PILImage
 
 from open_inwoner.cms.banner.models import BannerImage, BannerText
 from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.plugins.models.appointments import UserAppointments
 from open_inwoner.cms.plugins.models.tasks import TasksConfig
@@ -121,8 +122,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls=CasesApphook.__name__)
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_indicator, "inbox_new_messages")
         self.assertEqual(extension.menu_icon, "inventory_2")
 
@@ -157,8 +157,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls="ProfileApphook")
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
 
     def test_faq_page_created_at_faq_url(self):
         execute_single_step(
@@ -172,7 +171,7 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertEqual(page.get_title("nl"), "Veelgestelde vragen")
         self.assertEqual(page.get_absolute_url("nl"), "/faq/")
-        self.assertFalse(page.commonextension.requires_auth)
+        self.assertEqual(page.commonextension.access_level, AccessLevel.ANONYMOUS)
         self.assertEqual(page.commonextension.menu_icon, "quiz")
 
     def test_sitemap_page_created_outside_navigation(self):
@@ -213,8 +212,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls=CasesApphook.__name__)
         extension = page.commonextension
 
-        self.assertFalse(extension.requires_auth)
-        self.assertFalse(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.ANONYMOUS)
         self.assertEqual(extension.menu_indicator, "")
         self.assertEqual(extension.menu_icon, "")
 
@@ -317,6 +315,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         self.assertEqual(page.commonextension.menu_icon, "calendar_today")
 
     def test_redirect_page_extension_settings_applied(self):
+        # this configuration still uses the deprecated requires_auth settings
         execute_single_step(
             CMSPagesConfigurationStep,
             yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
@@ -325,8 +324,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(reverse_id="mijn-vragen")
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_icon, "help_outline")
 
     def test_redirect_page_creation_is_idempotent(self):

@@ -18,6 +18,7 @@ from open_inwoner.cms.banner.models import BannerText
 from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.collaborate.cms_apps import CollaborateApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
@@ -150,16 +151,21 @@ class CMSHomepageConfig(ConfigurationModel):
     ] = Field(default=None)
 
 
-class CMSPageConfig(ConfigurationModel):
-    """Configuration for a single CMS apphook-backed page."""
+AccessLevelName = Literal["anonymous", "logged_in", "verified", "staff"]
 
-    enabled: bool = False
-    title: Annotated[
-        str | None,
+
+class PageExtensionConfig(ConfigurationModel):
+    """The common extension settings of a page: access and menu presentation."""
+
+    access_level: Annotated[
+        AccessLevelName | None,
         Field(
             description=(
-                "Page title shown in navigation and the browser tab. "
-                "Defaults to the apphook's built-in name when not set."
+                "Who may open the page, and so who sees it listed: 'anonymous' "
+                "(everyone), 'logged_in', 'verified' (logged in with DigiD or "
+                "eHerkenning) or 'staff'. Defaults to 'anonymous', or to the "
+                "level the deprecated 'requires_auth' and "
+                "'requires_auth_bsn_or_kvk' settings describe."
             )
         ),
     ] = None
@@ -173,9 +179,46 @@ class CMSPageConfig(ConfigurationModel):
                 "menu_icon",
             ]
         }
+        extra_kwargs = {
+            "requires_auth": {"description": "Deprecated: use 'access_level'."},
+            "requires_auth_bsn_or_kvk": {
+                "description": "Deprecated: use 'access_level'."
+            },
+        }
+
+    def extension_args(self) -> dict:
+        return {
+            "access_level": self._access_level(),
+            "menu_indicator": self.menu_indicator,
+            "menu_icon": self.menu_icon,
+        }
+
+    def _access_level(self) -> AccessLevel:
+        if self.access_level is not None:
+            return AccessLevel[self.access_level.upper()]
+        if self.requires_auth_bsn_or_kvk:
+            return AccessLevel.VERIFIED
+        if self.requires_auth:
+            return AccessLevel.LOGGED_IN
+        return AccessLevel.ANONYMOUS
 
 
-class CMSRedirectPageConfig(ConfigurationModel):
+class CMSPageConfig(PageExtensionConfig):
+    """Configuration for a single CMS apphook-backed page."""
+
+    enabled: bool = False
+    title: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Page title shown in navigation and the browser tab. "
+                "Defaults to the apphook's built-in name when not set."
+            )
+        ),
+    ] = None
+
+
+class CMSRedirectPageConfig(PageExtensionConfig):
     """
     Configuration for a page-tree node that only redirects to another URL.
 
@@ -195,16 +238,6 @@ class CMSRedirectPageConfig(ConfigurationModel):
             )
         ),
     ]
-
-    class Meta:
-        django_model_refs = {
-            CommonExtension: [
-                "requires_auth",
-                "requires_auth_bsn_or_kvk",
-                "menu_indicator",
-                "menu_icon",
-            ]
-        }
 
 
 class CMSProfilePageConfig(CMSPageConfig):
@@ -327,7 +360,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
     (the default) are skipped so deployments only create the pages they need.
 
     A page that already exists is not left untouched: its title, common
-    extension settings (``requires_auth`` and friends) and, for the profile
+    extension settings (``access_level`` and friends) and, for the profile
     page, its section toggles are all overwritten to match this configuration
     on every run, so changes made to them in the CMS admin do not survive a
     re-run. The homepage's ``mijn_zaken``/``mijn_taken`` plugins, if
@@ -355,13 +388,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
             if page_config is None or not page_config.enabled:
                 continue
 
-            extension_args = {
-                "requires_auth": page_config.requires_auth,
-                "requires_auth_bsn_or_kvk": page_config.requires_auth_bsn_or_kvk,
-                "menu_indicator": page_config.menu_indicator,
-                "menu_icon": page_config.menu_icon,
-            }
-
+            extension_args = page_config.extension_args()
             config_args = (
                 {field: getattr(page_config, field) for field in _PROFILE_CONFIG_FIELDS}
                 if isinstance(page_config, CMSProfilePageConfig)
@@ -431,12 +458,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                     "configuration."
                 ) from exc
 
-            extension_args = {
-                "requires_auth": page_config.requires_auth,
-                "requires_auth_bsn_or_kvk": page_config.requires_auth_bsn_or_kvk,
-                "menu_indicator": page_config.menu_indicator,
-                "menu_icon": page_config.menu_icon,
-            }
+            extension_args = page_config.extension_args()
 
             page_setup.get_or_create_redirect_page(
                 user=user,

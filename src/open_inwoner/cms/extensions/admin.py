@@ -130,6 +130,9 @@ admin.site.register(Version, VersionAdmin)
 
 
 class CommonExtensionAdmin(PageExtensionAdmin):
+    # deprecated, set from `access_level` on save
+    exclude = ("requires_auth", "requires_auth_bsn_or_kvk")
+
     def get_urls(self):
         urls = super().get_urls()
         custom_urls = [

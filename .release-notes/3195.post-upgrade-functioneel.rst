@@ -5,3 +5,6 @@ productenpagina, met de titel en het icoon van die pagina. Veelgestelde vragen
 staat niet meer vast onderaan het menu: maak hiervoor een CMS-pagina aan
 (bijvoorbeeld via de ``faq``-stap van de setup-configuratie) en plaats deze op
 de gewenste plek.
+
+Controleer het toegangsniveau van gewone CMS-pagina's met 'Vereist een account':
+deze pagina's zijn nu ook echt afgeschermd, niet alleen verborgen uit de menu's.
