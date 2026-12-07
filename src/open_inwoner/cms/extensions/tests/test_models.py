@@ -1,9 +1,15 @@
 from unittest import mock
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
+from cms import api
+from cms.models import PageContent
+from djangocms_versioning.models import Version
+
+from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.extensions.constants import AccessLevel
-from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
+from open_inwoner.cms.tests import cms_tools
 
 
 class CommonExtensionSaveTests(SimpleTestCase):
@@ -26,3 +32,20 @@ class CommonExtensionSaveTests(SimpleTestCase):
                     (extension.requires_auth, extension.requires_auth_bsn_or_kvk),
                     expected,
                 )
+
+
+class PagePlacementVersioningTests(TestCase):
+    def test_new_draft_keeps_placement(self):
+        cms_tools.reset_versionables_content_type_cache()
+        user = UserFactory(is_staff=True, is_superuser=True)
+        page = api.create_page("Pagina", "cms/fullwidth.html", "nl")
+        published = PageContent._original_manager.get(page=page)
+        PagePlacement.objects.create(extended_object=published, in_account_menu=True)
+        cms_tools.publish_page(page, "nl")
+
+        draft = Version.objects.get_for_content(published).copy(user).content
+
+        self.assertNotEqual(draft.pk, published.pk)
+        self.assertTrue(
+            PagePlacement.objects.get(extended_object=draft).in_account_menu
+        )

@@ -68,26 +68,26 @@ Voor het tonen van zaken is de import niet nodig. U heeft de geïmporteerde zaak
 14.1.4. Stap 4: De pagina Mijn zaken aanmaken
 ---------------------------------------------
 
-Mijn Zaken staat op een pagina in het CMS. Ga naar **Beheer > CMS > Pagina inhoudelijk** en maak onder de startpagina een pagina aan met de titel "Mijn zaken" (zie :ref:`hoofdstuk 19.1.5 <hoofdstuk-19-1-5>`). Pagina's onder de startpagina worden in het menu getoond.
+Mijn Zaken staat op een pagina in het CMS. Ga naar **Beheer > CMS > Pagina inhoudelijk** en maak onder de startpagina een pagina aan met de titel "Mijn zaken" (zie :ref:`hoofdstuk 19.1.5 <hoofdstuk-19-1-5>`). Een nieuwe pagina onder de startpagina staat in het hoofdmenu zolang bij **Hoofdmenu** een vinkje staat (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`).
 
 
-14.1.5. Stap 5: Pagina opties instellen en publiceren
------------------------------------------------------
+14.1.5. Stap 5: Pagina instellingen invullen en publiceren
+----------------------------------------------------------
 
-Open de pagina in de bewerkmodus en kies in de CMS-werkbalk :guilabel:`Pagina` > :guilabel:`Pagina opties...` (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`):
+Open de pagina in de bewerkmodus en kies in de CMS-werkbalk :guilabel:`Pagina` > :guilabel:`Pagina instellingen...` (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Onder **Toegang en menu**:
 
-- zet een vinkje bij **Vereist DigiD/eHerkenning authenticatie**, zodat alleen inwoners en bedrijven die met DigiD of eHerkenning zijn ingelogd Mijn zaken in het menu zien;
+- kies bij **Toegang** "Ingelogd met DigiD of eHerkenning", zodat alleen inwoners en bedrijven die met DigiD of eHerkenning zijn ingelogd Mijn zaken in het menu zien en kunnen openen;
 - kies bij **Icoon** het icoon "Zaken" voor het menu.
 
 Klik op :guilabel:`Opslaan` en daarna in de werkbalk op :guilabel:`Publiceer`.
 
 .. image:: images/mijn-zaken-pagina-opties.png
-   :alt: Pagina opties met "Vereist DigiD/eHerkenning authenticatie" en het icoon
+   :alt: De pagina instellingen met de toegang "Ingelogd met DigiD of eHerkenning" en het icoon
    :width: 700px
 
 .. note::
 
-   Stel de pagina opties in voordat u in stap 6 de applicatie koppelt. Daarna toont de pagina Mijn Zaken, en die kunt u als beheerder zonder BSN niet openen, ook niet in de bewerkmodus.
+   Vul de pagina instellingen in voordat u in stap 6 de applicatie koppelt. Daarna toont de pagina Mijn Zaken, en die kunt u als beheerder zonder BSN niet openen, ook niet in de bewerkmodus.
 
 
 14.1.6. Stap 6: De applicatie koppelen
@@ -103,7 +103,7 @@ Ga in het paginaoverzicht naar de **Geavanceerde instellingen** van de pagina (z
 14.1.7. Stap 7: Controleren als inwoner
 ---------------------------------------
 
-Log in met DigiD als een inwoner die zaken heeft in het zaaksysteem. In de navigatie aan de linkerkant van de pagina staat nu "Mijn zaken". Ingelogde gebruikers vinden de pagina's onder de startpagina in deze navigatie; het menu onder hun naam bevat alleen Mijn profiel (als die pagina bestaat) en Uitloggen.
+Log in met DigiD als een inwoner die zaken heeft in het zaaksysteem. In de navigatie aan de linkerkant van de pagina staat nu "Mijn zaken". Ingelogde gebruikers vinden de pagina's onder de startpagina in deze navigatie; het menu onder hun naam bevat de pagina's waarbij **Accountmenu** aanstaat, standaard Mijn profiel, en Uitloggen.
 
 .. image:: images/mijn-zaken-menu.png
    :alt: Mijn zaken in de navigatie van een ingelogde inwoner
@@ -144,7 +144,7 @@ Een inwoner ziet een zaak in Mijn zaken als aan alle volgende voorwaarden is vol
 - **Geen ZGW API set** (stap 1 en 2): Mijn zaken toont de melding "U heeft op dit moment nog geen lopende zaken."
 - **Zaaktypen niet geïmporteerd** (stap 3): de zaken worden wel getoond, maar u kunt geen instellingen per zaaktype doen.
 - **Geen gepubliceerde pagina, of geen applicatie gekoppeld** (stap 4 tot en met 6): Mijn zaken staat niet in het menu en er zijn geen links naar Mijn zaken. Zonder gepubliceerde pagina met de "Mijn Zaken app" bestaat het adres van Mijn zaken niet; zonder gekoppelde applicatie is de pagina een gewone, lege pagina.
-- **Geen "Vereist DigiD/eHerkenning authenticatie"** (stap 5): Mijn zaken staat ook voor bezoekers die niet zijn ingelogd in het menu. De zaken zelf blijven beschermd: een bezoeker die niet is ingelogd wordt naar de inlogpagina gestuurd, en een gebruiker zonder BSN of KvK-nummer krijgt een melding dat hij of zij geen toegang heeft tot de pagina (403).
+- **Toegang niet op "Ingelogd met DigiD of eHerkenning"** (stap 5): Mijn zaken staat ook in het menu voor bezoekers die niet of zonder DigiD of eHerkenning zijn ingelogd. De zaken zelf blijven beschermd: een bezoeker die niet is ingelogd wordt naar de inlogpagina gestuurd, en een gebruiker zonder BSN of KvK-nummer krijgt een melding dat hij of zij geen toegang heeft tot de pagina (403).
 - **De zaak voldoet niet aan de voorwaarden** (zie :ref:`14.1.8 <hoofdstuk-14-1-8>`): de zaak wordt niet getoond. Heeft de inwoner geen zichtbare zaken, dan ziet hij of zij de melding "U heeft op dit moment nog geen lopende zaken."
 - **Het zaaksysteem is niet bereikbaar**: Mijn zaken toont de melding "Er is iets misgegaan bij het ophalen van uw zaken. Ververs de pagina of probeer het later opnieuw." Kon een deel van de zaken niet worden opgehaald, dan ziet de inwoner de zaken die wel zijn opgehaald, met een melding dat niet alle zaken konden worden opgehaald.
 
