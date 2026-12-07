@@ -159,23 +159,46 @@ def build_footer(
 
 
 def build_sitemap(
-    main_menu: Sequence[NavItem],
-    account_links: Sequence[NavItem],
+    home: CMSPageEntry,
+    children: Sequence[CMSPageEntry],
     footer: Sequence[NavItem],
     location: Location,
 ) -> tuple[NavItem, ...]:
     """
-    Every page in the menus and the footer, as one flat list sorted by label.
+    The pages set to be in the sitemap: the homepage, then the page tree below
+    it, then the footer pages outside that tree.
 
-    A page in more than one list is listed once, and the page the user is on
-    (the sitemap itself) is left out.
+    A page left out (set not to be in the sitemap, or the sitemap itself, which
+    the user is on) makes way for the pages below it.
     """
-    items: dict[str, NavItem] = {}
-    for item in _flatten((*main_menu, *account_links, *footer)):
-        if item.href == location.path:
+    tree = _sitemap_items((home, *children), location)
+    in_tree = {item.key for item in _flatten(tree)}
+    rest = tuple(
+        replace(item, children=())
+        for item in footer
+        if item.key not in in_tree and item.href != location.path
+    )
+    return tree + rest
+
+
+def _sitemap_items(
+    pages: Sequence[CMSPageEntry], location: Location
+) -> tuple[NavItem, ...]:
+    items: list[NavItem] = []
+    for page in pages:
+        children = _sitemap_items(page.children, location)
+        if not page.in_sitemap or page.href == location.path:
+            items.extend(children)
             continue
-        items.setdefault(item.key, item)
-    return tuple(sorted(items.values(), key=lambda item: str(item.label)))
+        items.append(
+            NavItem(
+                key=_page_key(page),
+                label=page.title,
+                href=page.href,
+                children=children,
+            )
+        )
+    return tuple(items)
 
 
 def topics_page_key(children: Sequence[CMSPageEntry]) -> str | None:

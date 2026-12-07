@@ -98,6 +98,14 @@ class PagePlacement(PageContentExtension):
             "op de plaats van de plugin 'Pages List' in die kolom."
         ),
     )
+    in_sitemap = models.BooleanField(
+        _("Sitemap"),
+        default=True,
+        help_text=_(
+            "Toon deze pagina in de sitemap. Staat het uit, dan staan de "
+            "pagina's eronder op haar plaats."
+        ),
+    )
 
     class Meta:
         verbose_name = _("Tonen in")

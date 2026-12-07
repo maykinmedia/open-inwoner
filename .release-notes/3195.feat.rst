@@ -54,3 +54,8 @@ De pagina leidt dan naar het onderdeel, staat alleen in de menu's als het
 onderdeel beschikbaar is, en de toegang van de pagina geldt ook voor het
 onderdeel. Dit vervangt de pagina's die alleen doorstuurden naar Mijn vragen of
 Mijn afspraken.
+
+De sitemap toont de pagina's nu als de paginaboom, in plaats van als één
+alfabetische lijst van de pagina's in de menu's en de footer. Of een pagina in
+de sitemap staat, stellen beheerders in onder 'Tonen in' > 'Sitemap' in de
+Pagina instellingen; voor nieuwe pagina's staat dit aan.

@@ -5,16 +5,11 @@
     <h1 class="utrecht-heading-1">{{ page_title }}</h1>
 
     <div class="sitemap">
-        {# All pages in the menus and the footer - flat list, alphabetically sorted #}
+        {# The pages set to be in the sitemap, as the page tree #}
         <section class="sitemap__section">
             <ul class="utrecht-unordered-list">
                 {% for item in site_navigation.sitemap %}
-                    <li class="utrecht-unordered-list__item">
-                        <a href="{{ item.href }}" class="link--secondary">
-                            {% icon icon="chevron_right" icon_position="before" primary=True outlined=True %}
-                            <span class="link__text">{{ item.label }}</span>
-                        </a>
-                    </li>
+                    {% include "pages/sitemap/sitemap_item.html" with item=item %}
                 {% endfor %}
             </ul>
         </section>

@@ -43,6 +43,7 @@ class CMSPageEntry:
     # placement, as set on the page: "in navigation" puts it in the main menu
     in_main_menu: bool = True
     in_account_menu: bool = False
+    in_sitemap: bool = True
     # pages below this one that the user may see
     children: tuple["CMSPageEntry", ...] = ()
 

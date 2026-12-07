@@ -223,3 +223,47 @@ class SectionPagesFromRedirectPagesTests(TestSuccessfulMigrations):
 
     def test_other_redirect_pages_left_alone(self):
         self.assertEqual(self._page(self.search), ("", reverse("search:search")))
+
+
+@tag("migrations")
+class SitemapFromCurrentListsTests(TestSuccessfulMigrations):
+    app = "extensions"
+    migrate_from = "0019_pageplacement_in_sitemap"
+    migrate_to = "0020_sitemap_from_current_lists"
+
+    def setUpBeforeMigration(self, apps):
+        PagePlacement = apps.get_model("extensions", "PagePlacement")
+        PageContent = apps.get_model("cms", "PageContent")
+
+        def page(title, in_navigation=False, **placement):
+            created = api.create_page(
+                title, "cms/fullwidth.html", "nl", in_navigation=in_navigation
+            )
+            if placement:
+                PagePlacement.objects.create(
+                    extended_object=PageContent.objects.get(page_id=created.pk),
+                    **placement,
+                )
+            return created
+
+        self.main = page("Hoofdmenu", in_navigation=True)
+        self.account = page("Account", in_account_menu=True)
+        self.footer = page("Footer", footer_column="left")
+        self.other = page("Bedankt")
+        self.placed_elsewhere = page("Nergens", in_account_menu=False)
+
+    def _in_sitemap(self, page):
+        PagePlacement = self.apps.get_model("extensions", "PagePlacement")
+        placement = PagePlacement.objects.filter(
+            extended_object__page_id=page.pk
+        ).first()
+        return placement.in_sitemap if placement else True
+
+    def test_pages_of_menus_and_footer_stay(self):
+        self.assertTrue(self._in_sitemap(self.main))
+        self.assertTrue(self._in_sitemap(self.account))
+        self.assertTrue(self._in_sitemap(self.footer))
+
+    def test_other_pages_taken_out(self):
+        self.assertFalse(self._in_sitemap(self.other))
+        self.assertFalse(self._in_sitemap(self.placed_elsewhere))

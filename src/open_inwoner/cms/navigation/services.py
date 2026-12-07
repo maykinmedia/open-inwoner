@@ -195,9 +195,10 @@ class RequestNavigation:
 
     @cached_property
     def sitemap(self) -> tuple[NavItem, ...]:
-        return builders.build_sitemap(
-            self.main_menu, self.account_links, self.footer, self.location
-        )
+        if self._cms_page_tree is None:
+            return ()
+        home, children = self._cms_page_tree
+        return builders.build_sitemap(home, children, self.footer, self.location)
 
     @cached_property
     def topics(self) -> tuple[NavItem, ...]:
@@ -259,7 +260,8 @@ def _collect_cms_page_tree(
         apphooks=_apphooks_by_page_id(),
         icons=_menu_icons(page_ids),
         visible=_visible_page_ids(page_ids, request),
-        account_menu=_account_menu_page_ids(request),
+        account_menu=_placed_page_ids(request, in_account_menu=True),
+        not_in_sitemap=_placed_page_ids(request, in_sitemap=False),
         sections=_sections_by_page_id(),
     )
     return (
@@ -281,6 +283,8 @@ class _PageData:
     visible: frozenset[int]
     # the ids of the pages set to be in the account menu
     account_menu: frozenset[int]
+    # the ids of the pages set not to be in the sitemap
+    not_in_sitemap: frozenset[int]
     # the section of every page that stands for one, by page id
     sections: dict[int, str]
 
@@ -301,17 +305,18 @@ def _home_children(
     return [node for node in nodes if node.id in child_ids]
 
 
-def _account_menu_page_ids(request: HttpRequest) -> frozenset[int]:
+def _placed_page_ids(request: HttpRequest, **placement: bool) -> frozenset[int]:
     """
-    The pages set to be in the account menu in their content for the current
-    language: the published content, or (for staff, e.g. in edit mode) the draft.
+    The pages whose placement (`PagePlacement` fields) matches in their content
+    for the current language: the published content, or (for staff, e.g. in
+    edit mode) the draft.
     """
     states = [PUBLISHED, DRAFT] if request.user.is_staff else [PUBLISHED]
     return frozenset(
         PageContent._original_manager.filter(
             language=get_language(),
             versions__state__in=states,
-            pageplacement__in_account_menu=True,
+            **{f"pageplacement__{field}": value for field, value in placement.items()},
         ).values_list("page_id", flat=True)
     )
 
@@ -475,6 +480,7 @@ def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry | None:
         # "in navigation" of the content the menu shows
         in_main_menu=node.visible,
         in_account_menu=node.id in pages.account_menu,
+        in_sitemap=node.id not in pages.not_in_sitemap,
     )
 
 
