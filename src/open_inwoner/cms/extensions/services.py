@@ -1,7 +1,10 @@
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import QuerySet
+from django.utils.translation import get_language
 
-from cms.models import Page
+from cms.models import Page, PageContent
+from djangocms_versioning.constants import PUBLISHED
 
 from open_inwoner.accounts.models import User
 
@@ -39,3 +42,17 @@ def may_access(extension: CommonExtension | None, user: User | AnonymousUser) ->
     if extension is None:
         return True
     return user_access_level(user) >= extension.access_level
+
+
+def section_page_extensions(section: str) -> QuerySet[CommonExtension]:
+    """
+    The extensions of the pages standing for `section` that are live: with
+    published content in the current language. A draft doesn't restrict the
+    section yet.
+    """
+    published = PageContent._original_manager.filter(
+        language=get_language(), versions__state=PUBLISHED
+    )
+    return CommonExtension.objects.filter(
+        section=section, extended_object__in=published.values("page_id")
+    )

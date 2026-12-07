@@ -2,12 +2,13 @@ from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import ResolverMatch, reverse
 
 from cms import api
 
 from open_inwoner.accounts.tests.factories import DigidUserFactory, UserFactory
+from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.middleware import PageAccessMiddleware
 from open_inwoner.cms.extensions.models import CommonExtension
@@ -183,3 +184,74 @@ class PageAccessMiddlewareUnitTests(TestCase):
 
         with self.assertRaises(PermissionDenied):
             self._process(home, "pages-root", UserFactory(bsn="", kvk=""), path="/")
+
+    def test_section_views_checked_against_section_page(self):
+        CommonExtension.objects.filter(extended_object=self.profile_page).update(
+            access_level=AccessLevel.ANONYMOUS
+        )
+        page = _create_page("Mijn afspraken", AccessLevel.VERIFIED)
+        CommonExtension.objects.filter(extended_object=page).update(section="afspraken")
+        user = UserFactory(bsn="", kvk="")
+
+        response = self._process(self.profile_page, "profile:appointments", user)
+
+        self.assertEqual(response.url, reverse("pages-root"))
+        self.assertIsNone(
+            self._process(self.profile_page, "profile:appointments", DigidUserFactory())
+        )
+
+    def test_draft_section_page_does_not_restrict_its_section(self):
+        CommonExtension.objects.filter(extended_object=self.profile_page).update(
+            access_level=AccessLevel.ANONYMOUS
+        )
+        page = api.create_page("Mijn afspraken", "cms/fullwidth.html", "nl")
+        CommonExtension.objects.create(
+            extended_object=page, access_level=AccessLevel.STAFF, section="afspraken"
+        )
+
+        self.assertIsNone(
+            self._process(self.profile_page, "profile:appointments", DigidUserFactory())
+        )
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class SectionPageTests(TestCase):
+    def setUp(self):
+        self.home = create_homepage()
+        self.profile_page = create_apphook_page(ProfileApphook, parent_page=self.home)
+        self.page = _create_page("Mijn afspraken")
+        CommonExtension.objects.create(extended_object=self.page, section="afspraken")
+
+    def test_page_leads_to_its_section(self):
+        response = self.client.get(self.page.get_absolute_url())
+
+        self.assertRedirects(
+            response, reverse("profile:appointments"), fetch_redirect_response=False
+        )
+
+    def test_access_checked_before_leading_on(self):
+        CommonExtension.objects.filter(extended_object=self.page).update(
+            access_level=AccessLevel.LOGGED_IN
+        )
+
+        response = self.client.get(self.page.get_absolute_url())
+
+        self.assertTrue(response.url.startswith(reverse("login")))
+
+    def test_page_at_its_sections_path_does_not_loop(self):
+        href = reverse("cases:contactmoment_list")
+        cases_page = create_apphook_page(CasesApphook, parent_page=self.home)
+        page = api.create_page(
+            "Contactmomenten",
+            "cms/fullwidth.html",
+            "nl",
+            slug=href.strip("/").rsplit("/", 1)[-1],
+            parent=cases_page,
+        )
+        publish_page(page, "nl")
+        CommonExtension.objects.create(extended_object=page, section="contactmomenten")
+        self.assertEqual(page.get_absolute_url(), href)
+
+        response = self.client.get(href)
+
+        self.assertNotEqual(response.get("Location"), href)
