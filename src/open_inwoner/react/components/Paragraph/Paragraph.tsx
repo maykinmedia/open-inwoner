@@ -1,13 +1,9 @@
-import {
-  Paragraph as NLDSParagraph,
-  type ParagraphProps,
-} from '@nl-design-system-candidate/paragraph-react';
+import { Paragraph as NLDSParagraph } from '@nl-design-system-candidate/paragraph-react';
 import { AnyComponent as AC } from 'preact';
+import type { ParagraphComponentProps } from './constants';
 import './Paragraph.scss';
 
-export type IParagraphProps = ParagraphProps;
-
-const Paragraph: AC<IParagraphProps> = ({ children, ...props }) => {
+const Paragraph: AC<ParagraphComponentProps> = ({ children, ...props }) => {
   return <NLDSParagraph {...props}>{children}</NLDSParagraph>;
 };
 

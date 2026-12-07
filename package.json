@@ -76,7 +76,8 @@
     "microscope-sass": "latest",
     "preact": "^10.27.3",
     "proj4leaflet": "^1.0.2",
-    "react-intl": "^7.1.11"
+    "react-intl": "^7.1.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "latest",

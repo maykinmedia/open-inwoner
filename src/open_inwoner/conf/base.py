@@ -1029,6 +1029,11 @@ ENVIRONMENT = config(
     ),
 )
 
+# Makes the frontend fail hard on invalid web component props (instead of
+# logging and continuing). Only enabled in dev and CI settings, never via an
+# environment variable, so a deployment can't turn it on by accident.
+FRONTEND_STRICT_VALIDATION = False
+
 ENVIRONMENT_LABEL = config(
     "ENVIRONMENT_LABEL",
     default=ENVIRONMENT,

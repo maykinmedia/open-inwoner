@@ -9,6 +9,7 @@ import { AnyComponent as AC, ComponentChildren } from 'preact';
 import { WEB_COMPONENT_REGISTRY } from './registry';
 import { KebabCasedProperties } from 'type-fest';
 import { RegisterOptions } from '@maykinmedia/preact-custom-element';
+import type { z } from 'zod';
 
 /**
  * Context object passed to plugin hooks
@@ -78,6 +79,7 @@ export type WebComponentRegisterOptions = ExtraWebComponentRegisterOptions &
  *   tagName: 'oip-example',
  *   propNames: ['data', 'dataId'],
  *   options: { shadow: false },
+ *   schema: ExamplePropsSchema,
  *   importer: () => import('./Example'),
  * };
  * ```
@@ -89,6 +91,12 @@ export interface WebComponentDefinition<T extends string, P = {}> {
   propNames: (keyof P)[];
   /** Registration options (shadow DOM, i18n, etc.) */
   options?: WebComponentRegisterOptions;
+  /**
+   * Zod schema for the component's props. When set, the loader validates the
+   * props before every render: invalid props throw in development and tests,
+   * and are logged and reported in production.
+   */
+  schema?: z.ZodObject;
   /** Dynamic import function for lazy loading */
   importer: () => Promise<{
     default: AC<P>;
@@ -99,6 +107,15 @@ export interface WebComponentDefinition<T extends string, P = {}> {
    */
   subComponents?: WebComponentTagName[];
 }
+
+/**
+ * Any web component definition, e.g. an entry of the registry.
+ *
+ * The props type is `any` because code that handles every definition (like
+ * the loader) only passes the props through. Each definition is still checked
+ * against its own props type where it is defined.
+ */
+export type AnyWebComponentDefinition = WebComponentDefinition<string, any>;
 
 /**
  * Valid web component tag names - derived from the registry keys

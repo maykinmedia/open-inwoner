@@ -177,6 +177,10 @@ if config("DISABLE_2FA", default=True):
 # playwright multi browser
 PLAYWRIGHT_MULTI_ONLY_DEFAULT = True
 
+# Fail hard on invalid web component props, also in local E2E runs where the
+# test runner forces DEBUG=False
+FRONTEND_STRICT_VALIDATION = True
+
 if config("PROFILE", default=False):
     INSTALLED_APPS += ["silk"]
     MIDDLEWARE = ["silk.middleware.SilkyMiddleware"] + MIDDLEWARE
