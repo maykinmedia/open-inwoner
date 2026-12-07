@@ -59,3 +59,9 @@ De sitemap toont de pagina's nu als de paginaboom, in plaats van als één
 alfabetische lijst van de pagina's in de menu's en de footer. Of een pagina in
 de sitemap staat, stellen beheerders in onder 'Tonen in' > 'Sitemap' in de
 Pagina instellingen; voor nieuwe pagina's staat dit aan.
+
+Een pagina die een applicatie krijgt, krijgt nu ook de standaardinstellingen van
+die applicatie: menu, toegang, icoon en indicator. Mijn Profiel komt zo in het
+accountmenu, Mijn Zaken en Mijn uitkeringen vragen om DigiD of eHerkenning, en de
+productenpagina staat niet in het hoofdmenu. Dit geldt voor nieuwe pagina's,
+ook die van de setup-configuratie; bestaande pagina's houden hun instellingen.
