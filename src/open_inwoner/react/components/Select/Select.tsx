@@ -5,6 +5,7 @@ import {
 } from '@utrecht/component-library-react/dist';
 import { usePropsOrScriptData } from '@react/lib/json';
 import { AnyComponent as AC } from 'preact';
+import clsx from 'clsx';
 import './Select.scss';
 
 export interface SelectOptionItem {
@@ -35,7 +36,7 @@ const SelectField: AC<ISelectProps> = ({
 
   return (
     <Select
-      className="oip-select"
+      className={clsx('oip-select', className)}
       name={name}
       required={required}
       disabled={disabled}

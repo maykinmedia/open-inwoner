@@ -18,6 +18,7 @@ import { HEADING_DEFINITION } from '@react/components/Heading/constants';
 import { FORMFIELDLABEL_DEFINITION } from '@react/components/FormFieldLabel/constants';
 import { SELECT_DEFINITION } from '@react/components/Select/constants';
 import { FILE_INPUT_DEFINITION } from '@react/components/FileInput/constants';
+import { BUTTON_DEFINITION } from '@react/components/Button/constants';
 
 /**
  * Web component registry
@@ -51,4 +52,5 @@ export const WEB_COMPONENT_REGISTRY = {
   [FORMFIELDLABEL_DEFINITION.tagName]: FORMFIELDLABEL_DEFINITION,
   [SELECT_DEFINITION.tagName]: SELECT_DEFINITION,
   [FILE_INPUT_DEFINITION.tagName]: FILE_INPUT_DEFINITION,
+  [BUTTON_DEFINITION.tagName]: BUTTON_DEFINITION,
 } as const;
