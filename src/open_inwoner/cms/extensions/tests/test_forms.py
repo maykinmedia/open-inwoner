@@ -63,6 +63,7 @@ class PageSettingsFormTests(WebTest):
         form["in_navigation"] = False
         form["in_account_menu"] = True
         form["footer_column"] = "right"
+        form["in_sitemap"] = False
         form["access_level"] = str(AccessLevel.LOGGED_IN)
         form["menu_icon"] = "inbox"
 
@@ -73,6 +74,7 @@ class PageSettingsFormTests(WebTest):
         placement = PagePlacement.objects.get(extended_object=self.content)
         self.assertTrue(placement.in_account_menu)
         self.assertEqual(placement.footer_column, "right")
+        self.assertFalse(placement.in_sitemap)
         extension = CommonExtension.objects.get(extended_object=self.page)
         self.assertEqual(extension.access_level, AccessLevel.LOGGED_IN)
         self.assertEqual(extension.menu_icon, "inbox")
@@ -110,3 +112,6 @@ class PageSettingsFormTests(WebTest):
         self.assertFalse(
             CommonExtension.objects.filter(extended_object=self.page).exists()
         )
+
+    def test_new_page_in_sitemap_by_default(self):
+        self.assertTrue(self._form()["in_sitemap"].checked)
