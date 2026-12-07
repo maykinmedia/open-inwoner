@@ -26,7 +26,7 @@
         {% else %}
         {# The account panel also holds the mobile accessibility controls, so anonymous users need it too #}
         <span class="nav-login__icon">
-            {% if config.login_show %}
+            {% if site_navigation.account_actions %}
                 {% button text="" title=_("Inloggen") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
             {% else %}
                 {% button text="" title=_("Toegankelijkheid") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
@@ -85,15 +85,6 @@
                                     {% include "components/Header/AccountAction.html" with item=item %}
                                 </li>
                             {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {# logging in isn't an account action yet #}
-                    {% if not request.user.is_authenticated and config.login_show %}
-                        <ul class="header__list">
-                            <li class="header__list-item">
-                                {% trans "Log in" as loginmobile %}
-                                {% link text=loginmobile title=loginmobile href="login" icon="account_circle" icon_position="before" primary=True icon_outlined=True %}
-                            </li>
                         </ul>
                     {% endif %}
                 </div>
