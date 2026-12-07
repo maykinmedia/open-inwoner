@@ -95,6 +95,32 @@ class IsCurrentPageTests(SimpleTestCase):
 
         self.assertTrue(is_current_page(BENEFITS, location))
 
+    def test_overview_page_on_its_detail_view_with_same_url_name(self):
+        inbox = CMSPageEntry(
+            id=10, title="Mijn berichten", href="/inbox/", url_name="inbox:index"
+        )
+        location = Location(path="/inbox/conversation/abc/", view_name="inbox:index")
+
+        self.assertTrue(is_current_page(inbox, location))
+
+    def test_redirect_page_on_a_detail_view_of_its_target(self):
+        location = Location(
+            path="/cases/contactmomenten/esuite/abc/",
+            view_name="cases:contactmoment_detail",
+        )
+
+        self.assertTrue(is_current_page(MIJN_VRAGEN, location))
+        # the contactmomenten live below the cases, but are not cases
+        self.assertFalse(is_current_page(CASES, location))
+
+    def test_cases_page_on_a_case_detail_view(self):
+        location = Location(
+            path="/cases/zgw/abc/status/", view_name="cases:case_detail"
+        )
+
+        self.assertTrue(is_current_page(CASES, location))
+        self.assertFalse(is_current_page(MIJN_VRAGEN, location))
+
     def test_unresolved_location(self):
         location = Location(path="/cases/", view_name=None)
 
