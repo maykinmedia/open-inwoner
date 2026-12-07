@@ -1,14 +1,26 @@
 from django.contrib.auth.models import AnonymousUser
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+
+from cms import api
+from cms.models import PageContent
 
 from open_inwoner.accounts.tests.factories import (
     DigidUserFactory,
     UserFactory,
     eHerkenningUserFactory,
 )
+from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.extensions.services import may_access, user_access_level
+from open_inwoner.cms.extensions.services import (
+    apply_page_defaults,
+    may_access,
+    user_access_level,
+)
+from open_inwoner.cms.inbox.cms_apps import InboxApphook
+from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.tests import cms_tools
 
 PUBLIC = CommonExtension(access_level=AccessLevel.ANONYMOUS)
 LOGGED_IN = CommonExtension(access_level=AccessLevel.LOGGED_IN)
@@ -72,3 +84,68 @@ class MayAccessTests(SimpleTestCase):
         for extension in (PUBLIC, LOGGED_IN, VERIFIED, STAFF):
             with self.subTest(level=extension.access_level):
                 self.assertTrue(may_access(extension, self.staff_user))
+
+
+class ApplyPageDefaultsTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        cms_tools.reset_versionables_content_type_cache()
+        self.homepage = cms_tools.create_homepage()
+
+    def _contents(self, page):
+        return PageContent._original_manager.filter(page=page)
+
+    def test_new_app_page_gets_defaults_of_its_app(self):
+        page = cms_tools.create_apphook_page(ProfileApphook, parent_page=self.homepage)
+
+        for content in self._contents(page):
+            self.assertFalse(content.in_navigation)
+            self.assertTrue(content.pageplacement.in_account_menu)
+        extension = CommonExtension.objects.get(extended_object=page)
+        self.assertEqual(extension.access_level, AccessLevel.LOGGED_IN)
+        self.assertEqual(extension.menu_icon, "person")
+        self.assertTrue(extension.user_specific_visibility_condition)
+
+    def test_given_settings_override_defaults(self):
+        page = cms_tools.create_apphook_page(
+            ProfileApphook,
+            parent_page=self.homepage,
+            extension_args={"menu_icon": "inbox"},
+        )
+
+        extension = CommonExtension.objects.get(extended_object=page)
+        self.assertEqual(extension.menu_icon, "inbox")
+        self.assertEqual(extension.access_level, AccessLevel.LOGGED_IN)
+
+    def test_page_given_an_app_gets_its_defaults(self):
+        page = api.create_page(
+            "Onderwerpen", "cms/fullwidth.html", "nl", in_navigation=True
+        )
+        cms_tools.publish_page(page, "nl")
+
+        page.application_urls = ProductsApphook.__name__
+        page.save()
+
+        for content in self._contents(page):
+            self.assertFalse(content.in_navigation)
+        extension = CommonExtension.objects.get(extended_object=page)
+        self.assertEqual(extension.menu_icon, "description")
+
+    def test_app_page_keeps_its_settings(self):
+        page = cms_tools.create_apphook_page(CasesApphook, parent_page=self.homepage)
+        CommonExtension.objects.filter(extended_object=page).update(menu_icon="group")
+
+        page.save()
+        page.application_urls = InboxApphook.__name__
+        page.save()
+
+        extension = CommonExtension.objects.get(extended_object=page)
+        self.assertEqual(extension.menu_icon, "group")
+
+    def test_page_without_app_unchanged(self):
+        page = api.create_page("Pagina", "cms/fullwidth.html", "nl")
+
+        apply_page_defaults(page)
+        page.save()
+
+        self.assertFalse(CommonExtension.objects.filter(extended_object=page).exists())

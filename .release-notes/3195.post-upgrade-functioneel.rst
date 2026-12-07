@@ -41,3 +41,7 @@ Bij de update zijn de pagina's die niet in een menu of de footer stonden uit de
 sitemap gehaald, zodat dezelfde pagina's in de sitemap blijven staan. Nieuwe
 pagina's staan standaard in de sitemap: zet dit uit voor pagina's die daar niet
 horen, zoals bedankpagina's.
+
+De setup-configuratie (``cms_pages_config``) past de toegang, het icoon en de
+indicator van een pagina nu alleen aan als deze in de configuratie staan. Liet u
+ze weg om ze leeg te maken of op 'iedereen' te zetten, neem ze dan expliciet op.

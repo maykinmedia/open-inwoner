@@ -271,8 +271,8 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             )
 
             # switched off for the page
-            CommonExtension.objects.create(
-                extended_object=faq_page, user_specific_visibility_condition=False
+            CommonExtension.objects.filter(extended_object=faq_page).update(
+                user_specific_visibility_condition=False
             )
             menu_data = self._get_menu_data(self.regular_user)
             self.assertEqual(

@@ -22,7 +22,11 @@ from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests import cms_tools
-from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
+from open_inwoner.cms.tests.cms_tools import (
+    create_apphook_page,
+    publish_page,
+    show_in_main_menu,
+)
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.pdc.tests.factories import CategoryFactory
 
@@ -410,7 +414,10 @@ class MobileMainMenuTest(TestCase):
         )
 
     def test_topics_listed_under_products_page_with_its_title(self):
-        create_apphook_page(ProductsApphook, title="Thema's", parent_page=self.home)
+        products = create_apphook_page(
+            ProductsApphook, title="Thema's", parent_page=self.home
+        )
+        show_in_main_menu(products)
 
         menu = self._mobile_menu()
 

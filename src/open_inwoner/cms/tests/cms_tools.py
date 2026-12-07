@@ -328,6 +328,11 @@ def create_apphook_page(
     )
 
 
+def show_in_main_menu(page) -> None:
+    """Put `page` in the main menu, in all its versions (e.g. a products page)."""
+    PageContent._original_manager.filter(page=page).update(in_navigation=True)
+
+
 def create_cms_page_with_content(
     *, title: str, content: str, language: str = "nl"
 ) -> Page:

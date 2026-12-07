@@ -28,6 +28,7 @@ from filer.models import Image
 from PIL import Image as PILImage
 
 from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
+from open_inwoner.cms.extensions.services import apply_page_defaults
 
 # Service account recorded as `Version.created_by` for pages created by
 # setup-configuration. It is deliberately inactive and unprivileged: it exists
@@ -342,7 +343,8 @@ def create_apphook_page(
     publish: bool = True,
 ) -> Page:
     """
-    Create the CMS page that hosts `hook_class`, with its common extension.
+    Create the CMS page that hosts `hook_class`, with the settings its app
+    declares for a new page, overridden by `extension_args`.
 
     The page slug is the apphook's `app_name`, so `title` only affects the
     navigation label and the browser tab, never the URL.
@@ -354,20 +356,14 @@ def create_apphook_page(
         slug=hook_class.app_name,
         apphook=hook_class.__name__,
         apphook_namespace=hook_class.app_name,
-        in_navigation=getattr(hook_class, "in_navigation", True),
         parent=parent_page,
     )
+    # the content exists only now, so the defaults applied when the page got
+    # its app (see `extensions.signals`) left it out
+    apply_page_defaults(page)
 
     if extension_args:
-        CommonExtension.objects.create(extended_object=page, **extension_args)
-
-    if getattr(hook_class, "in_account_menu", False):
-        PagePlacement.objects.create(
-            extended_object=PageContent._original_manager.get(
-                page=page, language=language
-            ),
-            in_account_menu=True,
-        )
+        _set_common_extension(page, **extension_args)
 
     _set_app_config_fields(hook_class, config_args)
 

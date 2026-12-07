@@ -203,7 +203,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         self.assertFalse(profile_page_is_published())
         self.assertEqual(Page.objects.count(), 2)
 
-    def test_enabled_pages_have_default_extension_values(self):
+    def test_enabled_pages_have_defaults_of_their_app(self):
         execute_single_step(
             CMSPagesConfigurationStep,
             yaml_source=CMS_PAGES_STEP_MULTIPLE_PAGES,
@@ -212,9 +212,9 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls=CasesApphook.__name__)
         extension = page.commonextension
 
-        self.assertEqual(extension.access_level, AccessLevel.ANONYMOUS)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_indicator, "")
-        self.assertEqual(extension.menu_icon, "")
+        self.assertEqual(extension.menu_icon, "inventory_2")
 
     def test_homepage_created_and_set_as_site_root(self):
         execute_single_step(
