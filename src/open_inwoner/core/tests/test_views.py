@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils.crypto import get_random_string
 
 from cms import api
+from cms.models import PageContent
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
@@ -14,7 +15,7 @@ from open_inwoner.accounts.tests.factories import (
 )
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.constants import AccessLevel
-from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
@@ -320,6 +321,36 @@ class SitemapViewTest(TestCase):
         self.assertContains(
             response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
         )
+
+    def test_sitemap_shows_page_tree(self):
+        about = api.create_page(
+            "Over ons", "cms/fullwidth.html", "nl", parent=self.home
+        )
+        publish_page(about, "nl")
+        team = api.create_page("Team", "cms/fullwidth.html", "nl", parent=about)
+        publish_page(team, "nl")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        doc = PyQuery(response.content)
+        nested = doc.find(
+            ".sitemap__section:first-child .utrecht-unordered-list--nested"
+        )
+        self.assertEqual(nested.find(".link__text").text(), "Team")
+        # also pages outside the main menu
+        self.assertIn("Over ons", self._links(response))
+
+    def test_page_set_not_to_be_in_sitemap_left_out(self):
+        page = api.create_page("Bedankt", "cms/fullwidth.html", "nl", parent=self.home)
+        publish_page(page, "nl")
+        PagePlacement.objects.create(
+            extended_object=PageContent._original_manager.get(page=page),
+            in_sitemap=False,
+        )
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Bedankt", self._links(response))
 
     def test_sitemap_renders_for_authenticated_user(self):
         self.client.force_login(self.user)

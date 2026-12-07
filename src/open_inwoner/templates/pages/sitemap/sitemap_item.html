@@ -1,0 +1,14 @@
+{% load icon_tags %}
+<li class="utrecht-unordered-list__item">
+    <a href="{{ item.href }}" class="link--secondary">
+        {% icon icon="chevron_right" icon_position="before" primary=True outlined=True %}
+        <span class="link__text">{{ item.label }}</span>
+    </a>
+    {% if item.children %}
+        <ul class="utrecht-unordered-list utrecht-unordered-list--nested">
+            {% for item in item.children %}
+                {% include "pages/sitemap/sitemap_item.html" with item=item %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>
