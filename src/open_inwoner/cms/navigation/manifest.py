@@ -1,6 +1,16 @@
 """
 What the navigation needs to know about routes, declared once per app.
 
+The module has three parts, all concerned with determining where each route
+belongs:
+
+- types: the dataclasses used by apps to declare their routes (``AppNavigation``,
+  ``Section``, ``PageDefaults``, ``SiteNavigation``, ``AccountAction``)
+- declarations: the routes and actions outside any app (``SITE_NAVIGATION``,
+  ``ACCOUNT_ACTIONS``)
+- lookups: functions that answer what the declarations say about a route or a
+  page (``classify``, ``required_for``, ``find_section``, ...)
+
 Every apphook declares an ``AppNavigation`` as its ``navigation`` attribute.
 All routes in the apphook's namespace belong to the app's page: they show the
 navigation and make that page current. Two kinds of route are set apart:
@@ -36,6 +46,10 @@ from open_inwoner.cms.extensions.constants import AccessLevel
 
 from .types import Route
 
+# ---------------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class Section:
@@ -57,6 +71,22 @@ class Section:
 
 
 @dataclass(frozen=True)
+class PageDefaults:
+    """
+    The settings a page gets when it is first given the app: where it is listed,
+    who may open it and how it shows in the menus. Editors can change them.
+    """
+
+    in_main_menu: bool = True
+    in_account_menu: bool = False
+    access_level: AccessLevel = AccessLevel.ANONYMOUS
+    # an `Icons` value
+    menu_icon: str = ""
+    # an `IndicatorChoices` value
+    menu_indicator: str = ""
+
+
+@dataclass(frozen=True)
 class AppNavigation:
     # name of the site-wide requirement, see `requirements.REQUIREMENTS`
     requires: str | None = None
@@ -67,6 +97,8 @@ class AppNavigation:
     flows: frozenset[str] = frozenset()
     # the `SiteConfiguration` field with the help text of a route, by route
     help_texts: Mapping[str, str] = field(default_factory=dict)
+    # the settings of a page that is given the app
+    defaults: PageDefaults = PageDefaults()
 
     def section_named(self, name: str) -> Section | None:
         for section in self.sections:
@@ -111,6 +143,11 @@ class AccountAction:
     requires: str | None = None
     # name of the user condition, see `conditions.USER_CONDITIONS`
     user_condition: str | None = None
+
+
+# ---------------------------------------------------------------------------------
+# Declarations
+# ---------------------------------------------------------------------------------
 
 
 # in the order they are shown
@@ -186,6 +223,11 @@ SITE_NAVIGATION = SiteNavigation(
 )
 
 
+# ---------------------------------------------------------------------------------
+# Lookups
+# ---------------------------------------------------------------------------------
+
+
 @functools.cache
 def app_navigations() -> dict[str, tuple[str, AppNavigation]]:
     """The apphook class name and navigation of each app, keyed by its namespace."""
@@ -194,6 +236,14 @@ def app_navigations() -> dict[str, tuple[str, AppNavigation]]:
         app = apphook_pool.get_apphook(name)
         apps[app.app_name] = (name, getattr(app, "navigation", AppNavigation()))
     return apps
+
+
+def navigation_for_apphook(apphook: str | None) -> AppNavigation | None:
+    """The navigation of the app with `apphook` (class name), if any."""
+    for app_apphook, navigation in app_navigations().values():
+        if app_apphook == apphook:
+            return navigation
+    return None
 
 
 def classify(view_name: str | None) -> Route:
