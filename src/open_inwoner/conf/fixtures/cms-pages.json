@@ -1111,6 +1111,7 @@
     "fields": {
       "public_extension": 2,
       "extended_object": 4,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "",
@@ -1123,6 +1124,7 @@
     "fields": {
       "public_extension": null,
       "extended_object": 9,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "",
@@ -1135,6 +1137,7 @@
     "fields": {
       "public_extension": 4,
       "extended_object": 7,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "plan_new_contacts",
@@ -1147,6 +1150,7 @@
     "fields": {
       "public_extension": null,
       "extended_object": 12,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "plan_new_contacts",
@@ -1159,6 +1163,7 @@
     "fields": {
       "public_extension": 6,
       "extended_object": 6,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "inbox_new_messages",
@@ -1171,6 +1176,7 @@
     "fields": {
       "public_extension": null,
       "extended_object": 11,
+      "access_level": 10,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": false,
       "menu_indicator": "inbox_new_messages",
@@ -1183,6 +1189,7 @@
     "fields": {
       "public_extension": 8,
       "extended_object": 5,
+      "access_level": 20,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": true,
       "menu_indicator": "",
@@ -1195,6 +1202,7 @@
     "fields": {
       "public_extension": null,
       "extended_object": 10,
+      "access_level": 20,
       "requires_auth": true,
       "requires_auth_bsn_or_kvk": true,
       "menu_indicator": "",

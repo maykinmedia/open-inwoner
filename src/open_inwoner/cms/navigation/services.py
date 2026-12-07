@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Self
 
 from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
+from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 from django.template import Context
 from django.urls import Resolver404, ResolverMatch, resolve, reverse
@@ -25,7 +25,7 @@ from menus.menu_pool import MenuRenderer, menu_pool
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.accounts.models import User
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.extensions.services import page_hidden_for_user
+from open_inwoner.cms.extensions.services import get_common_extension, may_access
 from open_inwoner.cms.footer.utils import get_footer_cms_pages
 from open_inwoner.cms.utils.page_display import products_page_is_published
 from open_inwoner.configurations.models import SiteConfiguration
@@ -310,7 +310,7 @@ def _collect_footer_entries(user: User | AnonymousUser) -> list[FooterEntry]:
     language = get_language()
     entries = []
     for page in pages:
-        if page_hidden_for_user(_get_extension(page), user):
+        if not may_access(get_common_extension(page), user):
             continue
         content = PageContent._original_manager.filter(
             page=page, language=language, versions__state=PUBLISHED
@@ -333,13 +333,6 @@ def _get_contact_form_page() -> Page | None:
         versions__state=PUBLISHED,
     ).values_list("page_id", flat=True)
     return Page.objects.filter(id__in=page_ids).first()
-
-
-def _get_extension(page: Page) -> CommonExtension | None:
-    try:
-        return page.commonextension
-    except ObjectDoesNotExist:
-        return None
 
 
 def _visible_page_ids(
