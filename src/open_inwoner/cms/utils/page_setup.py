@@ -22,7 +22,7 @@ from cms.models import Page, PageContent, Placeholder
 from cms.plugin_base import CMSPluginBase
 from djangocms_alias.constants import DEFAULT_STATIC_ALIAS_CATEGORY_NAME
 from djangocms_alias.models import Alias, AliasContent, Category
-from djangocms_versioning.constants import DRAFT
+from djangocms_versioning.constants import DRAFT, PUBLISHED
 from djangocms_versioning.models import Version
 from filer.models import Image
 from PIL import Image as PILImage
@@ -289,6 +289,24 @@ def sync_static_alias_plugins(
     new_version = Version.objects.get_for_content(content)
     if new_version.state == DRAFT:
         new_version.publish(user)
+
+
+@transaction.atomic
+def set_page_placement(
+    page: Page, *, language: str = DEFAULT_LANGUAGE, **placement
+) -> None:
+    """
+    Set where `page` is listed (`PagePlacement` fields) in its published and
+    draft content for `language`, so the change shows without publishing and
+    stays in the next version.
+    """
+    contents = PageContent._original_manager.filter(
+        page=page, language=language, versions__state__in=[PUBLISHED, DRAFT]
+    )
+    for content in contents:
+        PagePlacement.objects.update_or_create(
+            extended_object=content, defaults=placement
+        )
 
 
 @transaction.atomic
