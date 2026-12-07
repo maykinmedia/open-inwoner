@@ -425,8 +425,10 @@ class HasCountersTests(SimpleTestCase):
 
 
 class BuildFooterTests(SimpleTestCase):
-    PRIVACY = FooterEntry(page_id=10, title="Privacy", href="/privacy/")
-    MEMBERS = FooterEntry(page_id=11, title="Alleen leden", href="/leden/")
+    PRIVACY = FooterEntry(page_id=10, title="Privacy", href="/privacy/", column="left")
+    MEMBERS = FooterEntry(
+        page_id=11, title="Alleen leden", href="/leden/", column="right"
+    )
 
     def test_entries_in_order(self):
         items = build_footer([self.PRIVACY, self.MEMBERS])
@@ -438,6 +440,11 @@ class BuildFooterTests(SimpleTestCase):
                 NavItem(key="page:11", label="Alleen leden", href="/leden/"),
             ),
         )
+
+    def test_entries_of_one_column(self):
+        items = build_footer([self.PRIVACY, self.MEMBERS], "right")
+
+        self.assertEqual([item.key for item in items], ["page:11"])
 
     def test_page_listed_twice_is_shown_once(self):
         items = build_footer([self.PRIVACY, self.PRIVACY])

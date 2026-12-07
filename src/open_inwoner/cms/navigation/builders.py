@@ -142,10 +142,17 @@ def build_account_actions(
     return tuple(items)
 
 
-def build_footer(entries: Sequence[FooterEntry]) -> tuple[NavItem, ...]:
-    """The footer links, in the given order. A page listed twice is shown once."""
+def build_footer(
+    entries: Sequence[FooterEntry], column: str | None = None
+) -> tuple[NavItem, ...]:
+    """
+    The footer links of `column` (or of all columns), in the given order. A page
+    listed twice is shown once.
+    """
     items: dict[str, NavItem] = {}
     for entry in entries:
+        if column is not None and entry.column != column:
+            continue
         key = f"page:{entry.page_id}"
         items.setdefault(key, NavItem(key=key, label=entry.title, href=entry.href))
     return tuple(items.values())

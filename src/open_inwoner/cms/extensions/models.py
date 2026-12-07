@@ -4,7 +4,12 @@ from django.utils.translation import gettext_lazy as _
 from cms.extensions import PageContentExtension, PageExtension
 from cms.extensions.extension_pool import extension_pool
 
-from open_inwoner.cms.extensions.constants import AccessLevel, Icons, IndicatorChoices
+from open_inwoner.cms.extensions.constants import (
+    AccessLevel,
+    FooterColumn,
+    Icons,
+    IndicatorChoices,
+)
 
 
 class CommonExtension(PageExtension):
@@ -69,6 +74,16 @@ class PagePlacement(PageContentExtension):
         _("Accountmenu"),
         default=False,
         help_text=_("Toon deze pagina in het accountmenu"),
+    )
+    footer_column = models.CharField(
+        _("Footer"),
+        max_length=16,
+        choices=FooterColumn.choices,
+        blank=True,
+        help_text=_(
+            "De kolom van de footer waarin deze pagina staat. De pagina staat "
+            "op de plaats van de plugin 'Pages List' in die kolom."
+        ),
     )
 
     class Meta:

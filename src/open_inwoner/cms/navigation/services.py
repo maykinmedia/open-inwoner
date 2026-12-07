@@ -26,12 +26,7 @@ from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.accounts.models import User
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.extensions.services import get_common_extension, may_access
-from open_inwoner.cms.footer.utils import get_footer_cms_pages
-from open_inwoner.cms.utils.page_display import (
-    get_published_apphook_page,
-)
 from open_inwoner.configurations.models import SiteConfiguration
-from open_inwoner.openklant.cms_apps import OpenklantApphook
 from open_inwoner.pdc.models import Category
 
 from . import builders
@@ -185,10 +180,17 @@ class RequestNavigation:
         )
 
     @cached_property
+    def _footer_entries(self) -> list[FooterEntry]:
+        return _collect_footer_entries(self.request.user, self.requirements)
+
+    @cached_property
     def footer(self) -> tuple[NavItem, ...]:
-        return builders.build_footer(
-            _collect_footer_entries(self.request.user, self.requirements)
-        )
+        """The footer links of all columns."""
+        return builders.build_footer(self._footer_entries)
+
+    def footer_column(self, column: str) -> tuple[NavItem, ...]:
+        """The footer links of one column (a `FooterColumn` value)."""
+        return builders.build_footer(self._footer_entries, column)
 
     @cached_property
     def sitemap(self) -> tuple[NavItem, ...]:
@@ -361,33 +363,34 @@ def _collect_footer_entries(
     user: User | AnonymousUser, requirements: Requirements
 ) -> list[FooterEntry]:
     """
-    The footer pages (Algemene configuratie > CMS pages, then the sitemap page),
-    preceded by the contact form page. Left out are pages without published
-    content in the current language, pages the user may not see (the same check
-    as the main menu) and pages of an app whose requirement isn't met (e.g. the
-    contact form while contact registration is disabled).
+    The pages whose published content in the current language is set to be in
+    a footer column, in page-tree order. Left out are pages the user may not see
+    (the same check as the main menu) and pages of an app whose requirement isn't
+    met (e.g. the contact form while contact registration is disabled).
     """
-    pages = get_footer_cms_pages()
-    if contact_form_page := get_published_apphook_page(OpenklantApphook):
-        pages.insert(0, contact_form_page)
+    contents = (
+        PageContent._original_manager.filter(
+            language=get_language(), versions__state=PUBLISHED
+        )
+        .exclude(pageplacement__footer_column="")
+        .exclude(pageplacement__isnull=True)
+        .select_related("page__commonextension", "pageplacement")
+        .order_by("page__path")
+    )
 
-    language = get_language()
     entries = []
-    for page in pages:
+    for content in contents:
+        page = content.page
         if not may_access(get_common_extension(page), user):
             continue
         if not requirements.all_met(required_for(page.application_urls, None)):
-            continue
-        content = PageContent._original_manager.filter(
-            page=page, language=language, versions__state=PUBLISHED
-        ).first()
-        if content is None:
             continue
         entries.append(
             FooterEntry(
                 page_id=page.pk,
                 title=content.title,
                 href=page.get_absolute_url(),
+                column=content.pageplacement.footer_column,
             )
         )
     return entries
