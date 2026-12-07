@@ -18,6 +18,7 @@ class CasesApphook(CMSApp):
                 _("Mijn vragen"),
                 "cases:contactmoment_list",
                 routes=frozenset({"cases:contactmoment_detail", "cases:kcm_redirect"}),
+                requires="profile_section:questions",
             ),
         ),
     )

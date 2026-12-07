@@ -12,7 +12,6 @@ from open_inwoner.accounts.tests.factories import (
     UserFactory,
     eHerkenningUserFactory,
 )
-from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension
@@ -371,8 +370,8 @@ class SitemapViewTest(TestCase):
 
     def test_sitemap_includes_menu_pages(self):
         page = create_apphook_page(
-            SSDApphook,
-            title="Mijn uitkeringen",
+            CasesApphook,
+            title="Mijn zaken",
             parent_page=self.home,
             extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
@@ -380,21 +379,19 @@ class SitemapViewTest(TestCase):
 
         response = self.client.get(reverse("sitemap:index"))
 
-        self.assertEqual(
-            self._links(response)["Mijn uitkeringen"], page.get_absolute_url()
-        )
+        self.assertEqual(self._links(response)["Mijn zaken"], page.get_absolute_url())
 
     def test_sitemap_excludes_login_only_menu_pages_for_anonymous_user(self):
         create_apphook_page(
-            SSDApphook,
-            title="Mijn uitkeringen",
+            CasesApphook,
+            title="Mijn zaken",
             parent_page=self.home,
             extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
 
         response = self.client.get(reverse("sitemap:index"))
 
-        self.assertNotIn("Mijn uitkeringen", self._links(response))
+        self.assertNotIn("Mijn zaken", self._links(response))
 
     def test_sitemap_excludes_unpublished_menu_pages(self):
         create_apphook_page(

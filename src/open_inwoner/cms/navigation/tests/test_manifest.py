@@ -13,7 +13,9 @@ from open_inwoner.cms.navigation.manifest import (
     classify,
     help_text_field,
     qualified_url_name,
+    required_for,
 )
+from open_inwoner.cms.navigation.requirements import REQUIREMENTS
 from open_inwoner.configurations.models import SiteConfiguration
 
 # Routes that render no page of the site, so need no navigation: the admin, APIs,
@@ -93,6 +95,22 @@ class ClassifyTests(SimpleTestCase):
         self.assertEqual(classify(None), Route())
 
 
+class RequiredForTests(SimpleTestCase):
+    def test_app_page(self):
+        self.assertEqual(required_for("FAQApphook", None), ("faq_questions_exist",))
+
+    def test_app_without_requirement(self):
+        self.assertEqual(required_for("CasesApphook", None), ())
+
+    def test_section_page(self):
+        self.assertEqual(
+            required_for(None, "contactmomenten"), ("profile_section:questions",)
+        )
+
+    def test_page_without_app_or_section(self):
+        self.assertEqual(required_for(None, None), ())
+
+
 class HelpTextFieldTests(SimpleTestCase):
     def test_route_of_an_app(self):
         self.assertEqual(help_text_field("profile:detail"), "account_help_text")
@@ -123,6 +141,14 @@ class ManifestTests(SimpleTestCase):
                 declared |= section.all_routes
             with self.subTest(apphook=name):
                 self.assertLessEqual(declared, _app_routes(app))
+
+    def test_requirements_exist(self):
+        names = set()
+        for _apphook, navigation in app_navigations().values():
+            names.add(navigation.requires)
+            names |= {section.requires for section in navigation.sections}
+
+        self.assertLessEqual(names - {None}, set(REQUIREMENTS))
 
     def test_section_names_unique(self):
         names = [

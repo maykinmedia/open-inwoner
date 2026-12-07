@@ -14,7 +14,6 @@ from open_inwoner.cms.navigation.builders import (
     fills_desktop_sidebar,
     has_counters,
     is_current_page,
-    show_topics,
     topics_page_key,
 )
 from open_inwoner.cms.navigation.types import (
@@ -22,7 +21,6 @@ from open_inwoner.cms.navigation.types import (
     CMSPageEntry,
     FooterEntry,
     Location,
-    NavigationSettings,
     NavItem,
     TopicEntry,
 )
@@ -308,24 +306,6 @@ class FillsDesktopSidebarTests(SimpleTestCase):
 
 
 class TopicsTests(SimpleTestCase):
-    SETTINGS = NavigationSettings(
-        hide_categories_from_anonymous_users=False, products_published=True
-    )
-
-    def test_topics_shown(self):
-        self.assertTrue(show_topics(self.SETTINGS, is_authenticated=False))
-
-    def test_topics_hidden_without_products_page(self):
-        settings = replace(self.SETTINGS, products_published=False)
-
-        self.assertFalse(show_topics(settings, is_authenticated=True))
-
-    def test_topics_hidden_from_anonymous_users_when_configured(self):
-        settings = replace(self.SETTINGS, hide_categories_from_anonymous_users=True)
-
-        self.assertFalse(show_topics(settings, is_authenticated=False))
-        self.assertTrue(show_topics(settings, is_authenticated=True))
-
     def test_build_topics(self):
         topics = [
             TopicEntry(slug="afval", name="Afval", href="/onderwerpen/afval/"),

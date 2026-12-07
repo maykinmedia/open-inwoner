@@ -8,3 +8,8 @@ de gewenste plek.
 
 Controleer het toegangsniveau van gewone CMS-pagina's met 'Vereist een account':
 deze pagina's zijn nu ook echt afgeschermd, niet alleen verborgen uit de menu's.
+
+Controleer in de configuratie van de profielpagina of 'Mijn vragen' en 'Mijn
+afspraken' aanstaan als deze onderdelen in het menu horen te staan: staat het
+onderdeel uit, dan verdwijnt het menu-item. 'Mijn afspraken' staat standaard
+uit.

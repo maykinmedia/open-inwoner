@@ -15,7 +15,14 @@ class ProfileApphook(CMSConfigApp):
     app_config = ProfileConfig
 
     navigation = AppNavigation(
-        sections=(Section("afspraken", _("Mijn afspraken"), "profile:appointments"),),
+        sections=(
+            Section(
+                "afspraken",
+                _("Mijn afspraken"),
+                "profile:appointments",
+                requires="profile_section:appointments",
+            ),
+        ),
         flows=frozenset(
             {
                 "profile:registration_necessary",

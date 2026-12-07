@@ -14,7 +14,7 @@ class OpenklantApphook(CMSApp):
     # placeholder rendered by `ContactFormView`
     page_template = "cms/contactform/form_outer.html"
 
-    navigation = AppNavigation()
+    navigation = AppNavigation(requires="contact_registration_enabled")
 
     def get_urls(self, page=None, language=None, **kwargs):
         return ["open_inwoner.openklant.urls"]

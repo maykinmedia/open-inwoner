@@ -73,14 +73,6 @@ class AccountUrls:
     switch_branch: str | None = None
 
 
-@dataclass(frozen=True)
-class NavigationSettings:
-    """Site-wide settings that affect the navigation."""
-
-    hide_categories_from_anonymous_users: bool
-    products_published: bool
-
-
 # Output: built by the builders, rendered by templates and template tags
 
 

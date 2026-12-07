@@ -22,3 +22,9 @@ wordt bij het openen doorgestuurd naar de inlogpagina (niet ingelogd) of de
 homepage (ingelogd). Bij een app-pagina geldt dit voor alle pagina's van die
 app. Voorheen verborg de instelling een pagina alleen uit de
 menu's. Bestaande instellingen worden bij de update omgezet.
+
+Onderdelen die afhangen van een functie die niet aanstaat, staan niet meer in de
+menu's en de footer: Veelgestelde vragen zonder algemene vragen, Mijn
+uitkeringen zonder gekoppelde SSD-dienst, het contactformulier zonder
+contactregistratie, en Mijn vragen en Mijn afspraken als deze onderdelen in de
+configuratie van de profielpagina uitstaan.
