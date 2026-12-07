@@ -1,0 +1,5 @@
+De instelling ``redirect_url_name`` van ``mijn_vragen`` en ``mijn_afspraken`` in
+de ``cms_pages_config``-stap van de setup-configuratie wordt genegeerd: deze
+pagina's leiden nu altijd naar hun eigen onderdeel. Verwijst uw configuratie
+hiermee naar een andere pagina, dan gebeurt dat na de upgrade niet meer. De
+instelling wordt in een volgende release verwijderd.

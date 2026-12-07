@@ -1,6 +1,7 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import tag
+from django.test import override_settings, tag
+from django.urls import reverse
 
 from cms import api
 
@@ -262,3 +263,96 @@ class FooterColumnWithoutPagesListTests(TestSuccessfulMigrations):
         PagePlacement = self.apps.get_model("extensions", "PagePlacement")
 
         self.assertFalse(PagePlacement.objects.exists())
+
+
+@tag("migrations")
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class SectionPagesFromRedirectPagesTests(TestSuccessfulMigrations):
+    app = "extensions"
+    migrate_from = "0017_commonextension_section"
+    migrate_to = "0018_section_pages_from_redirect_pages"
+
+    def setUpBeforeMigration(self, apps):
+        def redirect_page(title, redirect, **kwargs):
+            return api.create_page(
+                title, "cms/fullwidth.html", "nl", redirect=redirect, **kwargs
+            )
+
+        questions_path = reverse("cases:contactmoment_list")
+        self.questions = redirect_page("Vragen", questions_path)
+        # the redirect no longer resolves, the reverse id tells
+        self.appointments = redirect_page(
+            "Afspraken", "/weg/", reverse_id="mijn-afspraken"
+        )
+        self.search = redirect_page("Zoeken", reverse("search:search"))
+        # the admin's catch-all view has no URL name
+        self.unnamed = redirect_page("Beheer", "/admin/foo/")
+        domain = apps.get_model("sites", "Site").objects.get().domain
+        self.own_site = redirect_page("Hier", f"https://{domain}{questions_path}")
+        self.other_site = redirect_page("Elders", f"https://elders.nl{questions_path}")
+        self.other_site_by_reverse_id = redirect_page(
+            "Vragen elders", "https://elders.nl/vragen/", reverse_id="mijn-vragen"
+        )
+        # an archived version redirected to the section, the published one doesn't
+        self.formerly = redirect_page("Vroeger", questions_path)
+        PageContent = apps.get_model("cms", "PageContent")
+        archived = PageContent.objects.get(page_id=self.formerly.pk)
+        self._add_version(apps, archived, state="archived", number="1")
+        archived.pk = None
+        archived.redirect = None
+        archived.save()
+        self._add_version(apps, archived, state="published", number="2")
+
+    @staticmethod
+    def _add_version(apps, content, *, state, number):
+        ContentType = apps.get_model("contenttypes", "ContentType")
+        User = apps.get_model("accounts", "User")
+        Version = apps.get_model("djangocms_versioning", "Version")
+        Version.objects.create(
+            content_type=ContentType.objects.get(app_label="cms", model="pagecontent"),
+            object_id=content.pk,
+            created_by=User.objects.get_or_create(email="redacteur@example.com")[0],
+            state=state,
+            number=number,
+        )
+
+    def _page(self, page):
+        PageContent = self.apps.get_model("cms", "PageContent")
+        CommonExtension = self.apps.get_model("extensions", "CommonExtension")
+        extension = CommonExtension.objects.filter(extended_object_id=page.pk).first()
+        return (
+            extension.section if extension else "",
+            list(
+                PageContent.objects.filter(page_id=page.pk)
+                .order_by("pk")
+                .values_list("redirect", flat=True)
+            ),
+        )
+
+    def test_redirect_to_section_becomes_section_page(self):
+        self.assertEqual(self._page(self.questions), ("contactmomenten", [None]))
+
+    def test_bootstrapped_redirect_page_found_by_reverse_id(self):
+        self.assertEqual(self._page(self.appointments), ("afspraken", [None]))
+
+    def test_other_redirect_pages_left_alone(self):
+        self.assertEqual(self._page(self.search), ("", [reverse("search:search")]))
+
+    def test_redirect_to_unnamed_view_left_alone(self):
+        self.assertEqual(self._page(self.unnamed), ("", ["/admin/foo/"]))
+
+    def test_redirect_to_own_site_by_url_becomes_section_page(self):
+        self.assertEqual(self._page(self.own_site), ("contactmomenten", [None]))
+
+    def test_redirects_to_other_sites_left_alone(self):
+        for page in (self.other_site, self.other_site_by_reverse_id):
+            with self.subTest(page=page.get_title()):
+                section, _redirects = self._page(page)
+
+                self.assertEqual(section, "")
+
+    def test_old_versions_do_not_decide(self):
+        self.assertEqual(
+            self._page(self.formerly),
+            ("", [reverse("cases:contactmoment_list"), None]),
+        )
