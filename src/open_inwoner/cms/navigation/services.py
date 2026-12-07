@@ -142,14 +142,24 @@ class RequestNavigation:
         return builders.build_main_menu(home, children, self.location)
 
     @cached_property
+    def show_main_menu(self) -> bool:
+        """Whether the main menu is shown at all: not on flows, on any layout."""
+        return not self.location.is_flow
+
+    @cached_property
     def show_desktop_sidebar(self) -> bool:
         """
         Whether the main menu is shown as the desktop sidebar. The view is
         checked first, so views that never show it don't build the menu.
         """
-        return builders.desktop_sidebar_allowed(
+        if not builders.desktop_sidebar_allowed(
             self.location, is_authenticated=self.is_authenticated
-        ) and builders.fills_desktop_sidebar(self.main_menu)
+        ):
+            return False
+        if self._cms_page_tree is None:
+            return False
+        home, _children = self._cms_page_tree
+        return builders.fills_desktop_sidebar(self.main_menu, home)
 
     @cached_property
     def has_counters(self) -> bool:
@@ -235,7 +245,7 @@ def _collect_cms_page_tree(
         )
 
     home_node = id_nodes[0]
-    child_nodes = home_node.children
+    child_nodes = _home_children(home_node, nodes)
     # flatten the list to avoid recursion
     for child_node in child_nodes:
         child_node.parent = None
@@ -246,6 +256,7 @@ def _collect_cms_page_tree(
         apphooks=_apphooks_by_page_id(),
         icons=_menu_icons(page_ids),
         visible=_visible_page_ids(page_ids, request),
+        account_menu=_account_menu_page_ids(request),
     )
     return (
         _page_entry(home_node, pages),
@@ -263,6 +274,39 @@ class _PageData:
     icons: dict[int, str]
     # the ids of the pages with content the user may see (see `_visible_page_ids`)
     visible: frozenset[int]
+    # the ids of the pages set to be in the account menu
+    account_menu: frozenset[int]
+
+
+def _home_children(
+    home_node: NavigationNode, nodes: list[NavigationNode]
+) -> list[NavigationNode]:
+    """
+    The nodes of the pages directly below the homepage. When the site's root
+    page is not in the navigation, the CMS detaches them from it (they become
+    top-level nodes), so they are then found by their page instead.
+    """
+    if home_node.children:
+        return home_node.children
+    child_ids = set(
+        Page.objects.filter(parent_id=home_node.id).values_list("pk", flat=True)
+    )
+    return [node for node in nodes if node.id in child_ids]
+
+
+def _account_menu_page_ids(request: HttpRequest) -> frozenset[int]:
+    """
+    The pages set to be in the account menu in their content for the current
+    language: the published content, or (for staff, e.g. in edit mode) the draft.
+    """
+    states = [PUBLISHED, DRAFT] if request.user.is_staff else [PUBLISHED]
+    return frozenset(
+        PageContent._original_manager.filter(
+            language=get_language(),
+            versions__state__in=states,
+            pageplacement__in_account_menu=True,
+        ).values_list("page_id", flat=True)
+    )
 
 
 def _apphooks_by_page_id() -> dict[int, str]:
@@ -374,10 +418,7 @@ def _menu_icons(page_ids: Collection[int]) -> dict[int, str]:
     return {page_id: icon for page_id, icon in extensions}
 
 
-def _page_entry(
-    node: NavigationNode,
-    pages: _PageData,
-) -> CMSPageEntry:
+def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry:
     href = node.get_absolute_url()
     redirect_url = node.attr.get("redirect_url")
     redirect_url_name = _resolve_url_name(redirect_url) if redirect_url else None
@@ -386,13 +427,14 @@ def _page_entry(
         title=node.get_menu_title(),
         href=href,
         icon=pages.icons.get(node.id),
-        # "in navigation" of the content the menu shows
-        in_main_menu=node.visible,
         counter=_extract_counter(node),
         apphook=pages.apphooks.get(node.id),
         url_name=_resolve_url_name(href),
         redirect_url_name=redirect_url_name,
         section=classify(redirect_url_name).section if redirect_url_name else None,
+        # "in navigation" of the content the menu shows
+        in_main_menu=node.visible,
+        in_account_menu=node.id in pages.account_menu,
     )
 
 

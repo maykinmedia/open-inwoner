@@ -38,10 +38,11 @@ class CMSPageEntry:
     url_name: str | None = None
     # for redirect pages: qualified URL name of the redirect target
     redirect_url_name: str | None = None
-    # the page's "in navigation" setting: whether it is in the main menu
-    in_main_menu: bool = True
     # the app section the page stands for (for a redirect page: its target's)
     section: str | None = None
+    # placement, as set on the page: "in navigation" puts it in the main menu
+    in_main_menu: bool = True
+    in_account_menu: bool = False
     # pages below this one that the user may see
     children: tuple["CMSPageEntry", ...] = ()
 

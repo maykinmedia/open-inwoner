@@ -1,0 +1,99 @@
+from django import forms
+from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
+
+from cms.admin.forms import ChangePageForm
+
+from .models import CommonExtension, PagePlacement
+
+# fields of the page content's placement, saved per language and version
+PLACEMENT_FIELDS = ("in_account_menu",)
+# fields of the page's common extension, saved for the page as a whole
+PAGE_OPTION_FIELDS = ("access_level", "menu_icon", "menu_indicator")
+
+
+def _model_field(model, name, **kwargs):
+    return model._meta.get_field(name).formfield(**kwargs)
+
+
+class PageSettingsForm(ChangePageForm):
+    """
+    The CMS's "Page settings", with where the page is listed and its common
+    extension (access level and menu icon), so editors find all of a page's
+    settings in one place.
+    """
+
+    in_navigation = forms.BooleanField(
+        label=_("Hoofdmenu"),
+        required=False,
+        help_text=_("Toon deze pagina in het hoofdmenu"),
+    )
+    in_account_menu = _model_field(PagePlacement, "in_account_menu")
+    access_level = _model_field(CommonExtension, "access_level")
+    menu_icon = _model_field(CommonExtension, "menu_icon")
+    menu_indicator = _model_field(CommonExtension, "menu_indicator")
+
+    fieldsets = (
+        *ChangePageForm.fieldsets,
+        (
+            _("Tonen in"),
+            {"fields": ("in_navigation", *PLACEMENT_FIELDS)},
+        ),
+        (
+            _("Toegang en menu"),
+            {
+                "fields": PAGE_OPTION_FIELDS,
+                "description": _(
+                    "Deze instellingen gelden voor de pagina in alle talen en "
+                    "versies, en gaan direct in bij opslaan, ook voor de "
+                    "gepubliceerde versie."
+                ),
+            },
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["in_navigation"].initial = self.instance.in_navigation
+
+        placement = PagePlacement.objects.filter(extended_object=self.instance).first()
+        page_options = CommonExtension.objects.filter(
+            extended_object=self.instance.page
+        ).first()
+        for names, obj in (
+            (PLACEMENT_FIELDS, placement),
+            (PAGE_OPTION_FIELDS, page_options),
+        ):
+            if obj is not None:
+                for name in names:
+                    self.fields[name].initial = getattr(obj, name)
+
+        self.fields["menu_icon"].help_text = format_html(
+            '{} <a href="{}" target="_blank">{}</a>',
+            self.fields["menu_icon"].help_text,
+            reverse("admin:cms_extensions_menu_icons"),
+            _("click here to view all available icons"),
+        )
+
+    def save(self, commit=True):
+        # not fields of the page content: the CMS's save would set them on it
+        placement = {name: self.cleaned_data.pop(name) for name in PLACEMENT_FIELDS}
+        page_options = {
+            name: self.cleaned_data.pop(name) for name in PAGE_OPTION_FIELDS
+        }
+
+        page_content = super().save(commit=commit)
+
+        PagePlacement.objects.update_or_create(
+            extended_object=page_content, defaults=placement
+        )
+        extension, _created = CommonExtension.objects.get_or_create(
+            extended_object=page_content.page
+        )
+        for name, value in page_options.items():
+            setattr(extension, name, value)
+        # also keeps the deprecated flags in step with the access level
+        extension.save()
+
+        return page_content

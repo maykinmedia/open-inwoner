@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from cms.extensions import PageExtension
+from cms.extensions import PageContentExtension, PageExtension
 from cms.extensions.extension_pool import extension_pool
 
 from open_inwoner.cms.extensions.constants import AccessLevel, Icons, IndicatorChoices
@@ -56,3 +56,27 @@ class CommonExtension(PageExtension):
 
 
 extension_pool.register(CommonExtension)
+
+
+class PagePlacement(PageContentExtension):
+    """
+    Where a page is listed, besides the main menu (django CMS's own "in
+    navigation"). Per language and versioned, like "in navigation", so all
+    placements go live together when a version is published.
+    """
+
+    in_account_menu = models.BooleanField(
+        _("Accountmenu"),
+        default=False,
+        help_text=_("Toon deze pagina in het accountmenu"),
+    )
+
+    class Meta:
+        verbose_name = _("Tonen in")
+        verbose_name_plural = _("Tonen in")
+
+    def __str__(self):
+        return str(self.extended_object)
+
+
+extension_pool.register(PagePlacement)

@@ -27,7 +27,7 @@ from djangocms_versioning.models import Version
 from filer.models import Image
 from PIL import Image as PILImage
 
-from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 
 # Service account recorded as `Version.created_by` for pages created by
 # setup-configuration. It is deliberately inactive and unprivileged: it exists
@@ -342,6 +342,14 @@ def create_apphook_page(
 
     if extension_args:
         CommonExtension.objects.create(extended_object=page, **extension_args)
+
+    if getattr(hook_class, "in_account_menu", False):
+        PagePlacement.objects.create(
+            extended_object=PageContent._original_manager.get(
+                page=page, language=language
+            ),
+            in_account_menu=True,
+        )
 
     _set_app_config_fields(hook_class, config_args)
 

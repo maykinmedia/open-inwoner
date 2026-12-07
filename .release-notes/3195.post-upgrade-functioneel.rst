@@ -13,3 +13,9 @@ Controleer in de configuratie van de profielpagina of 'Mijn vragen' en 'Mijn
 afspraken' aanstaan als deze onderdelen in het menu horen te staan: staat het
 onderdeel uit, dan verdwijnt het menu-item. 'Mijn afspraken' staat standaard
 uit.
+
+Het hoofdmenu volgt nu de instelling 'In navigatie' van elke pagina. Bij de
+update zijn de pagina's die nu in het menu staan op 'In navigatie' gezet en
+staat Mijn profiel in het accountmenu, zodat de menu's gelijk blijven.
+Controleer daarna welke pagina's in het menu horen: pagina's die alleen via de
+footer bereikbaar horen te zijn, haalt u uit de navigatie.
