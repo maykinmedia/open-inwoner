@@ -14,6 +14,7 @@ from open_inwoner.accounts.tests.factories import (
 )
 from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
@@ -373,7 +374,7 @@ class SitemapViewTest(TestCase):
             SSDApphook,
             title="Mijn uitkeringen",
             parent_page=self.home,
-            extension_args={"requires_auth": True},
+            extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
         self.client.force_login(self.user)
 
@@ -388,7 +389,7 @@ class SitemapViewTest(TestCase):
             SSDApphook,
             title="Mijn uitkeringen",
             parent_page=self.home,
-            extension_args={"requires_auth": True},
+            extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
 
         response = self.client.get(reverse("sitemap:index"))
@@ -445,7 +446,9 @@ class SitemapViewTest(TestCase):
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        CommonExtension.objects.create(extended_object=page, requires_auth=True)
+        CommonExtension.objects.create(
+            extended_object=page, access_level=AccessLevel.LOGGED_IN
+        )
         self.config.cms_pages.add(page)
 
         response = self.client.get(reverse("sitemap:index"))
@@ -457,7 +460,9 @@ class SitemapViewTest(TestCase):
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        CommonExtension.objects.create(extended_object=page, requires_auth=True)
+        CommonExtension.objects.create(
+            extended_object=page, access_level=AccessLevel.LOGGED_IN
+        )
         self.config.cms_pages.add(page)
         self.client.force_login(self.user)
 
@@ -471,7 +476,7 @@ class SitemapViewTest(TestCase):
         )
         publish_page(page, "nl")
         CommonExtension.objects.create(
-            extended_object=page, requires_auth_bsn_or_kvk=True
+            extended_object=page, access_level=AccessLevel.VERIFIED
         )
         self.config.cms_pages.add(page)
 
