@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 
@@ -7,11 +9,21 @@ from cms.utils.urlutils import admin_reverse
 from django_webtest import WebTest
 from djangocms_versioning.models import Version
 from maykin_2fa.test import disable_admin_mfa
+from webtest.forms import Hidden
 
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.extensions.constants import AccessLevel, IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
+from open_inwoner.cms.navigation.manifest import AppNavigation
 from open_inwoner.cms.tests import cms_tools
+
+# the profile app, with a user condition
+APPS_WITH_CONDITION = {
+    "profile": (
+        "ProfileApphook",
+        AppNavigation(user_condition="can_switch_branch"),
+    ),
+}
 
 
 @disable_admin_mfa()
@@ -115,3 +127,34 @@ class PageSettingsFormTests(WebTest):
 
     def test_new_page_in_sitemap_by_default(self):
         self.assertTrue(self._form()["in_sitemap"].checked)
+
+    def test_no_condition_to_set_without_one(self):
+        form = self._form()
+
+        self.assertIsInstance(form["user_specific_visibility_condition"], Hidden)
+
+        form.submit()
+
+        extension = CommonExtension.objects.get(extended_object=self.page)
+        self.assertTrue(extension.user_specific_visibility_condition)
+
+    @mock.patch(
+        "open_inwoner.cms.navigation.manifest.app_navigations",
+        return_value=APPS_WITH_CONDITION,
+    )
+    def test_condition_of_the_app_named_and_saved(self, _apps):
+        Page.objects.filter(pk=self.page.pk).update(application_urls="ProfileApphook")
+        url = admin_reverse("cms_pagecontent_change", args=(self.content.pk,))
+        response = self.app.get(f"{url}?language=nl", user=self.user)
+
+        self.assertContains(
+            response, "Alleen tonen als de gebruiker van vestiging kan wisselen"
+        )
+
+        form = response.forms["pagecontent_form"]
+        self.assertTrue(form["user_specific_visibility_condition"].checked)
+        form["user_specific_visibility_condition"] = False
+        form.submit()
+
+        extension = CommonExtension.objects.get(extended_object=self.page)
+        self.assertFalse(extension.user_specific_visibility_condition)

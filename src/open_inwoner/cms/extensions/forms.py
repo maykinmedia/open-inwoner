@@ -5,14 +5,21 @@ from django.utils.translation import gettext_lazy as _
 
 from cms.admin.forms import ChangePageForm
 
-from open_inwoner.cms.navigation.manifest import section_choices
+from open_inwoner.cms.navigation.conditions import USER_CONDITIONS
+from open_inwoner.cms.navigation.manifest import section_choices, user_conditions_for
 
 from .models import CommonExtension, PagePlacement
 
 # fields of the page content's placement, saved per language and version
 PLACEMENT_FIELDS = ("in_account_menu", "footer_column", "in_sitemap")
 # fields of the page's common extension, saved for the page as a whole
-PAGE_OPTION_FIELDS = ("section", "access_level", "menu_icon", "menu_indicator")
+PAGE_OPTION_FIELDS = (
+    "section",
+    "access_level",
+    "user_specific_visibility_condition",
+    "menu_icon",
+    "menu_indicator",
+)
 
 
 def _model_field(model, name, **kwargs):
@@ -35,6 +42,9 @@ class PageSettingsForm(ChangePageForm):
     footer_column = _model_field(PagePlacement, "footer_column")
     in_sitemap = _model_field(PagePlacement, "in_sitemap")
     access_level = _model_field(CommonExtension, "access_level")
+    user_specific_visibility_condition = _model_field(
+        CommonExtension, "user_specific_visibility_condition"
+    )
     menu_icon = _model_field(CommonExtension, "menu_icon")
     menu_indicator = _model_field(CommonExtension, "menu_indicator")
     # choices set per form: the sections are known once the apphooks are loaded
@@ -80,11 +90,29 @@ class PageSettingsForm(ChangePageForm):
                 for name in names:
                     self.fields[name].initial = getattr(obj, name)
 
+        self._set_up_condition(page_options)
+
         self.fields["menu_icon"].help_text = format_html(
             '{} <a href="{}" target="_blank">{}</a>',
             self.fields["menu_icon"].help_text,
             reverse("admin:cms_extensions_menu_icons"),
             _("click here to view all available icons"),
+        )
+
+    def _set_up_condition(self, page_options: CommonExtension | None):
+        """
+        Name the user condition of the page's app or section in the label, or
+        hide the field when they have none (the CMS takes the fieldsets from the
+        form class, so it stays in the form).
+        """
+        field = self.fields["user_specific_visibility_condition"]
+        section = page_options.section if page_options else None
+        names = user_conditions_for(self.instance.page.application_urls, section)
+        if not names:
+            field.widget = forms.HiddenInput()
+            return
+        field.label = _("Alleen tonen als {condition}").format(
+            condition=_(" en ").join(str(USER_CONDITIONS[n].label) for n in names)
         )
 
     def clean_section(self):

@@ -1,19 +1,24 @@
 from importlib import import_module
+from unittest import mock
 
 from django.test import SimpleTestCase
-from django.urls import ResolverMatch, URLPattern, URLResolver, get_resolver
+from django.urls import ResolverMatch, URLPattern, URLResolver, get_resolver, reverse
 
 from cms.apphook_pool import apphook_pool
 
+from open_inwoner.cms.navigation.conditions import USER_CONDITIONS
 from open_inwoner.cms.navigation.manifest import (
+    ACCOUNT_ACTIONS,
     SITE_NAVIGATION,
     AppNavigation,
     Route,
+    Section,
     app_navigations,
     classify,
     help_text_field,
     qualified_url_name,
     required_for,
+    user_conditions_for,
 )
 from open_inwoner.cms.navigation.requirements import REQUIREMENTS
 from open_inwoner.configurations.models import SiteConfiguration
@@ -111,6 +116,42 @@ class RequiredForTests(SimpleTestCase):
         self.assertEqual(required_for(None, None), ())
 
 
+# an app with a user condition, and a section with one of its own
+TEST_APPS = {
+    "test": (
+        "TestApphook",
+        AppNavigation(
+            user_condition="for_app",
+            sections=(
+                Section(
+                    name="test-section",
+                    label="Test",
+                    route="test:section",
+                    user_condition="for_section",
+                ),
+            ),
+        ),
+    ),
+}
+
+
+@mock.patch(
+    "open_inwoner.cms.navigation.manifest.app_navigations", return_value=TEST_APPS
+)
+class UserConditionsForTests(SimpleTestCase):
+    def test_app_page(self, _apps):
+        self.assertEqual(user_conditions_for("TestApphook", None), ("for_app",))
+
+    def test_section_page(self, _apps):
+        self.assertEqual(
+            user_conditions_for(None, "test-section"), ("for_app", "for_section")
+        )
+
+    def test_page_without_app_or_section(self, _apps):
+        self.assertEqual(user_conditions_for(None, None), ())
+        self.assertEqual(user_conditions_for("OtherApphook", None), ())
+
+
 class HelpTextFieldTests(SimpleTestCase):
     def test_route_of_an_app(self):
         self.assertEqual(help_text_field("profile:detail"), "account_help_text")
@@ -149,6 +190,23 @@ class ManifestTests(SimpleTestCase):
             names |= {section.requires for section in navigation.sections}
 
         self.assertLessEqual(names - {None}, set(REQUIREMENTS))
+
+    def test_user_conditions_exist(self):
+        names = {action.user_condition for action in ACCOUNT_ACTIONS}
+        for _apphook, navigation in app_navigations().values():
+            names.add(navigation.user_condition)
+            names |= {section.user_condition for section in navigation.sections}
+
+        self.assertLessEqual(names - {None}, set(USER_CONDITIONS))
+
+    def test_account_actions(self):
+        names = [action.name for action in ACCOUNT_ACTIONS]
+        self.assertEqual(len(names), len(set(names)))
+
+        for action in ACCOUNT_ACTIONS:
+            with self.subTest(action=action.name):
+                reverse(action.route)
+                self.assertIn(action.requires, {None, *REQUIREMENTS})
 
     def test_section_names_unique(self):
         names = [

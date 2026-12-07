@@ -7,11 +7,9 @@ menu or URL resolving.
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 
-from django.utils.translation import gettext_lazy as _
-
 from .constants import TOPICS_PAGE_APPHOOK
 from .types import (
-    AccountUrls,
+    ActionEntry,
     CMSPageEntry,
     FooterEntry,
     Location,
@@ -114,32 +112,17 @@ def build_account_links(
     )
 
 
-def build_account_actions(
-    urls: AccountUrls, *, is_authenticated: bool
-) -> tuple[NavItem, ...]:
-    """
-    The actions in the account menu: switching branch (when there is a URL for
-    it) and logging out.
-    """
-    if not is_authenticated:
-        return ()
-
-    items = []
-    if urls.switch_branch:
-        items.append(
-            NavItem(
-                key="action:switch_branch",
-                label=_("Wissel van vestiging"),
-                href=urls.switch_branch,
-                icon="autorenew",
-            )
-        )
-    items.append(
+def build_account_actions(actions: Sequence[ActionEntry]) -> tuple[NavItem, ...]:
+    """The items of the account actions, e.g. logging in or out."""
+    return tuple(
         NavItem(
-            key="action:logout", label=_("Uitloggen"), href=urls.logout, icon="logout"
+            key=f"action:{action.name}",
+            label=action.label,
+            href=action.href,
+            icon=action.icon,
         )
+        for action in actions
     )
-    return tuple(items)
 
 
 def build_footer(

@@ -7,6 +7,7 @@ from open_inwoner.cms.navigation.requirements import REQUIREMENTS, Requirements
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.tests.cms_tools import create_apphook_page
+from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.pdc.tests.factories import ProductFactory, QuestionFactory
 from open_inwoner.soap.tests.factories import SoapServiceFactory
 from open_inwoner.ssd.models import SSDConfig
@@ -29,6 +30,14 @@ class RequirementTests(TestCase):
         config.service = SoapServiceFactory()
         config.save()
         self.assertTrue(REQUIREMENTS["ssd_configured"]())
+
+    def test_login_shown(self):
+        self.assertTrue(REQUIREMENTS["login_shown"]())
+
+        config = SiteConfiguration.get_solo()
+        config.login_show = False
+        config.save()
+        self.assertFalse(REQUIREMENTS["login_shown"]())
 
     def test_products_published(self):
         self.assertFalse(REQUIREMENTS["products_published"]())

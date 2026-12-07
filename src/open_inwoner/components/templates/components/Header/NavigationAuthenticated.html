@@ -1,6 +1,4 @@
-{% load i18n form_tags icon_tags link_tags string_tags solo_tags custom_session_tags menu_tags button_tags %}
-
-{% get_solo "configurations.SiteConfiguration" as config %}
+{% load i18n form_tags icon_tags link_tags string_tags custom_session_tags menu_tags button_tags %}
 
 {% if request.user.is_authenticated %}
 
@@ -34,10 +32,13 @@
             </li>
         </ul>
     </nav>
-{% elif config.login_show %}
-    <div class="desktop-login">
-        <span class="desktop-login__link">
-            {% button text=_("Inloggen") href="login" icon="person" icon_position="before" primary=True icon_outlined=True %}
-        </span>
-    </div>
+{% else %}
+    {# logging in, unless switched off #}
+    {% for item in site_navigation.account_actions %}
+        <div class="desktop-login">
+            <span class="desktop-login__link">
+                {% button text=item.label href=item.href icon=item.icon icon_position="before" primary=True icon_outlined=True %}
+            </span>
+        </div>
+    {% endfor %}
 {% endif %}

@@ -1083,6 +1083,9 @@ Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct
 
 Een bezoeker die niet is ingelogd en de pagina niet mag openen, wordt naar de inlogpagina gestuurd. Een ingelogde gebruiker die de pagina niet mag openen, wordt naar de homepage gestuurd. De pagina staat alleen in de menu's, de footer en de sitemap voor wie de pagina mag openen. Is aan de pagina een applicatie gekoppeld, dan geldt de toegang ook voor alle onderdelen van die applicatie, behalve voor stappen die een gebruiker moet kunnen afronden, zoals het voltooien van de registratie. Beheerders kunnen alle pagina's openen.
 
+| **Alleen tonen als …**
+| Dit veld verschijnt alleen bij pagina's van een applicatie of onderdeel dat alleen voor sommige gebruikers zinvol is; het veld noemt dan voor wie. Staat het aan (de standaard), dan staat de pagina alleen in de menu's, de footer en de sitemap voor gebruikers voor wie dit geldt. Anderen kunnen de pagina nog wel openen, als de toegang dat toestaat. Zet het uit om de pagina aan iedereen te tonen die haar mag openen.
+
 | **Indicator**
 | Toont een teller naast de titel van de pagina in het menu. U kunt kiezen uit het aantal nieuwe contacten bij Samenwerken en het aantal nieuwe berichten.
 

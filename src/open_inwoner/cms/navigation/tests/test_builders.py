@@ -17,7 +17,7 @@ from open_inwoner.cms.navigation.builders import (
     topics_page_key,
 )
 from open_inwoner.cms.navigation.types import (
-    AccountUrls,
+    ActionEntry,
     CMSPageEntry,
     FooterEntry,
     Location,
@@ -370,8 +370,6 @@ class DesktopSidebarAllowedTests(SimpleTestCase):
 
 
 class AccountTests(SimpleTestCase):
-    URLS = AccountUrls(logout="/accounts/logout-confirm/")
-
     def test_account_links(self):
         location = Location(path="/profile/", view_name="profile:detail")
 
@@ -384,36 +382,24 @@ class AccountTests(SimpleTestCase):
             ),
         )
 
-    def test_account_link_not_in_navigation_listed(self):
-        profile = replace(PROFILE, in_main_menu=False)
-
-        items = build_account_links([CASES, profile], ON_HOME, is_authenticated=True)
-
-        self.assertEqual([item.key for item in items], ["page:4"])
-
     def test_no_account_links_for_anonymous_user(self):
         self.assertEqual(
             build_account_links([CASES, PROFILE], ON_HOME, is_authenticated=False), ()
         )
 
-    def test_logout_for_authenticated_user(self):
-        actions = build_account_actions(self.URLS, is_authenticated=True)
-
-        self.assertEqual([item.key for item in actions], ["action:logout"])
-        self.assertEqual(actions[0].href, "/accounts/logout-confirm/")
-
-    def test_switch_branch_before_logout(self):
-        urls = replace(self.URLS, switch_branch="/kvk/")
-
-        actions = build_account_actions(urls, is_authenticated=True)
+    def test_account_actions(self):
+        actions = [
+            ActionEntry(name="logout", label="Uitloggen", href="/out/", icon="logout")
+        ]
 
         self.assertEqual(
-            [item.key for item in actions], ["action:switch_branch", "action:logout"]
+            build_account_actions(actions),
+            (
+                NavItem(
+                    key="action:logout", label="Uitloggen", href="/out/", icon="logout"
+                ),
+            ),
         )
-        self.assertEqual(actions[0].href, "/kvk/")
-
-    def test_no_actions_for_anonymous_user(self):
-        self.assertEqual(build_account_actions(self.URLS, is_authenticated=False), ())
 
 
 class HasCountersTests(SimpleTestCase):
