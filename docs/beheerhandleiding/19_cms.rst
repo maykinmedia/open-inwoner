@@ -1061,6 +1061,9 @@ Deze instellingen horen bij de versie van de pagina die u bewerkt. Bezoekers zie
 | **Footer**
 | De kolom van de footer waarin de pagina staat: links, midden of rechts. De pagina staat op de plaats van de plugin Pagina lijst in die kolom (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`), in de volgorde van de paginaboom. Laat u het veld leeg, dan staat de pagina niet in de footer.
 
+| **Sitemap**
+| De pagina staat in de sitemap. Standaard staat dit aan. De sitemap toont de pagina's als de paginaboom, met de homepage voorop; zet u het uit, dan nemen de pagina's eronder haar plaats in. Pagina's in de footer die niet onder de homepage staan, volgen onderaan.
+
 Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, wordt het hoofdmenu niet getoond. Het accountmenu blijft zichtbaar.
 
 **Toegang en menu**
