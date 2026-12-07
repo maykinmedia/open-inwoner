@@ -40,7 +40,12 @@ def is_current_page(page: CMSPageEntry, location: Location) -> bool:
     if page.url_name == location.view_name and page.href == location.path:
         return True
 
-    return location.view_name in CURRENT_FOR_VIEW_NAMES.get(page.url_name, ())
+    # views below the page's overview (for a redirect page: below its target)
+    return any(
+        location.view_name in CURRENT_FOR_VIEW_NAMES.get(name, ())
+        for name in (page.url_name, page.redirect_url_name)
+        if name is not None
+    )
 
 
 def build_main_menu(

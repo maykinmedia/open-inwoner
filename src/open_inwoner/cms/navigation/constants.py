@@ -25,11 +25,36 @@ FOOTER_ONLY_APPHOOKS = frozenset({SitemapApphook.__name__})
 # The page that lists the topics: menus show the topics there
 TOPICS_PAGE_APPHOOK = ProductsApphook.__name__
 
-# Views that also mark a page as current, keyed by that page's URL name (detail
-# views that keep the menu item of their overview active)
+# Views that also mark a page as current, keyed by that page's URL name (or for
+# a redirect page, its target's): the views of an app below its overview, which
+# keep the overview's menu item active. Explicit lists rather than a path
+# prefix, as apps can be nested: the contactmomenten of "Mijn vragen" live below
+# the address of "Mijn zaken".
 CURRENT_FOR_VIEW_NAMES: dict[str, frozenset[str]] = {
     "ssd:uitkeringen": frozenset(
         {"ssd:yearly_benefits_index", "ssd:monthly_benefits_index"}
+    ),
+    # Mijn zaken
+    "cases:index": frozenset({"cases:case_detail"}),
+    # Mijn vragen (a redirect page to the contactmomenten list)
+    "cases:contactmoment_list": frozenset({"cases:contactmoment_detail"}),
+    # Mijn berichten: a conversation has the same URL name as the inbox
+    "inbox:index": frozenset({"inbox:index", "inbox:start"}),
+    # Samenwerken
+    "collaborate:plan_list": frozenset(
+        {
+            "collaborate:plan_choose_template",
+            "collaborate:plan_create",
+            "collaborate:plan_create_from_template",
+            "collaborate:plan_detail",
+            "collaborate:plan_edit",
+            "collaborate:plan_edit_goal",
+            "collaborate:plan_add_file",
+            "collaborate:plan_edit_note",
+            "collaborate:plan_action_create",
+            "collaborate:plan_action_edit",
+            "collaborate:plan_action_history",
+        }
     ),
 }
 

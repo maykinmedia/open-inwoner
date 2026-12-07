@@ -8,3 +8,7 @@ update automatisch, al gepubliceerd.
 
 De sitemap toont nu alleen de pagina's uit de menu's en de footer die voor de
 gebruiker beschikbaar zijn, zonder een link naar zichzelf.
+
+In het menu blijft het onderdeel nu ook gemarkeerd op de onderliggende pagina's,
+zoals een zaak bij Mijn zaken, een vraag bij Mijn vragen, een gesprek bij Mijn
+berichten en een plan bij Samenwerken.
