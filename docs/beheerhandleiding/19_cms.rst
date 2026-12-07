@@ -649,11 +649,9 @@ Met de plugin Link voegt u een losse link toe. U kunt kiezen voor een interne li
    :width: 700px
 
 **Paginalijst invoegen**
-De plugin Pagina lijst toont een lijst met links naar:
+De plugin Pagina lijst toont de pagina's die bij **Footer** in hun pagina instellingen deze kolom hebben (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`), in de volgorde van de paginaboom. Dat kunnen gewone pagina's zijn, maar ook bijvoorbeeld het contactformulier (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`) en de sitemap. Zonder deze plugin in een kolom staan de pagina's van die kolom niet in de footer.
 
-1. de pagina met het contactformulier (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`), als het contactformulier is ingeschakeld;
-2. de CMS-pagina's die in de siteconfiguratie zijn ingesteld onder "CMS pagina's in de footer". Hier bepaalt u ook de volgorde. Zie :ref:`hoofdstuk 20.1.17 <hoofdstuk-20-1-17>`. Een pagina wordt alleen getoond aan wie de pagina mag openen (zie **Toegang** in :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`);
-3. de sitemap.
+Een pagina wordt alleen getoond aan wie de pagina mag openen (zie **Toegang** in :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Het contactformulier wordt alleen getoond als het is ingeschakeld.
 
 
 .. _hoofdstuk-19-2-10:
@@ -669,7 +667,7 @@ Indien u dit nog niet gedaan heeft, maak dan eerst een pagina aan voor het conta
    :alt: Een nieuwe pagina 'Contact' aanmaken voor het contactformulier
    :width: 700px
 
-Kies daarna voor deze contactpagina onder :guilabel:`Pagina` > :guilabel:`Sjablonen` het sjabloon "CMS Contactformulier Template", en koppel onder "Geavanceerde instellingen" de Applicatie "OpenKlant applicatie". Is het klantensysteem nog niet geconfigureerd, dan toont deze pagina de melding dat de pagina niet gevonden is. Publiceer de pagina. Deze wordt direct zichtbaar als link in de sitemap en, als de plugin Pagina lijst in de footer staat, in de footer (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`).
+Kies daarna voor deze contactpagina onder :guilabel:`Pagina` > :guilabel:`Sjablonen` het sjabloon "CMS Contactformulier Template", en koppel onder "Geavanceerde instellingen" de Applicatie "OpenKlant applicatie". Is het klantensysteem nog niet geconfigureerd, dan toont deze pagina de melding dat de pagina niet gevonden is. Publiceer de pagina. Deze wordt direct zichtbaar als link in de sitemap. Wilt u de pagina ook in de footer, kies dan bij **Footer** in de pagina instellingen een kolom waarin de plugin Pagina lijst staat (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`).
 
 .. image:: images/cms-contactform-advanced-settings.png
    :alt: De applicatie 'OpenKlant applicatie' gekozen in de geavanceerde instellingen van de contactpagina
@@ -972,7 +970,7 @@ Hieronder vindt u alle plugins die u via het plugin menu (zie :ref:`hoofdstuk 19
 | Een kaart met de locaties van de producten.
 
 | **CMS Flatpage Plugin** (Generiek)
-| Een eenvoudig blok met een Titel en Content (tekst).
+| Een eenvoudig blok met tekst, met de titel van de pagina als kop.
 
 De plugins Actieve samenwerkingen, Onderwerpen, Vragenlijst, Productzoeker en Productlocatie worden alleen getoond als er een gepubliceerde pagina bestaat die aan de bijbehorende applicatie (Samenwerken app of Producten app) gekoppeld is. Zie :ref:`hoofdstuk 19.4 <hoofdstuk-19-4>`.
 
@@ -1060,6 +1058,9 @@ Deze instellingen horen bij de versie van de pagina die u bewerkt. Bezoekers zie
 | **Accountmenu**
 | De pagina staat in het menu onder de naam van de ingelogde gebruiker, boven Uitloggen. Standaard staat Mijn profiel hier.
 
+| **Footer**
+| De kolom van de footer waarin de pagina staat: links, midden of rechts. De pagina staat op de plaats van de plugin Pagina lijst in die kolom (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`), in de volgorde van de paginaboom. Laat u het veld leeg, dan staat de pagina niet in de footer.
+
 Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, wordt het hoofdmenu niet getoond. Het accountmenu blijft zichtbaar.
 
 **Toegang en menu**
@@ -1092,7 +1093,7 @@ Een bezoeker die niet is ingelogd en de pagina niet mag openen, wordt naar de in
 19.6. CMS-pagina's via setup-configuration
 ==========================================
 
-Bij een nieuwe installatie kan de technisch beheerder de belangrijkste CMS-pagina's automatisch laten aanmaken via setup-configuration (stap ``cms_pages_config``, zie :ref:`configuration_setup_config` in de technische documentatie). Deze stap kan een gepubliceerde homepage aanmaken met een aantal standaard plugins, per applicatie een gepubliceerde pagina onder de homepage (inclusief de toegang, het icoon en de indicator, en de instellingen van Mijn Profiel), en een Pagina lijst in een van de footerkolommen.
+Bij een nieuwe installatie kan de technisch beheerder de belangrijkste CMS-pagina's automatisch laten aanmaken via setup-configuration (stap ``cms_pages_config``, zie :ref:`configuration_setup_config` in de technische documentatie). Deze stap kan een gepubliceerde homepage aanmaken met een aantal standaard plugins, per applicatie een gepubliceerde pagina onder de homepage (inclusief de toegang, het icoon en de indicator, en de instellingen van Mijn Profiel), en een Pagina lijst in een van de footerkolommen, met daarin het contactformulier en de sitemap.
 
 Let op! Wordt setup-configuration opnieuw uitgevoerd, dan worden de titels, de toegang, het icoon en de indicator, de instellingen van Mijn Profiel en de door de stap beheerde plugins op de homepage overschreven. Wijzigingen die u daar via het CMS heeft gemaakt gaan dan verloren. Overige inhoud blijft ongewijzigd.
 

@@ -19,3 +19,14 @@ update zijn de pagina's die nu in het menu staan op 'In navigatie' gezet en
 staat Mijn profiel in het accountmenu, zodat de menu's gelijk blijven.
 Controleer daarna welke pagina's in het menu horen: pagina's die alleen via de
 footer bereikbaar horen te zijn, haalt u uit de navigatie.
+
+De footer volgt nu de instelling 'Footer' van elke pagina. Bij de update hebben
+de pagina's uit 'CMS pagina's in de footer', het contactformulier en de sitemap
+de kolom gekregen waarin de plugin 'Pages List' staat. Controleer daarna:
+
+- de volgorde: de footer volgt nu de volgorde van de paginaboom in plaats van
+  de volgorde in de Algemene configuratie;
+- stond de plugin 'Pages List' in meer dan één kolom, dan staan de pagina's nu
+  alleen in de eerste (links, midden, rechts). Kies per pagina de juiste kolom;
+- footerpagina's waarvan de kop afweek van de paginatitel: de kop is nu de
+  titel van de pagina. Pas zo nodig de titel van de pagina aan.

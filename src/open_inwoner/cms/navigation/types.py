@@ -63,6 +63,8 @@ class FooterEntry:
     page_id: int
     title: str
     href: str
+    # the footer column the page is in (a `FooterColumn` value)
+    column: str
 
 
 @dataclass(frozen=True)

@@ -23,6 +23,7 @@ from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.tests.cms_tools import (
     create_apphook_page,
     create_homepage,
+    place_in_footer,
     publish_page,
 )
 from open_inwoner.configurations.models import SiteConfiguration
@@ -419,7 +420,7 @@ class SitemapViewTest(TestCase):
         page = create_apphook_page(
             InboxApphook, title="Mijn berichten", parent_page=self.home
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("sitemap:index"))
@@ -432,7 +433,7 @@ class SitemapViewTest(TestCase):
             "Privacy Policy", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
 
         response = self.client.get(reverse("sitemap:index"))
 
@@ -446,7 +447,7 @@ class SitemapViewTest(TestCase):
         CommonExtension.objects.create(
             extended_object=page, access_level=AccessLevel.LOGGED_IN
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
 
         response = self.client.get(reverse("sitemap:index"))
 
@@ -460,7 +461,7 @@ class SitemapViewTest(TestCase):
         CommonExtension.objects.create(
             extended_object=page, access_level=AccessLevel.LOGGED_IN
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("sitemap:index"))
@@ -475,7 +476,7 @@ class SitemapViewTest(TestCase):
         CommonExtension.objects.create(
             extended_object=page, access_level=AccessLevel.VERIFIED
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
 
     def test_sitemap_excludes_bsn_or_kvk_footer_pages_for_user_without_bsn_or_kvk(
         self,

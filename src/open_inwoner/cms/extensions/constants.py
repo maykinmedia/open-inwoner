@@ -97,3 +97,22 @@ class Icons(models.TextChoices):
     settings = "settings", _("Settings")
     favorite = "favorite", _("Favorites")
     build = "build", _("Maintenance")
+
+
+class FooterColumn(models.TextChoices):
+    """The footer columns, each a static alias named ``footer_<value>``."""
+
+    LEFT = "left", _("Links")
+    CENTER = "center", _("Midden")
+    RIGHT = "right", _("Rechts")
+
+    @property
+    def static_code(self) -> str:
+        return f"footer_{self.value}"
+
+    @classmethod
+    def for_static_code(cls, static_code: str) -> "FooterColumn | None":
+        for column in cls:
+            if column.static_code == static_code:
+                return column
+        return None

@@ -7,6 +7,7 @@ from django_prosemirror.schema import MarkType, NodeType
 
 
 class CMSFlatPageModel(CMSPlugin):
+    # Deprecated: the heading is the page's title. To be removed.
     title = models.CharField(
         verbose_name=_("Title"),
         max_length=255,

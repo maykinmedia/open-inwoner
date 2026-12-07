@@ -8,7 +8,7 @@ from cms.admin.forms import ChangePageForm
 from .models import CommonExtension, PagePlacement
 
 # fields of the page content's placement, saved per language and version
-PLACEMENT_FIELDS = ("in_account_menu",)
+PLACEMENT_FIELDS = ("in_account_menu", "footer_column")
 # fields of the page's common extension, saved for the page as a whole
 PAGE_OPTION_FIELDS = ("access_level", "menu_icon", "menu_indicator")
 
@@ -30,6 +30,7 @@ class PageSettingsForm(ChangePageForm):
         help_text=_("Toon deze pagina in het hoofdmenu"),
     )
     in_account_menu = _model_field(PagePlacement, "in_account_menu")
+    footer_column = _model_field(PagePlacement, "footer_column")
     access_level = _model_field(CommonExtension, "access_level")
     menu_icon = _model_field(CommonExtension, "menu_icon")
     menu_indicator = _model_field(CommonExtension, "menu_indicator")

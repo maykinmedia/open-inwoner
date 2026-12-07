@@ -39,3 +39,11 @@ gebruiker moet afronden, is het hoofdmenu op mobiel nu ook verborgen.
 De Pagina opties (toegang, icoon en indicator) staan nu in de Pagina
 instellingen, onder 'Toegang en menu'. Deze gelden voor alle versies en gaan
 direct in bij opslaan.
+
+In welke footerkolom een pagina staat, stellen beheerders nu in op de pagina
+zelf, onder 'Tonen in' > 'Footer' in de Pagina instellingen. De plugin 'Pages
+List' in een footerkolom toont de pagina's van die kolom, in de volgorde van de
+paginaboom. De lijst 'CMS pagina's in de footer' in de Algemene configuratie is
+vervallen, en het contactformulier en de sitemap staan niet meer vanzelf in de
+footer. De kop van een footerpagina (plugin 'CMS Flatpage') is nu de titel van
+de pagina.

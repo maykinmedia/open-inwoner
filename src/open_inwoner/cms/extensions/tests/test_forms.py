@@ -62,6 +62,7 @@ class PageSettingsFormTests(WebTest):
         form = self._form()
         form["in_navigation"] = False
         form["in_account_menu"] = True
+        form["footer_column"] = "right"
         form["access_level"] = str(AccessLevel.LOGGED_IN)
         form["menu_icon"] = "inbox"
 
@@ -69,9 +70,9 @@ class PageSettingsFormTests(WebTest):
 
         self.content.refresh_from_db()
         self.assertFalse(self.content.in_navigation)
-        self.assertTrue(
-            PagePlacement.objects.get(extended_object=self.content).in_account_menu
-        )
+        placement = PagePlacement.objects.get(extended_object=self.content)
+        self.assertTrue(placement.in_account_menu)
+        self.assertEqual(placement.footer_column, "right")
         extension = CommonExtension.objects.get(extended_object=self.page)
         self.assertEqual(extension.access_level, AccessLevel.LOGGED_IN)
         self.assertEqual(extension.menu_icon, "inbox")

@@ -268,8 +268,9 @@ class CMSFooterConfig(ConfigurationModel):
         Literal["left", "center", "right"] | None,
         Field(
             description=(
-                "Adds a 'Pages List' plugin (the footer pages and the sitemap "
-                "page, if published) to this footer block."
+                "Adds a 'Pages List' plugin to this footer block and puts the "
+                "contact form and sitemap pages, if configured, in it. Other "
+                "pages are put in a footer block in their page settings."
             )
         ),
     ] = None
@@ -316,6 +317,9 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
     "faq": FAQApphook,
     "sitemap": SitemapApphook,
 }
+
+# the apphook pages put in the footer block of the 'Pages List' plugin
+_FOOTER_APPHOOKS: tuple[type[CMSApp], ...] = (OpenklantApphook, SitemapApphook)
 
 # maps the field name on CMSPagesConfigurationModel to the `reverse_id` its redirect
 # page is created and looked up under (see `page_setup.get_or_create_redirect_page`)
@@ -412,6 +416,13 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                 [(FooterPagesPlugin, {})],
                 user=user,
             )
+            for apphook in _FOOTER_APPHOOKS:
+                if page := Page.objects.filter(
+                    application_urls=apphook.__name__
+                ).first():
+                    page_setup.set_page_placement(
+                        page, footer_column=model.footer.pages_list
+                    )
 
     def _sync_redirect_pages(
         self, model: CMSPagesConfigurationModel, homepage: Page | None, *, user
