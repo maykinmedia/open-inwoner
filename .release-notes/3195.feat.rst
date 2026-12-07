@@ -47,3 +47,10 @@ paginaboom. De lijst 'CMS pagina's in de footer' in de Algemene configuratie is
 vervallen, en het contactformulier en de sitemap staan niet meer vanzelf in de
 footer. De kop van een footerpagina (plugin 'CMS Flatpage') is nu de titel van
 de pagina.
+
+Een pagina kan nu voor een onderdeel van een applicatie staan, zoals Mijn
+vragen of Mijn afspraken: kies het onder 'Onderdeel' in de Pagina instellingen.
+De pagina leidt dan naar het onderdeel, staat alleen in de menu's als het
+onderdeel beschikbaar is, en de toegang van de pagina geldt ook voor het
+onderdeel. Dit vervangt de pagina's die alleen doorstuurden naar Mijn vragen of
+Mijn afspraken.

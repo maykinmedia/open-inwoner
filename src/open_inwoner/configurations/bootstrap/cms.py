@@ -1,13 +1,11 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from django.urls import NoReverseMatch, reverse
 from django.utils.functional import SimpleLazyObject
 
 from cms.app_base import CMSApp
 from cms.models import Page
 from cms.plugin_base import CMSPluginBase
-from cms.utils.apphook_reload import reload_urlconf
 from django_setup_configuration import ConfigurationModel
 from django_setup_configuration.configuration import BaseConfigurationStep
 from django_setup_configuration.exceptions import ConfigurationRunFailed
@@ -218,26 +216,24 @@ class CMSPageConfig(PageExtensionConfig):
     ] = None
 
 
-class CMSRedirectPageConfig(PageExtensionConfig):
+class CMSSectionPageConfig(PageExtensionConfig):
     """
-    Configuration for a page-tree node that only redirects to another URL.
-
-    For a feature whose views live inside another app's apphook rather than one of
-    its own -- e.g. "Mijn vragen" (`cases:contactmoment_list`) -- this is what gets it
-    a page in the tree, and so a sidenav entry: see `page_setup.create_redirect_page`.
+    Configuration for a page standing for a section of an app, e.g. "Mijn
+    vragen" of the cases app: a page in the tree, and so in the menus, that
+    leads to the section. See `page_setup.create_section_page`.
     """
 
     enabled: bool = False
     title: Annotated[str, Field(description="Page title shown in navigation.")]
     redirect_url_name: Annotated[
-        str,
+        str | None,
         Field(
             description=(
-                "Django URL name this page redirects to, e.g. "
-                "'cases:contactmoment_list'."
+                "Deprecated and ignored: the page leads to its section. Will be "
+                "removed in a future release."
             )
         ),
-    ]
+    ] = None
 
 
 class CMSProfilePageConfig(CMSPageConfig):
@@ -279,8 +275,8 @@ class CMSFooterConfig(ConfigurationModel):
 class CMSPagesConfigurationModel(ConfigurationModel):
     """
     Groups per-page configuration for the homepage, every CMS apphook page, and
-    every redirect page (a page-tree node for a feature -- e.g. "Mijn vragen" --
-    whose views live inside another app's apphook rather than one of its own).
+    every section page (a page standing for a part of an app, e.g. "Mijn
+    vragen" of the cases app).
 
     Omitting a page is the same as disabling it, hence the ``None`` defaults. A
     model instance as default would be more direct, but the documentation
@@ -298,8 +294,8 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     mijn_afval: CMSPageConfig | None = Field(default=None)
     faq: CMSPageConfig | None = Field(default=None)
     sitemap: CMSPageConfig | None = Field(default=None)
-    mijn_vragen: CMSRedirectPageConfig | None = Field(default=None)
-    mijn_afspraken: CMSRedirectPageConfig | None = Field(default=None)
+    mijn_vragen: CMSSectionPageConfig | None = Field(default=None)
+    mijn_afspraken: CMSSectionPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
 
 
@@ -321,11 +317,12 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
 # the apphook pages put in the footer block of the 'Pages List' plugin
 _FOOTER_APPHOOKS: tuple[type[CMSApp], ...] = (OpenklantApphook, SitemapApphook)
 
-# maps the field name on CMSPagesConfigurationModel to the `reverse_id` its redirect
-# page is created and looked up under (see `page_setup.get_or_create_redirect_page`)
-_REDIRECT_PAGES: dict[str, str] = {
-    "mijn_vragen": "mijn-vragen",
-    "mijn_afspraken": "mijn-afspraken",
+# maps the field name on CMSPagesConfigurationModel to the `reverse_id` its
+# section page is created and looked up under (see
+# `page_setup.get_or_create_section_page`), and to the section it stands for
+_SECTION_PAGES: dict[str, tuple[str, str]] = {
+    "mijn_vragen": ("mijn-vragen", "contactmomenten"),
+    "mijn_afspraken": ("mijn-afspraken", "afspraken"),
 }
 
 # the ProfileConfig fields, i.e. everything CMSProfilePageConfig adds on top of
@@ -357,7 +354,7 @@ _HOMEPAGE_PLUGINS: dict[str, dict[str, type[CMSPluginBase]]] = {
 class CMSPagesConfigurationStep(BaseConfigurationStep):
     """
     Creates or updates the site homepage and every individually enabled CMS
-    apphook or redirect page.
+    apphook or section page.
 
     The step reads nested configuration from ``CMSPagesConfigurationModel``.
     Each sub-model carries an ``enabled`` flag; entries whose flag is ``False``
@@ -408,7 +405,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                 parent_page=homepage,
             )
 
-        self._sync_redirect_pages(model, homepage, user=user)
+        self._sync_section_pages(model, homepage, user=user)
 
         if model.footer is not None and model.footer.pages_list is not None:
             page_setup.sync_static_alias_plugins(
@@ -424,59 +421,20 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                         page, footer_column=model.footer.pages_list
                     )
 
-    def _sync_redirect_pages(
+    def _sync_section_pages(
         self, model: CMSPagesConfigurationModel, homepage: Page | None, *, user
     ) -> None:
-        """
-        Create or update every enabled redirect page (see `_REDIRECT_PAGES`).
-
-        Run after the apphook pages above, since a redirect page's target is
-        typically one of those apphooks' URLs (e.g. "Mijn vragen" points at
-        `cases:contactmoment_list`) and so needs that page to exist first.
-        """
-        enabled_configs = {
-            model_attr: page_config
-            for model_attr, reverse_id in _REDIRECT_PAGES.items()
-            if (page_config := getattr(model, model_attr)) is not None
-            and page_config.enabled
-        }
-        if not enabled_configs:
-            return
-
-        # The apphook pages these redirect to may have been created moments ago in
-        # the loop above. Django CMS only recomputes its apphook URL patterns on an
-        # actual HTTP request (via ApphookReloadMiddleware); in a management command
-        # there's no request, so if `cms.urls` was already imported earlier in this
-        # process (e.g. by a preceding setup_configuration step reversing an
-        # unrelated URL) it stays frozen without the apphook pages created here.
-        # `clear_url_caches()` alone can't fix that since it just rebuilds the
-        # resolver around the same stale, already-imported module; force a real
-        # reimport of the urlconf so the new apphook pages' namespaces are picked up.
-        # Once per run is enough: nothing invalidates it again between here and the
-        # end of the loop below.
-        reload_urlconf()
-
-        for model_attr, page_config in enabled_configs.items():
-            reverse_id = _REDIRECT_PAGES[model_attr]
-
-            try:
-                redirect_url = reverse(page_config.redirect_url_name)
-            except NoReverseMatch as exc:
-                raise ConfigurationRunFailed(
-                    f"Unable to reverse `{page_config.redirect_url_name}` for the "
-                    f"`{model_attr}` redirect page. If it belongs to an apphook, "
-                    "make sure that apphook's page is enabled in this same "
-                    "configuration."
-                ) from exc
-
-            extension_args = page_config.extension_args()
-
-            page_setup.get_or_create_redirect_page(
+        """Create or update every enabled section page (see `_SECTION_PAGES`)."""
+        for model_attr, (reverse_id, section) in _SECTION_PAGES.items():
+            page_config: CMSSectionPageConfig | None = getattr(model, model_attr)
+            if page_config is None or not page_config.enabled:
+                continue
+            page_setup.get_or_create_section_page(
                 user=user,
                 reverse_id=reverse_id,
                 title=page_config.title,
-                redirect_url=redirect_url,
-                extension_args=extension_args,
+                section=section,
+                extension_args=page_config.extension_args(),
                 parent_page=homepage,
             )
 

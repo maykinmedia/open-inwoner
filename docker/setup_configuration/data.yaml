@@ -418,22 +418,18 @@ cms_pages_config:
   sitemap:
     enabled: true
     title: Sitemap
-  # "Mijn vragen" has no apphook of its own -- its views live inside the `cases`
-  # app (`cases:contactmoment_list`), reachable so far only from a card on the
-  # profile page. This adds it as its own page-tree node purely so the sidenav
-  # (built from the page tree, see `SideNavMenuData`) gets an entry for it too.
+  # "Mijn vragen" has no apphook of its own: it is a section of the `cases` app.
+  # This page stands for that section, so it gets a place in the menus.
   mijn_vragen:
     enabled: true
     title: Mijn vragen
-    redirect_url_name: cases:contactmoment_list
     access_level: verified
     menu_icon: help_outline
-  # Same for "Mijn afspraken" (`profile:appointments`, backed by the Qmatic
-  # mock), which otherwise only has a card on the profile page.
+  # Same for "Mijn afspraken", a section of the `profile` app (backed by the
+  # Qmatic mock).
   mijn_afspraken:
     enabled: true
     title: Mijn afspraken
-    redirect_url_name: profile:appointments
     access_level: verified
     menu_icon: calendar_today
   # The footer's 'Pages List' plugin, which is also where the sitemap page is

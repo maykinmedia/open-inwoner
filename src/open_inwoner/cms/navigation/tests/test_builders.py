@@ -54,9 +54,9 @@ PROFILE = CMSPageEntry(
 MIJN_VRAGEN = CMSPageEntry(
     id=5,
     title="Mijn vragen",
-    href="/mijn-vragen/",
-    url_name="pages-details-by-slug",
-    redirect_url_name="cases:contactmoment_list",
+    # a section page leads to its section
+    href="/cases/contactmomenten/",
+    url_name="cases:contactmoment_list",
     section="contactmomenten",
 )
 ABOUT = CMSPageEntry(
@@ -128,13 +128,13 @@ class IsCurrentPageTests(SimpleTestCase):
     def test_app_page_current_on_a_section_without_its_own_page(self):
         self.assertTrue(is_current_page(CASES, ON_QUESTION))
 
-    def test_redirect_page_outside_a_section_on_its_target(self):
+    def test_redirect_page_on_its_target(self):
         page = CMSPageEntry(
             id=11,
             title="Zoeken",
             href="/zoeken/",
             url_name="pages-details-by-slug",
-            redirect_url_name="search:search",
+            redirect_path="/search/",
         )
 
         self.assertTrue(

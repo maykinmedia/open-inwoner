@@ -2,7 +2,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 
 from cms import api
-from cms.models import PageContent
+from cms.models import Page, PageContent
 from cms.utils.urlutils import admin_reverse
 from django_webtest import WebTest
 from djangocms_versioning.models import Version
@@ -86,3 +86,27 @@ class PageSettingsFormTests(WebTest):
 
         self.content.refresh_from_db()
         self.assertEqual(self.content.title, "Nieuwe titel")
+
+    def test_section_saved(self):
+        form = self._form()
+        form["section"] = "afspraken"
+
+        form.submit()
+
+        self.assertEqual(
+            CommonExtension.objects.get(extended_object=self.page).section,
+            "afspraken",
+        )
+
+    def test_page_with_app_cannot_stand_for_section(self):
+        Page.objects.filter(pk=self.page.pk).update(application_urls="ProfileApphook")
+        form = self._form()
+        form["section"] = "afspraken"
+
+        response = form.submit()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("section", response.context["adminform"].form.errors)
+        self.assertFalse(
+            CommonExtension.objects.filter(extended_object=self.page).exists()
+        )

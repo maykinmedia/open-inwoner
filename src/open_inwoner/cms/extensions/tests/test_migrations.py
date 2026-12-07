@@ -1,4 +1,5 @@
-from django.test import tag
+from django.test import override_settings, tag
+from django.urls import reverse
 
 from cms import api
 
@@ -183,3 +184,42 @@ class FooterColumnWithoutPagesListTests(TestSuccessfulMigrations):
         PagePlacement = self.apps.get_model("extensions", "PagePlacement")
 
         self.assertFalse(PagePlacement.objects.exists())
+
+
+@tag("migrations")
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class SectionPagesFromRedirectPagesTests(TestSuccessfulMigrations):
+    app = "extensions"
+    migrate_from = "0017_commonextension_section"
+    migrate_to = "0018_section_pages_from_redirect_pages"
+
+    def setUpBeforeMigration(self, apps):
+        def redirect_page(title, redirect, **kwargs):
+            return api.create_page(
+                title, "cms/fullwidth.html", "nl", redirect=redirect, **kwargs
+            )
+
+        self.questions = redirect_page("Vragen", reverse("cases:contactmoment_list"))
+        # the redirect no longer resolves, the reverse id tells
+        self.appointments = redirect_page(
+            "Afspraken", "/weg/", reverse_id="mijn-afspraken"
+        )
+        self.search = redirect_page("Zoeken", reverse("search:search"))
+
+    def _page(self, page):
+        PageContent = self.apps.get_model("cms", "PageContent")
+        CommonExtension = self.apps.get_model("extensions", "CommonExtension")
+        extension = CommonExtension.objects.filter(extended_object_id=page.pk).first()
+        return (
+            extension.section if extension else "",
+            PageContent.objects.get(page_id=page.pk).redirect,
+        )
+
+    def test_redirect_to_section_becomes_section_page(self):
+        self.assertEqual(self._page(self.questions), ("contactmomenten", None))
+
+    def test_bootstrapped_redirect_page_found_by_reverse_id(self):
+        self.assertEqual(self._page(self.appointments), ("afspraken", None))
+
+    def test_other_redirect_pages_left_alone(self):
+        self.assertEqual(self._page(self.search), ("", reverse("search:search")))

@@ -185,6 +185,29 @@ def required_for(apphook: str | None, section: str | None) -> tuple[str, ...]:
     return tuple(dict.fromkeys(names))
 
 
+def find_section(name: str | None) -> Section | None:
+    """The section named `name`, of any app."""
+    if not name:
+        return None
+    for _apphook, navigation in app_navigations().values():
+        if section := navigation.section_named(name):
+            return section
+    return None
+
+
+def section_choices() -> list[tuple[str, str]]:
+    """The sections of all apps, as choices sorted by label."""
+    sections = [
+        section
+        for _apphook, navigation in app_navigations().values()
+        for section in navigation.sections
+    ]
+    return sorted(
+        ((section.name, str(section.label)) for section in sections),
+        key=lambda choice: choice[1],
+    )
+
+
 def help_text_field(view_name: str | None) -> str | None:
     """The `SiteConfiguration` field with the help text for the view, if any."""
     if view_name is None:
