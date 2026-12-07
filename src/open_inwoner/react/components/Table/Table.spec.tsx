@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/preact';
-import { describe, it, expect } from 'vitest';
-import Table, { ITableProps } from './Table';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  collectWebComponentPropsErrors,
+  type WebComponentPropsErrors,
+} from '@react/lib/testing';
+import { WebComponentLoader } from '@react/lib/web-component';
+import { factoryTableData, Table, TABLE_DEFINITION, TablePropsSchema } from '.';
 
 // Helper: Mount table data in script tag
-function mountTableData(id: string, data: ITableProps): () => void {
+function mountTableData(id: string, data: unknown): () => void {
   const script = document.createElement('script');
   script.type = 'application/json';
   script.id = id;
@@ -12,35 +17,8 @@ function mountTableData(id: string, data: ITableProps): () => void {
   return () => document.body.removeChild(script);
 }
 
-// Type-safe mock data using ITableProps
-const mockTableData: ITableProps = {
-  caption: 'Test Container',
-  columns: [
-    { header: 'Datum ophalen', key: 'date' },
-    { header: 'Tijd ophalen', key: 'time' },
-    { header: 'Gewicht (kg)', key: 'weight' },
-  ],
-  rows: [
-    { date: 'vrijdag 14-11-2025', time: '11:07', weight: '17,0' },
-    { date: 'vrijdag 31-10-2025', time: '11:07', weight: '14,5' },
-    { date: 'vrijdag 17-10-2025', time: '11:07', weight: '20,0' },
-  ],
-  footerRow: {
-    date: 'Totaal gewicht',
-    time: '',
-    weight: '51,5',
-  },
-  footerColSpan: 2,
-};
-
-const mockTableDataEmpty: ITableProps = {
-  caption: 'Test Container',
-  columns: mockTableData.columns,
-  rows: [],
-  footerRow: mockTableData.footerRow,
-  footerColSpan: 2,
-  emptyStateMessage: 'Voor deze container zijn in deze periode geen gegevens.',
-};
+const mockTableData = factoryTableData();
+const mockTableDataEmpty = factoryTableData({ rows: [] });
 
 describe('Table', () => {
   it('renders without crashing with valid data via script tag', () => {
@@ -91,25 +69,7 @@ describe('Table', () => {
 
   it('applies colspan attribute to footer cell', () => {
     const jsonScriptId = 'test-table-colspan';
-    const dataWithColSpan: ITableProps = {
-      caption: 'Test Container',
-      columns: [
-        { header: 'Datum ophalen', key: 'date' },
-        { header: 'Tijd ophalen', key: 'time' },
-        { header: 'Gewicht (kg)', key: 'weight' },
-      ],
-      rows: [
-        { date: 'vrijdag 14-11-2025', time: '11:07', weight: '17,0' },
-        { date: 'vrijdag 31-10-2025', time: '11:07', weight: '14,5' },
-        { date: 'vrijdag 17-10-2025', time: '11:07', weight: '20,0' },
-      ],
-      footerRow: {
-        date: 'Totaal gewicht',
-        time: '',
-        weight: '51,5',
-      },
-      footerColSpan: 2,
-    };
+    const dataWithColSpan = factoryTableData({ footerColSpan: 2 });
 
     const cleanup = mountTableData(jsonScriptId, dataWithColSpan);
 
@@ -122,21 +82,10 @@ describe('Table', () => {
 
   it('handles undefined footerColSpan by defaulting to 1', () => {
     const jsonScriptId = 'test-table-undefined-colspan';
-    const dataWithUndefinedColSpan: ITableProps = {
-      caption: 'Test Container',
-      columns: [
-        { header: 'Datum ophalen', key: 'date' },
-        { header: 'Tijd ophalen', key: 'time' },
-        { header: 'Gewicht (kg)', key: 'weight' },
-      ],
-      rows: [{ date: 'vrijdag 14-11-2025', time: '11:07', weight: '17,0' }],
-      footerRow: {
-        date: 'Totaal gewicht',
-        time: '',
-        weight: '51,5',
-      },
+    const dataWithUndefinedColSpan = factoryTableData({
       // footerColSpan is undefined, should default to 1
-    };
+      footerColSpan: undefined,
+    });
 
     const cleanup = mountTableData(jsonScriptId, dataWithUndefinedColSpan);
 
@@ -174,5 +123,67 @@ describe('Table', () => {
   it('renders nothing when no props provided', () => {
     const { container } = render(<Table />);
     expect(container.firstChild).toBeNull();
+  });
+
+  describe('Web Component', () => {
+    beforeAll(async () => {
+      await WebComponentLoader.importWebComponent(TABLE_DEFINITION.tagName);
+    });
+
+    let propsErrors: WebComponentPropsErrors;
+
+    beforeEach(() => {
+      propsErrors = collectWebComponentPropsErrors();
+    });
+
+    afterEach(() => {
+      propsErrors.stop();
+      document.body.innerHTML = '';
+    });
+
+    it('derives the prop names from the schema', () => {
+      expect(TABLE_DEFINITION.schema).toBe(TablePropsSchema);
+      expect(TABLE_DEFINITION.propNames).toContain('jsonScriptId');
+    });
+
+    it('renders the table data of its JSON script', () => {
+      mountTableData('table-data', mockTableData);
+
+      // Set the attributes before adding the element: the component reads them
+      // when it is connected, like it does for HTML rendered by Django.
+      const table = document.createElement('oip-table');
+      table.setAttribute('json-script-id', 'table-data');
+      document.body.appendChild(table);
+
+      expect(table.querySelector('caption')).toHaveTextContent(
+        'Test Container'
+      );
+      expect(table.querySelectorAll('tbody tr')).toHaveLength(3);
+      expect(propsErrors.thrown).toEqual([]);
+    });
+
+    it('throws for invalid table data in its JSON script', () => {
+      // e.g. Django renamed `columns`
+      const { columns, ...data } = mockTableData;
+      mountTableData('table-data', { ...data, cols: columns });
+
+      const table = document.createElement('oip-table');
+      table.setAttribute('json-script-id', 'table-data');
+      document.body.appendChild(table);
+
+      expect(propsErrors.thrown).toHaveLength(1);
+      expect(propsErrors.thrown[0].componentName).toBe('oip-table');
+      expect(propsErrors.thrown[0].issues[0].path).toEqual(['columns']);
+    });
+
+    it('throws without a JSON script id or table data', () => {
+      // e.g. a template that forgot `json-script-id`
+      const table = document.createElement('oip-table');
+      document.body.appendChild(table);
+
+      expect(propsErrors.thrown).toHaveLength(1);
+      expect(propsErrors.thrown[0].componentName).toBe('oip-table');
+      expect(table.querySelector('table')).toBeNull();
+    });
   });
 });

@@ -11,6 +11,7 @@ def settings(request):
         "SHOW_ALERT",
         "PROJECT_NAME",
         "DIGID_ENABLED",
+        "FRONTEND_STRICT_VALIDATION",
     )
 
     config = SiteConfiguration.get_solo()

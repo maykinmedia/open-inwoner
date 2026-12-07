@@ -1,0 +1,1 @@
+Props van web components (Accordion, Paragraph en Table) worden voor het renderen gevalideerd met een Zod-schema, zowel HTML-attributen als data uit ``json_script``-tags. Ongeldige props worden in productie gelogd en de pagina blijft werken; in ontwikkel- en testomgevingen geven ze een foutmelding.
