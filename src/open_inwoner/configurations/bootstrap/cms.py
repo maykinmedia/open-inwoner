@@ -161,9 +161,10 @@ class PageExtensionConfig(ConfigurationModel):
             description=(
                 "Who may open the page, and so who sees it listed: 'anonymous' "
                 "(everyone), 'logged_in', 'verified' (logged in with DigiD or "
-                "eHerkenning) or 'staff'. Defaults to 'anonymous', or to the "
-                "level the deprecated 'requires_auth' and "
-                "'requires_auth_bsn_or_kvk' settings describe."
+                "eHerkenning) or 'staff'. Defaults to the level the deprecated "
+                "'requires_auth' and 'requires_auth_bsn_or_kvk' settings "
+                "describe, else to the app's default for a new page, else "
+                "'anonymous'. Left out, an existing page keeps its level."
             )
         ),
     ] = None
@@ -185,11 +186,19 @@ class PageExtensionConfig(ConfigurationModel):
         }
 
     def extension_args(self) -> dict:
-        return {
-            "access_level": self._access_level(),
-            "menu_indicator": self.menu_indicator,
-            "menu_icon": self.menu_icon,
+        """
+        The settings given in the configuration: the others keep the value of
+        the page, which for a new page of an app is the app's default.
+        """
+        given = self.model_fields_set
+        args = {
+            name: getattr(self, name)
+            for name in ("menu_indicator", "menu_icon")
+            if name in given
         }
+        if given & {"access_level", "requires_auth", "requires_auth_bsn_or_kvk"}:
+            args["access_level"] = self._access_level()
+        return args
 
     def _access_level(self) -> AccessLevel:
         if self.access_level is not None:
