@@ -11,7 +11,6 @@ from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from ordered_model.admin import OrderedInlineModelAdminMixin, OrderedTabularInline
 from solo.admin import SingletonModelAdmin
 
 from open_inwoner.utils.colors import ACCESSIBLE_CONTRAST_RATIO, get_contrast_ratio
@@ -20,7 +19,7 @@ from open_inwoner.utils.fields import CSSEditorWidget
 from open_inwoner.utils.iteration import split
 from open_inwoner.utils.logentry import user_action
 
-from .models import CustomFontSet, SiteConfiguration, SiteConfigurationPage
+from .models import CustomFontSet, SiteConfiguration
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -46,22 +45,6 @@ class CustomSiteAdmin(SiteAdmin):
 # re-register `Site` with our CustomSiteAdmin
 admin.site.unregister(Site)
 admin.site.register(Site, CustomSiteAdmin)
-
-
-class SiteConfigurationPageInline(OrderedTabularInline):
-    model = SiteConfigurationPage
-    fields = (
-        "cms_page",
-        "order",
-        "move_up_down_links",
-    )
-    readonly_fields = (
-        "order",
-        "move_up_down_links",
-    )
-    extra = 1
-    ordering = ("order",)
-    raw_id_fields = ("cms_page",)
 
 
 class FontConfigurationInline(admin.StackedInline):
@@ -117,7 +100,7 @@ class SiteConfigurationAdminForm(forms.ModelForm):
 
 
 @admin.register(SiteConfiguration)
-class SiteConfigurationAdmin(OrderedInlineModelAdminMixin, SingletonModelAdmin):
+class SiteConfigurationAdmin(SingletonModelAdmin):
     form = SiteConfigurationAdminForm
     save_on_top = True
     fieldsets = (
@@ -326,7 +309,7 @@ class SiteConfigurationAdmin(OrderedInlineModelAdminMixin, SingletonModelAdmin):
             },
         ),
     )
-    inlines = [SiteConfigurationPageInline, FontConfigurationInline]
+    inlines = [FontConfigurationInline]
     form = SiteConfigurationAdminForm
 
     readonly_fields = [

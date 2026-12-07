@@ -1,7 +1,12 @@
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
 from django.test import tag
 
 from cms import api
 
+from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
+from open_inwoner.cms.utils import page_setup
+from open_inwoner.configurations.models import SiteConfiguration, SiteConfigurationPage
 from open_inwoner.utils.tests.test_migrations import TestSuccessfulMigrations
 
 
@@ -143,3 +148,117 @@ class PlacementFromCurrentMenusTests(TestSuccessfulMigrations):
 
     def test_pages_outside_home_left_alone(self):
         self.assertFalse(self._in_navigation(self.outside))
+
+
+@tag("migrations")
+class FooterColumnFromSiteConfigurationTests(TestSuccessfulMigrations):
+    app = "extensions"
+    migrate_from = "0015_pageplacement_footer_column"
+    migrate_to = "0016_footer_column_from_site_configuration"
+
+    # the other apps aren't migrated back, so this uses their current models
+
+    def setUpBeforeMigration(self, apps):
+        user = page_setup.get_cms_bootstrap_user()
+        page_setup.sync_static_alias_plugins(
+            "footer_center", [(FooterPagesPlugin, {})], user=user
+        )
+        page_setup.sync_static_alias_plugins(
+            "footer_right", [(FooterPagesPlugin, {})], user=user
+        )
+        config = SiteConfiguration.get_solo()
+        self.privacy = api.create_page("Privacy", "cms/fullwidth.html", "nl")
+        SiteConfigurationPage.objects.create(
+            configuration=config, cms_page=self.privacy
+        )
+        self.contact_form = api.create_page(
+            "Contact",
+            "cms/fullwidth.html",
+            "nl",
+            apphook="OpenklantApphook",
+            apphook_namespace="openklant",
+        )
+        self.sitemap = api.create_page(
+            "Sitemap",
+            "cms/fullwidth.html",
+            "nl",
+            apphook="SitemapApphook",
+            apphook_namespace="sitemap",
+        )
+        self.other = api.create_page("Over ons", "cms/fullwidth.html", "nl")
+        _add_content_version(apps, self.privacy)
+
+    def _column(self, page):
+        PagePlacement = self.apps.get_model("extensions", "PagePlacement")
+        placement = PagePlacement.objects.filter(
+            extended_object__page_id=page.pk
+        ).first()
+        return placement.footer_column if placement else ""
+
+    def test_footer_pages_in_first_column_with_pages_list(self):
+        self.assertEqual(self._column(self.privacy), "center")
+        self.assertEqual(self._column(self.contact_form), "center")
+        self.assertEqual(self._column(self.sitemap), "center")
+
+    def test_other_pages_not_in_footer(self):
+        self.assertEqual(self._column(self.other), "")
+
+    def test_all_versions_placed(self):
+        PagePlacement = self.apps.get_model("extensions", "PagePlacement")
+
+        self.assertEqual(
+            list(
+                PagePlacement.objects.filter(
+                    extended_object__page_id=self.privacy.pk
+                ).values_list("footer_column", flat=True)
+            ),
+            ["center", "center"],
+        )
+
+
+@tag("migrations")
+class FooterColumnOfNewSitemapPageTests(TestSuccessfulMigrations):
+    """On an upgrade from before the sitemap page, it is created first."""
+
+    app = "extensions"
+    migrate_from = "0015_pageplacement_footer_column"
+    migrate_to = "0016_footer_column_from_site_configuration"
+
+    def setUpBeforeMigration(self, apps):
+        # (no project state to give for an app migrated back to zero)
+        with self._immediate_constraints():
+            MigrationExecutor(connection).migrate([("sitemap", None)])
+        page_setup.sync_static_alias_plugins(
+            "footer_left",
+            [(FooterPagesPlugin, {})],
+            user=page_setup.get_cms_bootstrap_user(),
+        )
+        api.create_page("Home", "cms/fullwidth.html", "nl")
+
+    def test_sitemap_page_placed(self):
+        Page = self.apps.get_model("cms", "Page")
+        PagePlacement = self.apps.get_model("extensions", "PagePlacement")
+        sitemap = Page.objects.get(application_urls="SitemapApphook")
+
+        self.assertEqual(
+            PagePlacement.objects.get(extended_object__page=sitemap).footer_column,
+            "left",
+        )
+
+
+@tag("migrations")
+class FooterColumnWithoutPagesListTests(TestSuccessfulMigrations):
+    app = "extensions"
+    migrate_from = "0015_pageplacement_footer_column"
+    migrate_to = "0016_footer_column_from_site_configuration"
+
+    def setUpBeforeMigration(self, apps):
+        self.privacy = api.create_page("Privacy", "cms/fullwidth.html", "nl")
+        SiteConfigurationPage.objects.create(
+            configuration=SiteConfiguration.get_solo(), cms_page=self.privacy
+        )
+
+    def test_footer_pages_not_placed(self):
+        PagePlacement = self.apps.get_model("extensions", "PagePlacement")
+
+        self.assertFalse(PagePlacement.objects.exists())

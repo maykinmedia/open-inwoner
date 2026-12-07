@@ -122,6 +122,21 @@ def create_static_aliases(slots, language="nl"):
             Version.objects.create(content=alias_content, created_by=user)
 
 
+def place_in_footer(page, column="left", language="nl"):
+    """Put `page` in a footer column."""
+    page_setup.set_page_placement(page, language=language, footer_column=column)
+
+
+def get_static_alias_placeholder(static_code, language="nl"):
+    """The placeholder of the static alias `static_code` (e.g. a footer column)."""
+    from djangocms_alias.models import AliasContent
+
+    create_static_aliases([static_code], language=language)
+    return AliasContent._base_manager.get(
+        alias__static_code=static_code, language=language
+    ).placeholder
+
+
 def create_homepage():
     """
     helper to create an empty, published homepage
@@ -129,11 +144,12 @@ def create_homepage():
     return page_setup.create_homepage(user=_get_cms_test_user())
 
 
-def _init_plugin(plugin_class, plugin_data=None) -> tuple[dict, str]:
+def _init_plugin(plugin_class, plugin_data=None, placeholder=None) -> tuple[dict, str]:
     if plugin_data is None:
         plugin_data = dict()
 
-    placeholder = Placeholder.objects.create(slot="test")
+    if placeholder is None:
+        placeholder = Placeholder.objects.create(slot="test")
     model_instance = add_plugin(
         placeholder,
         plugin_class,
@@ -176,8 +192,9 @@ def render_plugin(
     user=None,
     session_vars=None,
     request_context=None,
+    placeholder=None,
 ) -> tuple[str, dict]:
-    model_instance = _init_plugin(plugin_class, plugin_data)
+    model_instance = _init_plugin(plugin_class, plugin_data, placeholder)
     request = get_request(user=user, session_vars=session_vars)
 
     context = apply_context_processors(request)
@@ -193,7 +210,7 @@ def render_plugin(
     # let's check for output
     if html:
         plugin_instance = model_instance.get_plugin_class_instance()
-        context = plugin_instance.render(context, model_instance, None)
+        context = plugin_instance.render(context, model_instance, placeholder)
     else:
         context = None
 

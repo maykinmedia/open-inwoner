@@ -19,6 +19,7 @@ from PIL import Image as PILImage
 from open_inwoner.cms.banner.models import BannerImage, BannerText
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.constants import AccessLevel
+from open_inwoner.cms.extensions.models import PagePlacement
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.plugins.models.appointments import UserAppointments
 from open_inwoner.cms.plugins.models.tasks import TasksConfig
@@ -695,6 +696,30 @@ class CMSPagesConfigurationStepTests(TestCase):
             1,
         )
         self.assertFalse(Alias.objects.filter(static_code="footer_left").exists())
+
+    def test_footer_pages_list_column_gets_contact_form_and_sitemap(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            object_source={
+                "cms_pages_config_enable": True,
+                "cms_pages_config": {
+                    "homepage": {"enabled": True},
+                    "openklant": {"enabled": True, "title": "Contact"},
+                    "sitemap": {"enabled": True, "title": "Sitemap"},
+                    "faq": {"enabled": True, "title": "Veelgestelde vragen"},
+                    "footer": {"pages_list": "right"},
+                },
+            },
+        )
+
+        columns = dict(
+            PagePlacement.objects.values_list(
+                "extended_object__page__application_urls", "footer_column"
+            )
+        )
+        self.assertEqual(columns.get("OpenklantApphook"), "right")
+        self.assertEqual(columns.get("SitemapApphook"), "right")
+        self.assertIn(columns.get("FAQApphook", ""), ("", None))
 
     def test_footer_pages_list_rerun_is_a_no_op(self):
         config = {
