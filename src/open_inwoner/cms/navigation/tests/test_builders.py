@@ -48,6 +48,8 @@ PROFILE = CMSPageEntry(
     href="/profile/",
     apphook="ProfileApphook",
     url_name="profile:detail",
+    in_main_menu=False,
+    in_account_menu=True,
 )
 MIJN_VRAGEN = CMSPageEntry(
     id=5,
@@ -66,6 +68,7 @@ SITEMAP = CMSPageEntry(
     href="/sitemap/",
     apphook="SitemapApphook",
     url_name="sitemap:index",
+    in_main_menu=False,
 )
 
 ON_HOME = Location(path="/", view_name="pages-root")
@@ -209,50 +212,31 @@ class BuildMainMenuTests(SimpleTestCase):
             ),
         )
 
-    def test_profile_page_excluded(self):
-        items = build_main_menu(HOME, [CASES, PROFILE], ON_HOME)
+    def test_pages_outside_main_menu_excluded(self):
+        items = build_main_menu(HOME, [CASES, PROFILE, SITEMAP], ON_HOME)
 
         self.assertEqual([item.key for item in items], ["page:1", "page:2"])
 
-    def test_sitemap_page_excluded(self):
-        items = build_main_menu(HOME, [CASES, SITEMAP], ON_HOME)
-
-        self.assertEqual([item.key for item in items], ["page:1", "page:2"])
-
-    def test_sitemap_page_excluded_when_its_url_does_not_resolve(self):
-        sitemap = replace(SITEMAP, url_name=None)
-
-        items = build_main_menu(HOME, [CASES, sitemap], ON_HOME)
-
-        self.assertEqual([item.key for item in items], ["page:1", "page:2"])
-
-    def test_sitemap_page_below_a_page_excluded(self):
+    def test_page_outside_main_menu_below_a_page_excluded(self):
         about = replace(ABOUT, children=(SITEMAP,))
 
         items = build_main_menu(HOME, [about], ON_HOME)
 
         self.assertEqual(items[1].children, ())
 
-    def test_page_not_in_navigation_excluded(self):
-        hidden = replace(BENEFITS, in_main_menu=False)
+    def test_pages_below_a_page_outside_main_menu_excluded(self):
+        hidden = replace(ABOUT, in_main_menu=False, children=(CASES,))
 
-        items = build_main_menu(HOME, [CASES, hidden], ON_HOME)
-
-        self.assertEqual([item.key for item in items], ["page:1", "page:2"])
-
-    def test_page_not_in_navigation_below_a_page_excluded(self):
-        about = replace(ABOUT, children=(replace(BENEFITS, in_main_menu=False),))
-
-        items = build_main_menu(HOME, [about], ON_HOME)
-
-        self.assertEqual(items[1].children, ())
-
-    def test_pages_below_a_page_not_in_navigation_excluded(self):
-        about = replace(ABOUT, in_main_menu=False, children=(BENEFITS,))
-
-        items = build_main_menu(HOME, [about], ON_HOME)
+        items = build_main_menu(HOME, [hidden], ON_HOME)
 
         self.assertEqual([item.key for item in items], ["page:1"])
+
+    def test_homepage_outside_main_menu_excluded(self):
+        home = replace(HOME, in_main_menu=False)
+
+        items = build_main_menu(home, [CASES], ON_HOME)
+
+        self.assertEqual([item.key for item in items], ["page:2"])
 
     def test_home_alone(self):
         items = build_main_menu(HOME, [], ON_HOME)
@@ -291,18 +275,28 @@ class BuildMainMenuTests(SimpleTestCase):
 
 class FillsDesktopSidebarTests(SimpleTestCase):
     def test_main_menu_with_pages_below_home(self):
-        self.assertTrue(fills_desktop_sidebar(build_main_menu(HOME, [CASES], ON_HOME)))
+        main_menu = build_main_menu(HOME, [CASES], ON_HOME)
+
+        self.assertTrue(fills_desktop_sidebar(main_menu, HOME))
+
+    def test_main_menu_without_homepage(self):
+        home = replace(HOME, in_main_menu=False)
+        main_menu = build_main_menu(home, [CASES], ON_HOME)
+
+        self.assertTrue(fills_desktop_sidebar(main_menu, home))
 
     def test_home_alone(self):
-        self.assertFalse(fills_desktop_sidebar(build_main_menu(HOME, [], ON_HOME)))
-
-    def test_home_with_only_excluded_pages(self):
         self.assertFalse(
-            fills_desktop_sidebar(build_main_menu(HOME, [PROFILE], ON_HOME))
+            fills_desktop_sidebar(build_main_menu(HOME, [], ON_HOME), HOME)
+        )
+
+    def test_home_with_only_pages_outside_main_menu(self):
+        self.assertFalse(
+            fills_desktop_sidebar(build_main_menu(HOME, [PROFILE], ON_HOME), HOME)
         )
 
     def test_no_main_menu(self):
-        self.assertFalse(fills_desktop_sidebar(()))
+        self.assertFalse(fills_desktop_sidebar((), HOME))
 
 
 class TopicsTests(SimpleTestCase):
@@ -339,20 +333,20 @@ class TopicsTests(SimpleTestCase):
 
         self.assertEqual(topics_page_key([CASES, products]), "page:9")
 
-    def test_no_topics_page_key_without_products_page(self):
-        self.assertIsNone(topics_page_key([CASES]))
-
-    def test_no_topics_page_key_when_products_page_not_in_navigation(self):
+    def test_no_topics_page_key_when_products_page_outside_main_menu(self):
+        # the topics are then listed on their own
         products = CMSPageEntry(
             id=9,
             title="Onderwerpen",
             href="/onderwerpen/",
             apphook="ProductsApphook",
-            url_name="products:category_list",
             in_main_menu=False,
         )
 
         self.assertIsNone(topics_page_key([CASES, products]))
+
+    def test_no_topics_page_key_without_products_page(self):
+        self.assertIsNone(topics_page_key([CASES]))
 
 
 class DesktopSidebarAllowedTests(SimpleTestCase):

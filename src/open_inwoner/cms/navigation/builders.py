@@ -9,11 +9,7 @@ from dataclasses import replace
 
 from django.utils.translation import gettext_lazy as _
 
-from .constants import (
-    ACCOUNT_APPHOOKS,
-    FOOTER_ONLY_APPHOOKS,
-    TOPICS_PAGE_APPHOOK,
-)
+from .constants import TOPICS_PAGE_APPHOOK
 from .types import (
     AccountUrls,
     CMSPageEntry,
@@ -72,16 +68,13 @@ def build_main_menu(
     home: CMSPageEntry, children: Sequence[CMSPageEntry], location: Location
 ) -> tuple[NavItem, ...]:
     """
-    The main menu: the homepage followed by the pages below it that are set to
-    be in navigation. Shown in the mobile menu, and on desktop as the sidebar
-    (see `show_desktop_sidebar`).
+    The main menu: the homepage followed by the pages below it, those set to be
+    in the main menu ("in navigation"). Shown in the mobile menu, and on desktop
+    as the sidebar (see `show_desktop_sidebar`).
     """
     claimed = claimed_sections(children)
-    return tuple(
-        _page_item(page, location, claimed)
-        for page in (home, *_main_menu_pages(children))
-        if page.apphook not in ACCOUNT_APPHOOKS
-    )
+    pages = _main_menu_pages((home, *children))
+    return tuple(_page_item(page, location, claimed) for page in pages)
 
 
 def desktop_sidebar_allowed(location: Location, *, is_authenticated: bool) -> bool:
@@ -92,12 +85,13 @@ def desktop_sidebar_allowed(location: Location, *, is_authenticated: bool) -> bo
     return is_authenticated and not location.is_flow
 
 
-def fills_desktop_sidebar(main_menu: Sequence[NavItem]) -> bool:
+def fills_desktop_sidebar(main_menu: Sequence[NavItem], home: CMSPageEntry) -> bool:
     """
-    Whether the main menu warrants the desktop sidebar: not when only the
+    Whether the main menu warrants the desktop sidebar: not when at most the
     homepage would be listed.
     """
-    return len(main_menu) > 1
+    home_key = _page_key(home)
+    return any(item.key != home_key for item in main_menu)
 
 
 def has_counters(main_menu: Sequence[NavItem]) -> bool:
@@ -116,9 +110,7 @@ def build_account_links(
         return ()
     claimed = claimed_sections(children)
     return tuple(
-        _page_item(page, location, claimed)
-        for page in children
-        if page.apphook in ACCOUNT_APPHOOKS
+        _page_item(page, location, claimed) for page in children if page.in_account_menu
     )
 
 
@@ -203,13 +195,13 @@ def build_topics(
 
 def _main_menu_pages(pages: Sequence[CMSPageEntry]) -> tuple[CMSPageEntry, ...]:
     """
-    The pages set to be in navigation, at any level, without the pages reached
-    through the footer only. A page left out takes the pages below it along.
+    The pages set to be in the main menu ("in navigation"), at any level. A page
+    left out takes the pages below it along.
     """
     return tuple(
         replace(page, children=_main_menu_pages(page.children))
         for page in pages
-        if page.in_main_menu and page.apphook not in FOOTER_ONLY_APPHOOKS
+        if page.in_main_menu
     )
 
 

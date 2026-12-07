@@ -7,6 +7,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from cms.admin.pageadmin import PageContentAdmin
 from cms.extensions import PageExtensionAdmin
 from djangocms_versioning import versionables
 from djangocms_versioning.constants import DRAFT, PUBLISHED
@@ -14,6 +15,7 @@ from djangocms_versioning.helpers import version_list_url
 from djangocms_versioning.models import Version
 
 from .constants import Icons
+from .forms import PageSettingsForm
 from .models import CommonExtension
 
 # States that djangocms-versioning refuses to delete, see the `forbidden` check in
@@ -165,3 +167,9 @@ class CommonExtensionAdmin(PageExtensionAdmin):
 
 
 admin.site.register(CommonExtension, CommonExtensionAdmin)
+
+
+# The page's own settings join the CMS's "Page settings". Set on the CMS's admin
+# class rather than by registering a subclass: djangocms-versioning replaces the
+# registered admin with a subclass of its own, which inherits this.
+PageContentAdmin.change_form = PageSettingsForm

@@ -25,7 +25,6 @@ from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.navigation import services
 from open_inwoner.cms.navigation.requirements import Requirements
-from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
 from open_inwoner.components.templatetags.menu import react_sidenav_data
 from open_inwoner.pdc.tests.factories import QuestionFactory
@@ -149,12 +148,15 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             ],
         )
 
-    def test_sitemap_page_is_never_a_menu_item(self):
-        sitemap_page = create_apphook_page(SitemapApphook, parent_page=self.home_page)
-        # even if an editor puts it in the navigation
-        PageContent._original_manager.filter(page=sitemap_page).update(
-            in_navigation=True
+    def test_menu_follows_in_navigation(self):
+        hidden_page = api.create_page(
+            "Hidden Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=False,
         )
+        publish_page(hidden_page, "nl")
         child_page = api.create_page(
             "Child Page",
             "cms/fullwidth.html",
@@ -167,6 +169,45 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         menu_data = self._get_menu_data(self.regular_user)
 
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
+    def test_menu_without_homepage_when_it_is_not_in_navigation(self):
+        PageContent._original_manager.filter(page=self.home_page).update(
+            in_navigation=False
+        )
+        for title in ("First Page", "Second Page"):
+            page = api.create_page(
+                title,
+                "cms/fullwidth.html",
+                "nl",
+                parent=self.home_page,
+                in_navigation=True,
+            )
+            publish_page(page, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual(
+            [item["label"] for item in menu_data], ["First Page", "Second Page"]
+        )
+
+    def test_menu_when_site_root_is_not_in_navigation(self):
+        # the CMS then detaches the pages below the site root from it
+        self.home_page.set_as_homepage()
+        PageContent._original_manager.filter(page=self.home_page).update(
+            in_navigation=False
+        )
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual([item["label"] for item in menu_data], ["Child Page"])
 
     def test_app_page_listed_only_when_its_requirement_is_met(self):
         create_apphook_page(FAQApphook, title="FAQ", parent_page=self.home_page)

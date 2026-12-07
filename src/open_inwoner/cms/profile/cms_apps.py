@@ -13,6 +13,9 @@ class ProfileApphook(CMSConfigApp):
     app_name = "profile"
     name = _("Profile Application")
     app_config = ProfileConfig
+    # placement of a new page: in the account menu instead of the main menu
+    in_navigation = False
+    in_account_menu = True
 
     navigation = AppNavigation(
         sections=(

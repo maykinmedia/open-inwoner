@@ -164,6 +164,8 @@ Wanneer u een (sub)pagina al dan niet tijdelijk uit het menu wilt halen, klikt u
    :alt: Het groene vinkje in de kolom Menu van een pagina
    :width: 700px
 
+Dit vinkje is dezelfde instelling als **Hoofdmenu** in de pagina instellingen (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Het hoofdmenu en het zijmenu tonen de pagina's onder de homepage waarbij het vinkje aanstaat; staat het vinkje bij de homepage zelf aan, dan staat ook de homepage in het menu.
+
 Het vinkje hoort bij de conceptversie van de pagina. Bij een gepubliceerde pagina zonder conceptversie krijgt u de melding "Versie is niet een concept": maak dan eerst een nieuw concept aan (zie :ref:`hoofdstuk 19.1.4 <hoofdstuk-19-1-4>`). Bezoekers zien de wijziging pas nadat u het concept heeft gepubliceerd.
 
 Let op! U verwijdert door het vinkje weg te klikken niet de volledige pagina en u maakt ook de publicatie niet ongedaan. De betreffende pagina is alleen niet meer via het menu te raadplegen. Dit betekent dat mensen door middel van een directe link nog altijd de pagina kunnen bereiken.
@@ -202,6 +204,9 @@ Wanneer u op het potlood-icoontje klikt komt u op het scherm met de pagina inste
 - **Menu-titel**: de titel van de pagina in het menu, als deze moet afwijken van de titel van de pagina.
 - **Menu zichtbaarheid**: of de pagina in het menu wordt getoond, zie ook :ref:`hoofdstuk 19.1.8 <hoofdstuk-19-1-8>`.
 
+| **Tonen in** en **Toegang en menu**
+| Onderaan de pagina instellingen staan de instellingen van Open Inwoner: in welke menu's de pagina staat, wie de pagina mag openen, en het icoon en de teller in het menu. Zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`.
+
 | **Headers**
 | Onder het uitklapblok 'Headers' vindt u **X Frame Opties**. Hier kunt u aangeven of de pagina kan worden ingevoegd in andere pagina's of websites:
 
@@ -222,7 +227,7 @@ U komt bij de geavanceerde instellingen door in het actiemenu (de drie puntjes) 
    :width: 700px
 
 | **Inloggen vereist**
-| Standaardinstelling van Django CMS om een pagina alleen voor ingelogde gebruikers toegankelijk te maken. Gebruik in Open Inwoner bij voorkeur de instellingen onder Pagina opties (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`), zoals "Inloggen is verplicht" en "Vereist DigiD/eHerkenning authenticatie".
+| Standaardinstelling van Django CMS om een pagina alleen voor ingelogde gebruikers toegankelijk te maken. Gebruik in Open Inwoner in plaats daarvan de instelling **Toegang** in de pagina instellingen (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`).
 
 | **Id**
 | Vul hier de pagina-ID in. Dit is een unieke identificatie die gebruikt wordt door de page_url templatetag voor koppelingen naar deze pagina.
@@ -378,15 +383,8 @@ U heeft op de website diverse mogelijkheden om pagina's te bewerken, aan te make
 | **Maak pagina**
 | Via dit menu-item maakt u een nieuwe pagina of subpagina. Selecteer de juiste optie in het menu. U kunt hier tevens de huidige pagina dupliceren.
 
-| **Pagina opties...**
-| Hier stelt u de instellingen van Open Inwoner voor de pagina in: of men voor de betreffende pagina – al dan niet met DigiD of eHerkenning – ingelogd moet zijn, een indicator (teller) en een icoon voor het menu. Zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`.
-
-.. image:: images/cms-frontend-page-options.png
-   :alt: Het venster Pagina opties, met de velden Inloggen is verplicht, Vereist DigiD/eHerkenning authenticatie, Indicator en Icoon
-   :width: 700px
-
 | **Pagina instellingen...**
-| U gaat direct naar de pagina instellingen van de betreffende pagina. Zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`.
+| U gaat direct naar de pagina instellingen van de betreffende pagina, met ook de instellingen van Open Inwoner: in welke menu's de pagina staat, wie de pagina mag openen, en het icoon en de teller in het menu. Zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>` en :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`.
 
 | **Geavanceerde instellingen...**
 | U gaat direct naar de geavanceerde instellingen van de betreffende pagina. Zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`.
@@ -654,7 +652,7 @@ Met de plugin Link voegt u een losse link toe. U kunt kiezen voor een interne li
 De plugin Pagina lijst toont een lijst met links naar:
 
 1. de pagina met het contactformulier (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`), als het contactformulier is ingeschakeld;
-2. de CMS-pagina's die in de siteconfiguratie zijn ingesteld onder "CMS pagina's in de footer". Hier bepaalt u ook de volgorde. Zie :ref:`hoofdstuk 20.1.17 <hoofdstuk-20-1-17>`. Pagina's waarvoor "Inloggen is verplicht" is ingesteld worden alleen aan ingelogde gebruikers getoond;
+2. de CMS-pagina's die in de siteconfiguratie zijn ingesteld onder "CMS pagina's in de footer". Hier bepaalt u ook de volgorde. Zie :ref:`hoofdstuk 20.1.17 <hoofdstuk-20-1-17>`. Een pagina wordt alleen getoond aan wie de pagina mag openen (zie **Toegang** in :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`);
 3. de sitemap.
 
 
@@ -1015,7 +1013,7 @@ Een onderdeel van Open Inwoner is voor inwoners pas bereikbaar als er een **gepu
 - bestaat het adres van het onderdeel niet, en verwijzen andere pagina's (zoals de sitemap en Mijn Profiel) er niet naar;
 - worden plugins die bij het onderdeel horen niet getoond (zie :ref:`hoofdstuk 19.3 <hoofdstuk-19-3>`).
 
-U maakt een onderdeel beschikbaar door een pagina aan te maken, onder Geavanceerde instellingen de applicatie te kiezen (zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`) en de pagina te publiceren. Met de Pagina opties bepaalt u daarna voor wie het onderdeel in het menu staat (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Let op: de Pagina opties bepalen alleen of het onderdeel in het menu wordt getoond. Of iemand het onderdeel mag gebruiken, controleert het onderdeel zelf: zo stuurt Mijn Zaken een bezoeker die niet is ingelogd door naar de inlogpagina. Zie :ref:`hoofdstuk 14.1 <hoofdstuk-14-1>` voor een volledig voorbeeld met Mijn Zaken.
+U maakt een onderdeel beschikbaar door een pagina aan te maken, onder Geavanceerde instellingen de applicatie te kiezen (zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`) en de pagina te publiceren. In de pagina instellingen bepaalt u daarna in welk menu het onderdeel staat en wie het mag openen (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Daarnaast controleert het onderdeel zelf of iemand het mag gebruiken: zo vraagt Mijn Zaken altijd om in te loggen met DigiD of eHerkenning, ook als de pagina voor iedereen toegankelijk is. Zie :ref:`hoofdstuk 14.1 <hoofdstuk-14-1>` voor een volledig voorbeeld met Mijn Zaken.
 
 .. list-table::
    :header-rows: 1
@@ -1043,20 +1041,40 @@ U maakt een onderdeel beschikbaar door een pagina aan te maken, onder Geavanceer
 
 .. _hoofdstuk-19-5:
 
-19.5. Pagina opties en menu-iconen
-==================================
+19.5. Menu's, toegang en menu-iconen
+====================================
 
-Via :guilabel:`Pagina` > :guilabel:`Pagina opties...` in de CMS-werkbalk stelt u de instellingen van Open Inwoner voor de pagina in. Deze optie is alleen beschikbaar wanneer u de pagina aan het bewerken bent.
+De instellingen van Open Inwoner voor een pagina staan onderaan de pagina instellingen (zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`). U opent deze via het potloodje in het paginaoverzicht, of via :guilabel:`Pagina` > :guilabel:`Pagina instellingen...` in de CMS-werkbalk.
 
 .. image:: images/cms-frontend-page-options.png
-   :alt: Het venster Pagina opties, met de velden Inloggen is verplicht, Vereist DigiD/eHerkenning authenticatie, Indicator en Icoon
+   :alt: De onderdelen Tonen in en Toegang en menu in de pagina instellingen
    :width: 700px
 
-| **Inloggen is verplicht**
-| De pagina is alleen toegankelijk voor ingelogde gebruikers.
+**Tonen in**
 
-| **Vereist DigiD/eHerkenning authenticatie**
-| De pagina is alleen toegankelijk voor gebruikers die zijn ingelogd met DigiD (BSN) of eHerkenning (KvK). Wanneer u deze optie aanzet, wordt "Inloggen is verplicht" ook automatisch aangezet.
+Deze instellingen horen bij de versie van de pagina die u bewerkt. Bezoekers zien een wijziging pas nadat u de pagina heeft gepubliceerd.
+
+| **Hoofdmenu**
+| De pagina staat in het hoofdmenu en, voor ingelogde gebruikers, in het zijmenu. Dit geldt voor de homepage en de pagina's direct daaronder. Dit is dezelfde instelling als het vinkje in de kolom 'Menu' van het paginaoverzicht (zie :ref:`hoofdstuk 19.1.8 <hoofdstuk-19-1-8>`).
+
+| **Accountmenu**
+| De pagina staat in het menu onder de naam van de ingelogde gebruiker, boven Uitloggen. Standaard staat Mijn profiel hier.
+
+Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, wordt het hoofdmenu niet getoond. Het accountmenu blijft zichtbaar.
+
+**Toegang en menu**
+
+Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct in wanneer u op :guilabel:`Opslaan` klikt, ook voor de gepubliceerde versie: publiceren is niet nodig.
+
+| **Toegang**
+| Wie de pagina mag openen. U kiest uit:
+
+- **Iedereen**: ook bezoekers die niet zijn ingelogd;
+- **Ingelogd**: alle ingelogde gebruikers;
+- **Ingelogd met DigiD of eHerkenning**: gebruikers die zijn ingelogd met DigiD (BSN) of eHerkenning (KvK);
+- **Beheerders**: alleen beheerders.
+
+Een bezoeker die niet is ingelogd en de pagina niet mag openen, wordt naar de inlogpagina gestuurd. Een ingelogde gebruiker die de pagina niet mag openen, wordt naar de homepage gestuurd. De pagina staat alleen in de menu's, de footer en de sitemap voor wie de pagina mag openen. Is aan de pagina een applicatie gekoppeld, dan geldt de toegang ook voor alle onderdelen van die applicatie, behalve voor stappen die een gebruiker moet kunnen afronden, zoals het voltooien van de registratie. Beheerders kunnen alle pagina's openen.
 
 | **Indicator**
 | Toont een teller naast de titel van de pagina in het menu. U kunt kiezen uit het aantal nieuwe contacten bij Samenwerken en het aantal nieuwe berichten.
@@ -1074,9 +1092,9 @@ Via :guilabel:`Pagina` > :guilabel:`Pagina opties...` in de CMS-werkbalk stelt u
 19.6. CMS-pagina's via setup-configuration
 ==========================================
 
-Bij een nieuwe installatie kan de technisch beheerder de belangrijkste CMS-pagina's automatisch laten aanmaken via setup-configuration (stap ``cms_pages_config``, zie :ref:`configuration_setup_config` in de technische documentatie). Deze stap kan een gepubliceerde homepage aanmaken met een aantal standaard plugins, per applicatie een gepubliceerde pagina onder de homepage (inclusief de Pagina opties en de instellingen van Mijn Profiel), en een Pagina lijst in een van de footerkolommen.
+Bij een nieuwe installatie kan de technisch beheerder de belangrijkste CMS-pagina's automatisch laten aanmaken via setup-configuration (stap ``cms_pages_config``, zie :ref:`configuration_setup_config` in de technische documentatie). Deze stap kan een gepubliceerde homepage aanmaken met een aantal standaard plugins, per applicatie een gepubliceerde pagina onder de homepage (inclusief de toegang, het icoon en de indicator, en de instellingen van Mijn Profiel), en een Pagina lijst in een van de footerkolommen.
 
-Let op! Wordt setup-configuration opnieuw uitgevoerd, dan worden de titels, Pagina opties, de instellingen van Mijn Profiel en de door de stap beheerde plugins op de homepage overschreven. Wijzigingen die u daar via het CMS heeft gemaakt gaan dan verloren. Overige inhoud blijft ongewijzigd.
+Let op! Wordt setup-configuration opnieuw uitgevoerd, dan worden de titels, de toegang, het icoon en de indicator, de instellingen van Mijn Profiel en de door de stap beheerde plugins op de homepage overschreven. Wijzigingen die u daar via het CMS heeft gemaakt gaan dan verloren. Overige inhoud blijft ongewijzigd.
 
 
 .. _hoofdstuk-19-7:

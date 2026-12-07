@@ -7,14 +7,14 @@
 <header class="header" aria-label="Navigatie header">
     <div class="header__container">
         <div class="header__menu">
-        {% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
+        {% if site_navigation.show_main_menu %}{% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
             <button class="header__button" aria-expanded="false">
                 <span class="header__menu-icon">
                     <span class="closed">{% trans "Menu" %}</span>
                     <span class="open">{% trans "Sluiten" %}</span>
                 </span>
             </button>
-        {% endif %}
+        {% endif %}{% endif %}
         {% firstof config.logo.default_alt_text config.name as logo_alt_text %}
         {% include "components/Logo/Logo.html" with src=config.logo.file.url alt=logo_alt_text svg_height=75 only %}
 
@@ -41,6 +41,8 @@
                 {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True id="closeMobileNav" %}
             </div>
 
+            {# no main menu on flows, as on desktop #}
+            {% if site_navigation.show_main_menu %}
             <nav class="primary-navigation primary-navigation--mobile" aria-label="Hoofd navigatie">
                 <ul class="primary-navigation__list">
                     {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu top=True %}
@@ -52,6 +54,7 @@
                     {% endif %}
                 </ul>
             </nav>
+            {% endif %}
         </div>
         {# end of submenu items #}
 
@@ -117,7 +120,9 @@
             </nav>
         {% endif %}
 
-        {% include "components/Header/PrimaryNavigation.html" %}
+        {% if site_navigation.show_main_menu %}
+            {% include "components/Header/PrimaryNavigation.html" %}
+        {% endif %}
 
         {% include "components/Header/NavigationAuthenticated.html" %}
     </div>

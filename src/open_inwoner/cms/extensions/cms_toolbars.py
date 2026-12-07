@@ -1,35 +1,14 @@
 from django.contrib.contenttypes.models import ContentType
-from django.utils.translation import gettext_lazy as _
 
-from cms.extensions.toolbar import ExtensionToolbar
 from cms.models import PageContent
 from cms.toolbar_base import CMSToolbar
 from cms.toolbar_pool import toolbar_pool
-
-from .models import CommonExtension
 
 # the CMS endpoints that render an object in edit or preview mode
 CMS_RENDER_OBJECT_ENDPOINTS = (
     "cms_placeholder_render_object_edit",
     "cms_placeholder_render_object_preview",
 )
-
-
-@toolbar_pool.register
-class CommonExtensionToolbar(ExtensionToolbar):
-    model = CommonExtension
-
-    def populate(self):
-        current_page_menu = self._setup_extension_toolbar()
-        if current_page_menu:
-            page_extension, url = self.get_page_extension_admin()
-            if url:
-                current_page_menu.add_modal_item(
-                    _("Pagina opties"),
-                    url=url,
-                    disabled=(not self.toolbar.edit_mode_active),
-                    position=2,
-                )
 
 
 @toolbar_pool.register
