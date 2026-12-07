@@ -7,7 +7,7 @@ from menus.menu_pool import menu_pool
 
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.extensions.services import page_hidden_for_user
+from open_inwoner.cms.extensions.services import may_access
 
 
 def lookup_plan_contacts(request, namespace) -> int:
@@ -56,7 +56,7 @@ class MenuModifier(Modifier):
                 # keep this if we need it for templates
                 node.common = ext
 
-                if page_hidden_for_user(ext, request.user):
+                if not may_access(ext, request.user):
                     nodes.remove(node)
                     continue
 

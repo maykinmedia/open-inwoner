@@ -4,6 +4,7 @@ from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import DigidUserFactory, UserFactory
 from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.tests.cms_tools import create_apphook_page, create_homepage
 
 
@@ -13,7 +14,7 @@ class MenuModifierVisibilityTests(TestCase):
         page = create_apphook_page(
             CasesApphook,
             parent_page=homepage,
-            extension_args={"requires_auth_bsn_or_kvk": True},
+            extension_args={"access_level": AccessLevel.VERIFIED},
         )
         self.cases_url = page.get_absolute_url()
 
