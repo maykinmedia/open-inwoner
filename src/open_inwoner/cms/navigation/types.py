@@ -11,6 +11,13 @@ class Location:
     # qualified URL name of the current view (e.g. "cases:index"); None if the
     # path did not resolve
     view_name: str | None
+    # where the view belongs, see `manifest.Route`
+    app: str | None = None
+    section: str | None = None
+    is_flow: bool = False
+    # the CMS page rendered in edit or preview mode, whose menu links then point
+    # to its admin URL instead of the page itself; None outside these modes
+    page_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +40,8 @@ class CMSPageEntry:
     redirect_url_name: str | None = None
     # the page's "in navigation" setting: whether it is in the main menu
     in_main_menu: bool = True
+    # the app section the page stands for (for a redirect page: its target's)
+    section: str | None = None
     # pages below this one that the user may see
     children: tuple["CMSPageEntry", ...] = ()
 

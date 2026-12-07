@@ -3,7 +3,7 @@ from unittest import mock
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, TestCase
-from django.urls import reverse
+from django.urls import ResolverMatch, reverse
 
 from cms import api
 
@@ -11,7 +11,12 @@ from open_inwoner.accounts.tests.factories import DigidUserFactory, UserFactory
 from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.middleware import PageAccessMiddleware
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.tests.cms_tools import create_homepage, publish_page
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.tests.cms_tools import (
+    create_apphook_page,
+    create_homepage,
+    publish_page,
+)
 
 
 def _create_page(title, access_level=None):
@@ -95,28 +100,48 @@ class PageAccessMiddlewareTests(TestCase):
 class PageAccessMiddlewareUnitTests(TestCase):
     def setUp(self):
         self.middleware = PageAccessMiddleware(get_response=mock.Mock())
-        self.page = _create_page("Leden", AccessLevel.LOGGED_IN)
+        self.profile_page = create_apphook_page(
+            ProfileApphook,
+            parent_page=create_homepage(),
+            extension_args={"access_level": AccessLevel.LOGGED_IN},
+        )
 
-    def _process(self, path, page, user=None):
+    def _process(self, page, url_name, user=None, path="/profile/stap/"):
         request = RequestFactory().get(path)
         request.user = user or AnonymousUser()
         request.current_page = page
+        namespace, _, name = url_name.rpartition(":")
+        request.resolver_match = ResolverMatch(
+            mock.Mock(),
+            (),
+            {},
+            url_name=name,
+            namespaces=[namespace] if namespace else [],
+        )
         return self.middleware.process_view(request, mock.Mock(), (), {})
 
-    def test_other_views_of_the_page_not_checked(self):
-        # e.g. the views of an apphook below its page
-        path = f"{self.page.get_absolute_url()}stap/"
+    def test_other_views_of_the_app_checked(self):
+        response = self._process(self.profile_page, "profile:appointments")
 
-        self.assertIsNone(self._process(path, self.page))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("login")))
+
+    def test_flows_of_the_app_not_checked(self):
+        self.assertIsNone(
+            self._process(self.profile_page, "profile:registration_necessary")
+        )
+
+    def test_view_of_another_app_not_checked(self):
+        self.assertIsNone(self._process(self.profile_page, "cases:index"))
 
     def test_view_without_page_not_checked(self):
-        self.assertIsNone(self._process("/accounts/login/", None))
+        self.assertIsNone(self._process(None, "login", path="/accounts/login/"))
 
     def test_homepage_closed_to_logged_in_user_raises(self):
-        home = create_homepage()
+        home = self.profile_page.parent_page
         CommonExtension.objects.create(
             extended_object=home, access_level=AccessLevel.VERIFIED
         )
 
         with self.assertRaises(PermissionDenied):
-            self._process(home.get_absolute_url(), home, UserFactory(bsn="", kvk=""))
+            self._process(home, "pages-root", UserFactory(bsn="", kvk=""), path="/")

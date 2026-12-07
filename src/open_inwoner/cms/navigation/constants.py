@@ -1,5 +1,5 @@
 """
-The apphooks, URL names and ids the menus are built from. They belong to the
+The apphooks and ids the menus are built from. They belong to the
 code, not to a deployment: values an installation can configure reach the
 builders through ``types.NavigationSettings``.
 
@@ -25,47 +25,12 @@ FOOTER_ONLY_APPHOOKS = frozenset({SitemapApphook.__name__})
 # The page that lists the topics: menus show the topics there
 TOPICS_PAGE_APPHOOK = ProductsApphook.__name__
 
-# Views that also mark a page as current, keyed by that page's URL name (or for
-# a redirect page, its target's): the views of an app below its overview, which
-# keep the overview's menu item active. Explicit lists rather than a path
-# prefix, as apps can be nested: the contactmomenten of "Mijn vragen" live below
-# the address of "Mijn zaken".
-CURRENT_FOR_VIEW_NAMES: dict[str, frozenset[str]] = {
-    "ssd:uitkeringen": frozenset(
-        {"ssd:yearly_benefits_index", "ssd:monthly_benefits_index"}
-    ),
-    # Mijn zaken
-    "cases:index": frozenset({"cases:case_detail"}),
-    # Mijn vragen (a redirect page to the contactmomenten list)
-    "cases:contactmoment_list": frozenset({"cases:contactmoment_detail"}),
-    # Mijn berichten: a conversation has the same URL name as the inbox
-    "inbox:index": frozenset({"inbox:index", "inbox:start"}),
-    # Samenwerken
-    "collaborate:plan_list": frozenset(
-        {
-            "collaborate:plan_choose_template",
-            "collaborate:plan_create",
-            "collaborate:plan_create_from_template",
-            "collaborate:plan_detail",
-            "collaborate:plan_edit",
-            "collaborate:plan_edit_goal",
-            "collaborate:plan_add_file",
-            "collaborate:plan_edit_note",
-            "collaborate:plan_action_create",
-            "collaborate:plan_action_edit",
-            "collaborate:plan_action_history",
-        }
-    ),
-}
-
-# Views outside normal navigation: a forced step the user hasn't completed yet,
-# a way out of the site, or a view revisited outside the regular flow (e.g.
-# switching eHerkenning branch)
-DESKTOP_SIDEBAR_HIDDEN_VIEW_NAMES = frozenset(
+# The views of the CMS toolbar that render a page in edit, preview or structure
+# mode, at an admin URL instead of the page's own
+CMS_RENDER_VIEW_NAMES = frozenset(
     {
-        "kvk:branches",
-        "logout_confirm",
-        "profile:registration_necessary",
-        "profile:email_verification_user",
+        "admin:cms_placeholder_render_object_edit",
+        "admin:cms_placeholder_render_object_preview",
+        "admin:cms_placeholder_render_object_structure",
     }
 )

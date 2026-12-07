@@ -16,6 +16,7 @@ from filer.fields.image import FilerImageField
 from ordered_model.models import OrderedModel, OrderedModelManager
 from solo.models import SingletonModel
 
+from open_inwoner.cms.navigation.manifest import help_text_field, qualified_url_name
 from open_inwoner.utils.colors import hex_to_hsl
 from open_inwoner.utils.css import clean_stylesheet
 from open_inwoner.utils.fields import CSSField
@@ -827,33 +828,13 @@ class SiteConfiguration(SingletonModel):
             or self.notifications_cases_enabled
         )
 
-    def get_help_text(self, request) -> str | None:
+    def get_help_text(self, request) -> str:
+        """The help text for the page of `request`, as the app manifests assign it."""
         match = request.resolver_match
-        path = request.get_full_path()
         if not match:
             return ""
-
-        lookup = {
-            "pages-root": "home_help_text",
-            "products:category_list": "theme_help_text",
-            "products:category_product_detail": "product_help_text",
-            "products:product_detail": "product_help_text",
-            "products:product_form": "product_help_text",
-            "search:search": "search_help_text",
-            "profile:detail": "account_help_text",
-            "products:questionnaire_list": "questionnaire_help_text",
-            "collaborate:plan_list": "plan_help_text",
-            "pages-cookieroot": "cookie_info_text",
-            "pages-cookie": "cookie_link_text",
-        }
-
-        attr = lookup.get(match.view_name, "")
-        if attr:
-            return getattr(self, attr)
-        elif path in ("", "/"):
-            return self.home_help_text
-        else:
-            return ""
+        field_name = help_text_field(qualified_url_name(match))
+        return getattr(self, field_name) if field_name else ""
 
 
 class CustomFontField(models.FileField):

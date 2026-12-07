@@ -9,6 +9,7 @@ from open_inwoner.cms.navigation.builders import (
     build_main_menu,
     build_sitemap,
     build_topics,
+    claimed_sections,
     desktop_sidebar_allowed,
     fills_desktop_sidebar,
     has_counters,
@@ -33,10 +34,15 @@ CASES = CMSPageEntry(
     href="/cases/",
     icon="inventory_2",
     counter=3,
+    apphook="CasesApphook",
     url_name="cases:index",
 )
 BENEFITS = CMSPageEntry(
-    id=3, title="Mijn uitkeringen", href="/uitkeringen/", url_name="ssd:uitkeringen"
+    id=3,
+    title="Mijn uitkeringen",
+    href="/uitkeringen/",
+    apphook="SSDApphook",
+    url_name="ssd:uitkeringen",
 )
 PROFILE = CMSPageEntry(
     id=4,
@@ -51,6 +57,7 @@ MIJN_VRAGEN = CMSPageEntry(
     href="/mijn-vragen/",
     url_name="pages-details-by-slug",
     redirect_url_name="cases:contactmoment_list",
+    section="contactmomenten",
 )
 ABOUT = CMSPageEntry(
     id=6, title="Over ons", href="/over-ons/", url_name="pages-details-by-slug"
@@ -67,59 +74,92 @@ ON_HOME = Location(path="/", view_name="pages-root")
 ON_SITEMAP = Location(path="/sitemap/", view_name="sitemap:index")
 
 
-class IsCurrentPageTests(SimpleTestCase):
-    def test_page_matching_view_and_path(self):
-        location = Location(path="/cases/", view_name="cases:index")
+def _in_cases(path, view_name, section=None):
+    return Location(path=path, view_name=view_name, app="CasesApphook", section=section)
 
-        self.assertTrue(is_current_page(CASES, location))
+
+ON_CASES = _in_cases("/cases/", "cases:index")
+ON_QUESTION = _in_cases(
+    "/cases/contactmomenten/esuite/abc/",
+    "cases:contactmoment_detail",
+    section="contactmomenten",
+)
+
+
+class IsCurrentPageTests(SimpleTestCase):
+    def test_app_page_on_its_own_view(self):
+        self.assertTrue(is_current_page(CASES, ON_CASES))
 
     def test_other_page(self):
-        location = Location(path="/cases/", view_name="cases:index")
+        self.assertFalse(is_current_page(BENEFITS, ON_CASES))
 
-        self.assertFalse(is_current_page(BENEFITS, location))
+    def test_app_page_on_any_view_of_its_app(self):
+        location = _in_cases("/cases/zgw/abc/status/", "cases:case_detail")
+
+        self.assertTrue(is_current_page(CASES, location))
+        self.assertFalse(is_current_page(MIJN_VRAGEN, location))
+
+    def test_app_page_not_current_on_a_flow_of_its_app(self):
+        location = Location(
+            path="/profile/register/necessary/",
+            view_name="profile:registration_necessary",
+            app="ProfileApphook",
+            is_flow=True,
+        )
+
+        self.assertFalse(is_current_page(PROFILE, location))
+
+    def test_section_page_on_the_views_of_its_section(self):
+        on_list = _in_cases(
+            "/cases/contactmomenten/",
+            "cases:contactmoment_list",
+            section="contactmomenten",
+        )
+
+        self.assertTrue(is_current_page(MIJN_VRAGEN, on_list))
+        self.assertTrue(is_current_page(MIJN_VRAGEN, ON_QUESTION))
+
+    def test_app_page_not_current_on_a_section_with_its_own_page(self):
+        self.assertFalse(
+            is_current_page(CASES, ON_QUESTION, frozenset({"contactmomenten"}))
+        )
+
+    def test_app_page_current_on_a_section_without_its_own_page(self):
+        self.assertTrue(is_current_page(CASES, ON_QUESTION))
+
+    def test_redirect_page_outside_a_section_on_its_target(self):
+        page = CMSPageEntry(
+            id=11,
+            title="Zoeken",
+            href="/zoeken/",
+            url_name="pages-details-by-slug",
+            redirect_url_name="search:search",
+        )
+
+        self.assertTrue(
+            is_current_page(page, Location(path="/search/", view_name="search:search"))
+        )
+        self.assertFalse(is_current_page(page, ON_CASES))
+
+    def test_cms_page_on_its_path(self):
+        location = Location(path="/over-ons/", view_name="pages-details-by-slug")
+
+        self.assertTrue(is_current_page(ABOUT, location))
 
     def test_cms_page_with_same_url_name_but_other_path(self):
         location = Location(path="/privacy/", view_name="pages-details-by-slug")
 
         self.assertFalse(is_current_page(ABOUT, location))
 
-    def test_redirect_page_on_its_target(self):
-        location = Location(path="/cases/vragen/", view_name="cases:contactmoment_list")
-
-        self.assertTrue(is_current_page(MIJN_VRAGEN, location))
-
-    def test_overview_page_on_its_detail_view(self):
+    def test_cms_page_in_edit_mode(self):
+        # in edit mode the menu links point to the admin URL of each page
+        in_edit_mode = replace(ABOUT, href="/admin/cms/placeholder/object/5/edit/6/")
         location = Location(
-            path="/uitkeringen/2026/", view_name="ssd:yearly_benefits_index"
+            path="/over-ons/", view_name="pages-details-by-slug", page_id=6
         )
 
-        self.assertTrue(is_current_page(BENEFITS, location))
-
-    def test_overview_page_on_its_detail_view_with_same_url_name(self):
-        inbox = CMSPageEntry(
-            id=10, title="Mijn berichten", href="/inbox/", url_name="inbox:index"
-        )
-        location = Location(path="/inbox/conversation/abc/", view_name="inbox:index")
-
-        self.assertTrue(is_current_page(inbox, location))
-
-    def test_redirect_page_on_a_detail_view_of_its_target(self):
-        location = Location(
-            path="/cases/contactmomenten/esuite/abc/",
-            view_name="cases:contactmoment_detail",
-        )
-
-        self.assertTrue(is_current_page(MIJN_VRAGEN, location))
-        # the contactmomenten live below the cases, but are not cases
-        self.assertFalse(is_current_page(CASES, location))
-
-    def test_cases_page_on_a_case_detail_view(self):
-        location = Location(
-            path="/cases/zgw/abc/status/", view_name="cases:case_detail"
-        )
-
-        self.assertTrue(is_current_page(CASES, location))
-        self.assertFalse(is_current_page(MIJN_VRAGEN, location))
+        self.assertTrue(is_current_page(in_edit_mode, location))
+        self.assertFalse(is_current_page(replace(in_edit_mode, id=7), location))
 
     def test_unresolved_location(self):
         location = Location(path="/cases/", view_name=None)
@@ -131,6 +171,22 @@ class IsCurrentPageTests(SimpleTestCase):
         location = Location(path="/kapot/", view_name="pages-details-by-slug")
 
         self.assertFalse(is_current_page(page, location))
+
+
+class ClaimedSectionsTests(SimpleTestCase):
+    def test_sections_of_pages_at_any_level(self):
+        parent = replace(ABOUT, children=(MIJN_VRAGEN,))
+
+        self.assertEqual(
+            claimed_sections([CASES, parent]), frozenset({"contactmomenten"})
+        )
+
+    def test_main_menu_marks_section_page_current_instead_of_app_page(self):
+        main_menu = build_main_menu(HOME, [CASES, MIJN_VRAGEN], ON_QUESTION)
+
+        self.assertEqual(
+            [item.label for item in main_menu if item.current], ["Mijn vragen"]
+        )
 
 
 class BuildMainMenuTests(SimpleTestCase):
@@ -326,19 +382,12 @@ class DesktopSidebarAllowedTests(SimpleTestCase):
     def test_not_allowed_for_anonymous_user(self):
         self.assertFalse(desktop_sidebar_allowed(ON_HOME, is_authenticated=False))
 
-    def test_not_allowed_on_flow_views(self):
-        for view_name in (
-            "kvk:branches",
-            "logout_confirm",
-            "profile:registration_necessary",
-            "profile:email_verification_user",
-        ):
-            with self.subTest(view_name=view_name):
-                location = Location(path="/flow/", view_name=view_name)
+    def test_not_allowed_on_flows(self):
+        location = Location(
+            path="/kvk/branches/", view_name="kvk:branches", is_flow=True
+        )
 
-                self.assertFalse(
-                    desktop_sidebar_allowed(location, is_authenticated=True)
-                )
+        self.assertFalse(desktop_sidebar_allowed(location, is_authenticated=True))
 
     def test_allowed_when_location_unresolved(self):
         location = Location(path="/unknown/", view_name=None)

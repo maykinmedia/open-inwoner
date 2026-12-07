@@ -11,8 +11,6 @@ from django.utils.translation import gettext_lazy as _
 
 from .constants import (
     ACCOUNT_APPHOOKS,
-    CURRENT_FOR_VIEW_NAMES,
-    DESKTOP_SIDEBAR_HIDDEN_VIEW_NAMES,
     FOOTER_ONLY_APPHOOKS,
     TOPICS_PAGE_APPHOOK,
 )
@@ -27,25 +25,48 @@ from .types import (
 )
 
 
-def is_current_page(page: CMSPageEntry, location: Location) -> bool:
+def is_current_page(
+    page: CMSPageEntry,
+    location: Location,
+    claimed_sections: frozenset[str] = frozenset(),
+) -> bool:
+    """
+    Whether the user is on `page`. `claimed_sections` are the sections with a
+    page of their own among the pages the user may see: their views make that
+    page current rather than the app's page.
+    """
     # we don't know where the user is, so nothing is current (404, unresolved request etc.)
     if location.view_name is None:
         return False
 
+    if page.section is not None:
+        return page.section == location.section
+
     # a redirect page is current when the user is on its target
-    if page.redirect_url_name and page.redirect_url_name == location.view_name:
-        return True
+    if page.redirect_url_name is not None:
+        return page.redirect_url_name == location.view_name
+
+    # every view of an app makes its page current, except for flows and the
+    # views of a section with a page of its own
+    if page.apphook is not None and page.apphook == location.app:
+        return not location.is_flow and location.section not in claimed_sections
+
+    # in edit or preview mode the links point to admin URLs, so match the page
+    if location.page_id is not None:
+        return page.id == location.page_id
 
     # CMS pages share a catch-all URL name, so the paths must match too
-    if page.url_name == location.view_name and page.href == location.path:
-        return True
+    return page.url_name == location.view_name and page.href == location.path
 
-    # views below the page's overview (for a redirect page: below its target)
-    return any(
-        location.view_name in CURRENT_FOR_VIEW_NAMES.get(name, ())
-        for name in (page.url_name, page.redirect_url_name)
-        if name is not None
-    )
+
+def claimed_sections(pages: Sequence[CMSPageEntry]) -> frozenset[str]:
+    """The sections that have a page of their own among `pages`, at any level."""
+    sections = set()
+    for page in pages:
+        if page.section is not None:
+            sections.add(page.section)
+        sections |= claimed_sections(page.children)
+    return frozenset(sections)
 
 
 def build_main_menu(
@@ -56,8 +77,9 @@ def build_main_menu(
     be in navigation. Shown in the mobile menu, and on desktop as the sidebar
     (see `show_desktop_sidebar`).
     """
+    claimed = claimed_sections(children)
     return tuple(
-        _page_item(page, location)
+        _page_item(page, location, claimed)
         for page in (home, *_main_menu_pages(children))
         if page.apphook not in ACCOUNT_APPHOOKS
     )
@@ -66,11 +88,9 @@ def build_main_menu(
 def desktop_sidebar_allowed(location: Location, *, is_authenticated: bool) -> bool:
     """
     Whether the view may show the main menu as the desktop sidebar: only for
-    logged-in users, and not on views outside normal navigation.
+    logged-in users, and not on flows (steps a user has to finish).
     """
-    if not is_authenticated:
-        return False
-    return location.view_name not in DESKTOP_SIDEBAR_HIDDEN_VIEW_NAMES
+    return is_authenticated and not location.is_flow
 
 
 def fills_desktop_sidebar(main_menu: Sequence[NavItem]) -> bool:
@@ -95,8 +115,9 @@ def build_account_links(
     """
     if not is_authenticated:
         return ()
+    claimed = claimed_sections(children)
     return tuple(
-        _page_item(page, location)
+        _page_item(page, location, claimed)
         for page in children
         if page.apphook in ACCOUNT_APPHOOKS
     )
@@ -209,15 +230,17 @@ def _page_key(page: CMSPageEntry) -> str:
     return f"page:{page.id}"
 
 
-def _page_item(page: CMSPageEntry, location: Location) -> NavItem:
-    children = tuple(_page_item(child, location) for child in page.children)
+def _page_item(
+    page: CMSPageEntry, location: Location, claimed: frozenset[str]
+) -> NavItem:
+    children = tuple(_page_item(child, location, claimed) for child in page.children)
     return NavItem(
         key=_page_key(page),
         label=page.title,
         href=page.href,
         icon=page.icon,
         counter=page.counter,
-        current=is_current_page(page, location),
+        current=is_current_page(page, location, claimed),
         contains_current=any(
             child.current or child.contains_current for child in children
         ),
