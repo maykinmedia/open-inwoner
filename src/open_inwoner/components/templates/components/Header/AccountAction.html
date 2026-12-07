@@ -1,5 +1,5 @@
 {% load icon_tags link_tags %}
-{# An account action (switch branch, log out) in the account menus #}
+{# An account action (log in, switch branch, log out) in the account menus #}
 {% if item.key == "action:logout" %}
     <a href="{{ item.href }}" class="link link--primary link--icon link--icon-position-before">
         <span class="link__text">{{ item.label }}</span>
