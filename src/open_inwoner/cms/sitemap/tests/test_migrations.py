@@ -3,6 +3,7 @@ from django.test import tag
 from cms import api
 from cms.models import Page, PageContent
 
+from open_inwoner.cms.extensions.tests.test_migrations import without_page_defaults
 from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.utils.page_display import get_published_apphook_page
@@ -65,6 +66,9 @@ class CreateSitemapPageWithoutPagesTest(CreateSitemapPageMigrationTestBase):
 
 @tag("migrations")
 class CreateSitemapPageAlreadyExistsTest(CreateSitemapPageMigrationTestBase):
+    # migrated back with the sitemap app, the extensions app lacks the columns
+    # the defaults of a new app page are written to
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         homepage = cms_tools.create_homepage()
         self.sitemap_page = cms_tools.create_apphook_page(

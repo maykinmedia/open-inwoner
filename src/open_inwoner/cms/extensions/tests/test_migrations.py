@@ -1,3 +1,6 @@
+from functools import wraps
+from unittest import mock
+
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import override_settings, tag
@@ -23,6 +26,23 @@ def _add_content_version(apps, page):
     content.save()
 
 
+# Pages created before a migration are created with the current models of the
+# cms app, but the extensions app is migrated back: the defaults applied when a
+# page gets an app would write columns that don't exist yet.
+def without_page_defaults(method):
+    @mock.patch("open_inwoner.cms.utils.page_setup.apply_page_defaults", new=_skip)
+    @mock.patch("open_inwoner.cms.extensions.signals.apply_page_defaults", new=_skip)
+    @wraps(method)
+    def wrapper(*args, **kwargs):
+        return method(*args, **kwargs)
+
+    return wrapper
+
+
+def _skip(page):
+    pass
+
+
 @tag("migrations")
 class AccessLevelFromFlagsTests(TestSuccessfulMigrations):
     app = "extensions"
@@ -31,6 +51,7 @@ class AccessLevelFromFlagsTests(TestSuccessfulMigrations):
 
     # the cms app isn't migrated back, so pages are created with its current models
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         CommonExtension = apps.get_model("extensions", "CommonExtension")
         flags = {
@@ -71,6 +92,7 @@ class PlacementFromCurrentMenusTests(TestSuccessfulMigrations):
 
     # the cms app isn't migrated back, so pages are created with its current models
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         self.home = api.create_page(
             "Home", "cms/fullwidth.html", "nl", reverse_id="home", in_navigation=False
@@ -159,6 +181,7 @@ class FooterColumnFromSiteConfigurationTests(TestSuccessfulMigrations):
 
     # the other apps aren't migrated back, so this uses their current models
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         user = page_setup.get_cms_bootstrap_user()
         page_setup.sync_static_alias_plugins(
@@ -225,6 +248,7 @@ class FooterColumnOfNewSitemapPageTests(TestSuccessfulMigrations):
     migrate_from = "0015_pageplacement_footer_column"
     migrate_to = "0016_footer_column_from_site_configuration"
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         # (no project state to give for an app migrated back to zero)
         with self._immediate_constraints():
@@ -253,6 +277,7 @@ class FooterColumnWithoutPagesListTests(TestSuccessfulMigrations):
     migrate_from = "0015_pageplacement_footer_column"
     migrate_to = "0016_footer_column_from_site_configuration"
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         self.privacy = api.create_page("Privacy", "cms/fullwidth.html", "nl")
         SiteConfigurationPage.objects.create(
@@ -272,6 +297,7 @@ class SectionPagesFromRedirectPagesTests(TestSuccessfulMigrations):
     migrate_from = "0017_commonextension_section"
     migrate_to = "0018_section_pages_from_redirect_pages"
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         def redirect_page(title, redirect, **kwargs):
             return api.create_page(
@@ -364,6 +390,7 @@ class SitemapFromCurrentListsTests(TestSuccessfulMigrations):
     migrate_from = "0019_pageplacement_in_sitemap"
     migrate_to = "0020_sitemap_from_current_lists"
 
+    @without_page_defaults
     def setUpBeforeMigration(self, apps):
         PagePlacement = apps.get_model("extensions", "PagePlacement")
         PageContent = apps.get_model("cms", "PageContent")
