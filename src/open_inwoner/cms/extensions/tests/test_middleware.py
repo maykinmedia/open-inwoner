@@ -2,7 +2,7 @@ from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import ResolverMatch, reverse
 
 from cms import api
@@ -145,3 +145,43 @@ class PageAccessMiddlewareUnitTests(TestCase):
 
         with self.assertRaises(PermissionDenied):
             self._process(home, "pages-root", UserFactory(bsn="", kvk=""), path="/")
+
+    def test_section_views_checked_against_section_page(self):
+        CommonExtension.objects.filter(extended_object=self.profile_page).update(
+            access_level=AccessLevel.ANONYMOUS
+        )
+        page = _create_page("Mijn afspraken", AccessLevel.VERIFIED)
+        CommonExtension.objects.filter(extended_object=page).update(section="afspraken")
+        user = UserFactory(bsn="", kvk="")
+
+        response = self._process(self.profile_page, "profile:appointments", user)
+
+        self.assertEqual(response.url, reverse("pages-root"))
+        self.assertIsNone(
+            self._process(self.profile_page, "profile:appointments", DigidUserFactory())
+        )
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class SectionPageTests(TestCase):
+    def setUp(self):
+        self.home = create_homepage()
+        create_apphook_page(ProfileApphook, parent_page=self.home)
+        self.page = _create_page("Mijn afspraken")
+        CommonExtension.objects.create(extended_object=self.page, section="afspraken")
+
+    def test_page_leads_to_its_section(self):
+        response = self.client.get(self.page.get_absolute_url())
+
+        self.assertRedirects(
+            response, reverse("profile:appointments"), fetch_redirect_response=False
+        )
+
+    def test_access_checked_before_leading_on(self):
+        CommonExtension.objects.filter(extended_object=self.page).update(
+            access_level=AccessLevel.LOGGED_IN
+        )
+
+        response = self.client.get(self.page.get_absolute_url())
+
+        self.assertTrue(response.url.startswith(reverse("login")))

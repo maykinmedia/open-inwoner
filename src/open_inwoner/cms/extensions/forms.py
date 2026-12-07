@@ -5,12 +5,14 @@ from django.utils.translation import gettext_lazy as _
 
 from cms.admin.forms import ChangePageForm
 
+from open_inwoner.cms.navigation.manifest import section_choices
+
 from .models import CommonExtension, PagePlacement
 
 # fields of the page content's placement, saved per language and version
 PLACEMENT_FIELDS = ("in_account_menu", "footer_column")
 # fields of the page's common extension, saved for the page as a whole
-PAGE_OPTION_FIELDS = ("access_level", "menu_icon", "menu_indicator")
+PAGE_OPTION_FIELDS = ("section", "access_level", "menu_icon", "menu_indicator")
 
 
 def _model_field(model, name, **kwargs):
@@ -34,6 +36,12 @@ class PageSettingsForm(ChangePageForm):
     access_level = _model_field(CommonExtension, "access_level")
     menu_icon = _model_field(CommonExtension, "menu_icon")
     menu_indicator = _model_field(CommonExtension, "menu_indicator")
+    # choices set per form: the sections are known once the apphooks are loaded
+    section = forms.ChoiceField(
+        label=CommonExtension._meta.get_field("section").verbose_name,
+        help_text=CommonExtension._meta.get_field("section").help_text,
+        required=False,
+    )
 
     fieldsets = (
         *ChangePageForm.fieldsets,
@@ -57,6 +65,7 @@ class PageSettingsForm(ChangePageForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["in_navigation"].initial = self.instance.in_navigation
+        self.fields["section"].choices = [("", "---------"), *section_choices()]
 
         placement = PagePlacement.objects.filter(extended_object=self.instance).first()
         page_options = CommonExtension.objects.filter(
@@ -76,6 +85,17 @@ class PageSettingsForm(ChangePageForm):
             reverse("admin:cms_extensions_menu_icons"),
             _("click here to view all available icons"),
         )
+
+    def clean_section(self):
+        section = self.cleaned_data["section"]
+        if section and self.instance.page.application_urls:
+            raise forms.ValidationError(
+                _(
+                    "Een pagina met een applicatie kan niet voor een onderdeel "
+                    "staan: kies een gewone pagina."
+                )
+            )
+        return section
 
     def save(self, commit=True):
         # not fields of the page content: the CMS's save would set them on it

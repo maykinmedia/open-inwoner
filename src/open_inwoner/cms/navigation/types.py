@@ -36,10 +36,10 @@ class CMSPageEntry:
     apphook: str | None = None
     # qualified URL name the page's href resolves to; None if it does not resolve
     url_name: str | None = None
-    # for redirect pages: qualified URL name of the redirect target
-    redirect_url_name: str | None = None
-    # the app section the page stands for (for a redirect page: its target's)
+    # the app section the page stands for, if any: its href leads there
     section: str | None = None
+    # for a page redirecting elsewhere on the site: the path it redirects to
+    redirect_path: str | None = None
     # placement, as set on the page: "in navigation" puts it in the main menu
     in_main_menu: bool = True
     in_account_menu: bool = False

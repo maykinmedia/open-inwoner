@@ -50,6 +50,19 @@ class CommonExtension(PageExtension):
         blank=True,
         help_text=_("Icon in het menu"),
     )
+    # the choices are the sections of all apps (`manifest.section_choices`), set
+    # by the form: they aren't known when models load
+    section = models.CharField(
+        _("Onderdeel"),
+        max_length=64,
+        blank=True,
+        db_index=True,
+        help_text=_(
+            "Het onderdeel van een applicatie waar deze pagina voor staat, zoals "
+            "Mijn vragen. De pagina leidt dan naar dat onderdeel, en staat in de "
+            "menu's alleen als het onderdeel beschikbaar is."
+        ),
+    )
 
     def __str__(self):
         return str(self.get_page())

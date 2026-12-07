@@ -38,8 +38,8 @@ def is_current_page(
         return page.section == location.section
 
     # a redirect page is current when the user is on its target
-    if page.redirect_url_name is not None:
-        return page.redirect_url_name == location.view_name
+    if page.redirect_path is not None:
+        return page.redirect_path == location.path
 
     # every view of an app makes its page current, except for flows and the
     # views of a section with a page of its own

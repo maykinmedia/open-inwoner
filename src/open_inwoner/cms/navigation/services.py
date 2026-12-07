@@ -6,13 +6,14 @@ menu, URL resolving, logging) lives here.
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
-from typing import Any, Self
+from typing import Any, Self, cast
+from urllib.parse import urlparse
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 from django.template import Context
-from django.urls import Resolver404, resolve, reverse
+from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils.functional import cached_property
 from django.utils.translation import get_language
 
@@ -31,7 +32,7 @@ from open_inwoner.pdc.models import Category
 
 from . import builders
 from .constants import CMS_RENDER_VIEW_NAMES, HOME_REVERSE_ID
-from .manifest import classify, qualified_url_name, required_for
+from .manifest import classify, find_section, qualified_url_name, required_for
 from .requirements import Requirements
 from .types import (
     AccountUrls,
@@ -42,7 +43,7 @@ from .types import (
     TopicEntry,
 )
 
-__all__ = ["CONTEXT_NAME", "RequestNavigation"]
+__all__ = ["CONTEXT_NAME", "RequestNavigation", "section_href"]
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -259,9 +260,11 @@ def _collect_cms_page_tree(
         icons=_menu_icons(page_ids),
         visible=_visible_page_ids(page_ids, request),
         account_menu=_account_menu_page_ids(request),
+        sections=_sections_by_page_id(),
     )
     return (
-        _page_entry(home_node, pages),
+        # the homepage is itself, whatever its section
+        cast(CMSPageEntry, _page_entry(home_node, replace(pages, sections={}))),
         _page_entries(child_nodes, menu_renderer, pages, requirements),
     )
 
@@ -278,6 +281,8 @@ class _PageData:
     visible: frozenset[int]
     # the ids of the pages set to be in the account menu
     account_menu: frozenset[int]
+    # the section of every page that stands for one, by page id
+    sections: dict[int, str]
 
 
 def _home_children(
@@ -311,6 +316,27 @@ def _account_menu_page_ids(request: HttpRequest) -> frozenset[int]:
     )
 
 
+def _sections_by_page_id() -> dict[int, str]:
+    """The section of every page that stands for one, keyed by page id."""
+    extensions = CommonExtension.objects.exclude(section="").values_list(
+        "extended_object_id", "section"
+    )
+    return {page_id: section for page_id, section in extensions}
+
+
+def section_href(name: str) -> str | None:
+    """
+    Where a page standing for the section `name` leads: the section's entry
+    view, or None if it has none (e.g. its app has no published page).
+    """
+    if (section := find_section(name)) is None:
+        return None
+    try:
+        return reverse(section.route)
+    except NoReverseMatch:
+        return None
+
+
 def _apphooks_by_page_id() -> dict[int, str]:
     """The apphook of every page that has one, keyed by page id."""
     pages = (
@@ -340,6 +366,8 @@ def _page_entries(
             logger.debug("Skipping menu node without content for user", page_id=node.id)
             continue
         entry = _page_entry(node, pages)
+        if entry is None:
+            continue
         if not requirements.all_met(required_for(entry.apphook, entry.section)):
             continue
         children = _page_entries(node.children, menu_renderer, pages, requirements)
@@ -383,13 +411,19 @@ def _collect_footer_entries(
         page = content.page
         if not may_access(get_common_extension(page), user):
             continue
-        if not requirements.all_met(required_for(page.application_urls, None)):
+        section = extension.section if (extension := get_common_extension(page)) else ""
+        if not requirements.all_met(
+            required_for(page.application_urls, section or None)
+        ):
+            continue
+        href = section_href(section) if section else page.get_absolute_url()
+        if href is None:
             continue
         entries.append(
             FooterEntry(
                 page_id=page.pk,
                 title=content.title,
-                href=page.get_absolute_url(),
+                href=href,
                 column=content.pageplacement.footer_column,
             )
         )
@@ -421,10 +455,13 @@ def _menu_icons(page_ids: Collection[int]) -> dict[int, str]:
     return {page_id: icon for page_id, icon in extensions}
 
 
-def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry:
-    href = node.get_absolute_url()
-    redirect_url = node.attr.get("redirect_url")
-    redirect_url_name = _resolve_url_name(redirect_url) if redirect_url else None
+def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry | None:
+    """The entry of the page of `node`; None for a section page that leads nowhere."""
+    section = pages.sections.get(node.id)
+    if section is None:
+        href = node.get_absolute_url()
+    elif (href := section_href(section)) is None:
+        return None
     return CMSPageEntry(
         id=node.id,
         title=node.get_menu_title(),
@@ -433,8 +470,8 @@ def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry:
         counter=_extract_counter(node),
         apphook=pages.apphooks.get(node.id),
         url_name=_resolve_url_name(href),
-        redirect_url_name=redirect_url_name,
-        section=classify(redirect_url_name).section if redirect_url_name else None,
+        section=section,
+        redirect_path=_site_path(node.attr.get("redirect_url")),
         # "in navigation" of the content the menu shows
         in_main_menu=node.visible,
         in_account_menu=node.id in pages.account_menu,
@@ -467,6 +504,16 @@ def _page_location(page: Page) -> tuple[str, str | None]:
     except Resolver404:
         return path, None
     return path, qualified_url_name(match)
+
+
+def _site_path(url: str | None) -> str | None:
+    """The path of `url` if it leads to a page of this site, else None."""
+    if not url:
+        return None
+    parsed = urlparse(url)
+    if parsed.netloc or not parsed.path.startswith("/"):
+        return None
+    return parsed.path
 
 
 def _resolve_url_name(url: str) -> str | None:
