@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import translation
 
 from cms import api
+from cms.models import PageContent
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
@@ -16,6 +17,7 @@ from open_inwoner.accounts.tests.factories import (
     eHerkenningVestigingUserFactory,
 )
 from open_inwoner.cms.extensions.constants import IndicatorChoices
+from open_inwoner.cms.extensions.models import PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
@@ -478,3 +480,41 @@ class AccountMenuTest(TestCase):
         self.assertEqual(
             len(doc.find(".primary-navigation__authenticated .indicator__dot")), 1
         )
+
+    def test_profile_page_not_in_main_menu(self):
+        doc = PyQuery(self.client.get("/").content)
+
+        main_menu = doc.find(
+            ".primary-navigation--mobile[aria-label='Hoofd navigatie']"
+        )
+        self.assertNotIn(
+            self.profile.get_absolute_url(),
+            [link.attrib["href"] for link in main_menu.find("a")],
+        )
+
+    def test_any_page_can_be_in_the_account_menu(self):
+        page = api.create_page(
+            "Instellingen", "cms/fullwidth.html", "nl", parent=self.home
+        )
+        PagePlacement.objects.create(
+            extended_object=PageContent._original_manager.get(page=page),
+            in_account_menu=True,
+        )
+        publish_page(page, "nl")
+
+        for menu in self._menus():
+            with self.subTest(menu=menu.attr("class") or menu.attr("id")):
+                hrefs = [link.attrib["href"] for link in menu.find("a")]
+
+                self.assertIn(page.get_absolute_url(), hrefs)
+
+    def test_no_main_menu_on_flows(self):
+        doc = PyQuery(self.client.get(reverse("logout_confirm")).content)
+
+        self.assertEqual(
+            len(doc.find(".primary-navigation--mobile[aria-label='Hoofd navigatie']")),
+            0,
+        )
+        self.assertEqual(len(doc.find(".primary-navigation__main")), 0)
+        # the account menu stays
+        self.assertEqual(len(doc.find("#authenticated-navigation-submenu")), 1)
