@@ -19,7 +19,6 @@ from .types import (
     CMSPageEntry,
     FooterEntry,
     Location,
-    NavigationSettings,
     NavItem,
     TopicEntry,
 )
@@ -186,12 +185,6 @@ def topics_page_key(children: Sequence[CMSPageEntry]) -> str | None:
         if page.apphook == TOPICS_PAGE_APPHOOK and page.in_main_menu:
             return _page_key(page)
     return None
-
-
-def show_topics(settings: NavigationSettings, *, is_authenticated: bool) -> bool:
-    if not settings.products_published:
-        return False
-    return is_authenticated or not settings.hide_categories_from_anonymous_users
 
 
 def build_topics(

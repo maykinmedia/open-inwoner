@@ -10,6 +10,9 @@ navigation and make that page current. Two kinds of route are set apart:
 - flows: steps a user has to finish (e.g. completing the registration). They
   show no navigation, and are not blocked by the access level of the app's page.
 
+An app or section can also name a site-wide requirement (see ``requirements``):
+while it isn't met, the pages of the app or section are listed nowhere.
+
 Routes outside any app are listed in ``SITE_NAVIGATION``, as pages or as flows.
 A route listed nowhere is taken for a flow, and a test fails for it.
 """
@@ -33,6 +36,8 @@ class Section:
     route: str
     # the section's other views, e.g. the detail view of a contactmoment
     routes: frozenset[str] = frozenset()
+    # name of the site-wide requirement, see `requirements.REQUIREMENTS`
+    requires: str | None = None
 
     @property
     def all_routes(self) -> frozenset[str]:
@@ -41,11 +46,19 @@ class Section:
 
 @dataclass(frozen=True)
 class AppNavigation:
+    # name of the site-wide requirement, see `requirements.REQUIREMENTS`
+    requires: str | None = None
     sections: tuple[Section, ...] = ()
     # qualified URL names of the app's flows
     flows: frozenset[str] = frozenset()
     # the `SiteConfiguration` field with the help text of a route, by route
     help_texts: Mapping[str, str] = field(default_factory=dict)
+
+    def section_named(self, name: str) -> Section | None:
+        for section in self.sections:
+            if section.name == name:
+                return section
+        return None
 
     def section_for(self, view_name: str) -> Section | None:
         for section in self.sections:
@@ -153,6 +166,23 @@ def classify(view_name: str | None) -> Route:
         )
 
     return Route(is_flow=view_name not in SITE_NAVIGATION.pages)
+
+
+def required_for(apphook: str | None, section: str | None) -> tuple[str, ...]:
+    """
+    The requirements a page with `apphook` (class name), or standing for
+    `section`, depends on: those of its app and of its section.
+    """
+    names = []
+    for app_apphook, navigation in app_navigations().values():
+        if app_apphook == apphook and navigation.requires:
+            names.append(navigation.requires)
+        if section and (found := navigation.section_named(section)):
+            if navigation.requires:
+                names.append(navigation.requires)
+            if found.requires:
+                names.append(found.requires)
+    return tuple(dict.fromkeys(names))
 
 
 def help_text_field(view_name: str | None) -> str | None:
