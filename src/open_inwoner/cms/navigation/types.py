@@ -69,12 +69,14 @@ class FooterEntry:
 
 
 @dataclass(frozen=True)
-class AccountUrls:
-    """Where the account actions lead."""
+class ActionEntry:
+    """An account action the user may take, e.g. logging out."""
 
-    logout: str
-    # only set when the user can switch branch
-    switch_branch: str | None = None
+    # the `manifest.AccountAction` name, e.g. "logout"
+    name: str
+    label: str
+    href: str
+    icon: str
 
 
 # Output: built by the builders, rendered by templates and template tags

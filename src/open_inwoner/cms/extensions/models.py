@@ -64,6 +64,18 @@ class CommonExtension(PageExtension):
         ),
     )
 
+    # the form labels it "Alleen tonen als <the condition>", and shows it only
+    # for pages whose app or section names a user condition
+    user_specific_visibility_condition = models.BooleanField(
+        _("Alleen tonen als de voorwaarde geldt"),
+        default=True,
+        help_text=_(
+            "Toon de pagina in menu's, de footer en de sitemap alleen aan "
+            "gebruikers voor wie dit geldt. Anderen kunnen de pagina nog wel "
+            "openen."
+        ),
+    )
+
     def __str__(self):
         return str(self.get_page())
 

@@ -11,7 +11,12 @@ navigation and make that page current. Two kinds of route are set apart:
   show no navigation, and are not blocked by the access level of the app's page.
 
 An app or section can also name a site-wide requirement (see ``requirements``):
-while it isn't met, the pages of the app or section are listed nowhere.
+while it isn't met, the pages of the app or section are listed nowhere. And it
+can name a user condition (see ``conditions``): unless an editor switches it
+off for a page, the page is only listed for users the condition holds for.
+
+The actions in the account menus (logging in and out, switching branch) are
+declared in ``ACCOUNT_ACTIONS``, and checked the same way as pages.
 
 Routes outside any app are listed in ``SITE_NAVIGATION``, as pages or as flows.
 A route listed nowhere is taken for a flow, and a test fails for it.
@@ -23,8 +28,11 @@ from functools import cache
 
 from django.urls import ResolverMatch
 from django.utils.functional import Promise
+from django.utils.translation import gettext_lazy as _
 
 from cms.apphook_pool import apphook_pool
+
+from open_inwoner.cms.extensions.constants import AccessLevel
 
 
 @dataclass(frozen=True)
@@ -38,6 +46,8 @@ class Section:
     routes: frozenset[str] = frozenset()
     # name of the site-wide requirement, see `requirements.REQUIREMENTS`
     requires: str | None = None
+    # name of the user condition, see `conditions.USER_CONDITIONS`
+    user_condition: str | None = None
 
     @property
     def all_routes(self) -> frozenset[str]:
@@ -48,6 +58,8 @@ class Section:
 class AppNavigation:
     # name of the site-wide requirement, see `requirements.REQUIREMENTS`
     requires: str | None = None
+    # name of the user condition, see `conditions.USER_CONDITIONS`
+    user_condition: str | None = None
     sections: tuple[Section, ...] = ()
     # qualified URL names of the app's flows
     flows: frozenset[str] = frozenset()
@@ -89,6 +101,54 @@ class Route:
     section: str | None = None
     # a step the user has to finish: shows no navigation
     is_flow: bool = False
+
+
+@dataclass(frozen=True)
+class AccountAction:
+    """An action in the account menus, e.g. logging out."""
+
+    # stable id, e.g. "logout"
+    name: str
+    label: str | Promise
+    # URL name of the view the action leads to
+    route: str
+    icon: str
+    # the level a user needs to see the action
+    access_level: AccessLevel = AccessLevel.ANONYMOUS
+    # shown only to users who aren't logged in
+    anonymous_only: bool = False
+    # name of the site-wide requirement, see `requirements.REQUIREMENTS`
+    requires: str | None = None
+    # name of the user condition, see `conditions.USER_CONDITIONS`
+    user_condition: str | None = None
+
+
+# in the order they are shown
+ACCOUNT_ACTIONS = (
+    AccountAction(
+        name="login",
+        label=_("Inloggen"),
+        route="login",
+        icon="person",
+        anonymous_only=True,
+        requires="login_shown",
+    ),
+    AccountAction(
+        name="switch_branch",
+        label=_("Wissel van vestiging"),
+        route="kvk:branches",
+        icon="autorenew",
+        access_level=AccessLevel.LOGGED_IN,
+        user_condition="can_switch_branch",
+    ),
+    AccountAction(
+        name="logout",
+        label=_("Uitloggen"),
+        route="logout_confirm",
+        icon="logout",
+        access_level=AccessLevel.LOGGED_IN,
+    ),
+)
 
 
 SITE_NAVIGATION = SiteNavigation(
@@ -168,21 +228,29 @@ def classify(view_name: str | None) -> Route:
     return Route(is_flow=view_name not in SITE_NAVIGATION.pages)
 
 
-def required_for(apphook: str | None, section: str | None) -> tuple[str, ...]:
+def _declared(apphook: str | None, section: str | None, attr: str) -> tuple[str, ...]:
     """
-    The requirements a page with `apphook` (class name), or standing for
-    `section`, depends on: those of its app and of its section.
+    The names `attr` (e.g. "requires") gives for a page with `apphook` (class
+    name), or standing for `section`: on its app, and on its section.
     """
     names = []
     for app_apphook, navigation in app_navigations().values():
-        if app_apphook == apphook and navigation.requires:
-            names.append(navigation.requires)
-        if section and (found := navigation.section_named(section)):
-            if navigation.requires:
-                names.append(navigation.requires)
-            if found.requires:
-                names.append(found.requires)
+        found = navigation.section_named(section) if section else None
+        if (app_apphook == apphook or found) and (name := getattr(navigation, attr)):
+            names.append(name)
+        if found and (name := getattr(found, attr)):
+            names.append(name)
     return tuple(dict.fromkeys(names))
+
+
+def required_for(apphook: str | None, section: str | None) -> tuple[str, ...]:
+    """The requirements a page with `apphook`, or standing for `section`, depends on."""
+    return _declared(apphook, section, "requires")
+
+
+def user_conditions_for(apphook: str | None, section: str | None) -> tuple[str, ...]:
+    """The user conditions a page with `apphook`, or standing for `section`, depends on."""
+    return _declared(apphook, section, "user_condition")
 
 
 def find_section(name: str | None) -> Section | None:
