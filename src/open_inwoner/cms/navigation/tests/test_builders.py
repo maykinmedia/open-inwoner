@@ -453,44 +453,49 @@ class BuildFooterTests(SimpleTestCase):
 
 
 class BuildSitemapTests(SimpleTestCase):
-    def test_menus_and_footer_sorted_by_label(self):
-        main_menu = build_main_menu(HOME, [CASES, BENEFITS], ON_HOME)
-        account = build_account_links([PROFILE], ON_HOME, is_authenticated=True)
-        footer = (NavItem(key="page:10", label="Privacy", href="/privacy/"),)
+    TEAM = CMSPageEntry(id=8, title="Team", href="/over-ons/team/")
+    ABOUT = CMSPageEntry(
+        id=6, title="Over ons", href="/over-ons/", in_main_menu=False, children=(TEAM,)
+    )
 
-        sitemap = build_sitemap(main_menu, account, footer, ON_SITEMAP)
+    def _tree(self, items):
+        return [(item.label, self._tree(item.children)) for item in items]
+
+    def test_page_tree_with_homepage_first(self):
+        sitemap = build_sitemap(HOME, [CASES, self.ABOUT, PROFILE], (), ON_SITEMAP)
 
         self.assertEqual(
-            [item.label for item in sitemap],
-            ["Home", "Mijn profiel", "Mijn uitkeringen", "Mijn zaken", "Privacy"],
+            self._tree(sitemap),
+            [
+                ("Home", []),
+                ("Mijn zaken", []),
+                ("Over ons", [("Team", [])]),
+                ("Mijn profiel", []),
+            ],
         )
 
-    def test_page_in_menu_and_footer_listed_once(self):
-        main_menu = build_main_menu(HOME, [CASES], ON_HOME)
-        footer = (NavItem(key="page:2", label="Mijn zaken", href="/cases/"),)
+    def test_page_not_in_sitemap_makes_way_for_its_children(self):
+        about = replace(self.ABOUT, in_sitemap=False)
 
-        sitemap = build_sitemap(main_menu, (), footer, ON_SITEMAP)
+        sitemap = build_sitemap(HOME, [about], (), ON_SITEMAP)
 
-        self.assertEqual([item.key for item in sitemap], ["page:1", "page:2"])
+        self.assertEqual(self._tree(sitemap), [("Home", []), ("Team", [])])
+
+    def test_footer_pages_outside_the_tree_follow(self):
+        footer = (
+            NavItem(key="page:10", label="Privacy", href="/privacy/"),
+            NavItem(key="page:2", label="Mijn zaken", href="/cases/"),
+        )
+
+        sitemap = build_sitemap(HOME, [CASES], footer, ON_SITEMAP)
+
+        self.assertEqual(
+            [item.key for item in sitemap], ["page:1", "page:2", "page:10"]
+        )
 
     def test_current_page_left_out(self):
         footer = (NavItem(key="page:12", label="Sitemap", href="/sitemap/"),)
 
-        sitemap = build_sitemap(
-            build_main_menu(HOME, [], ON_HOME), (), footer, ON_SITEMAP
-        )
+        sitemap = build_sitemap(HOME, [SITEMAP], footer, ON_SITEMAP)
 
         self.assertEqual([item.key for item in sitemap], ["page:1"])
-
-    def test_pages_below_a_page_listed_flat(self):
-        team = CMSPageEntry(id=8, title="Team", href="/over-ons/team/")
-        about = CMSPageEntry(
-            id=6, title="Over ons", href="/over-ons/", children=(team,)
-        )
-
-        sitemap = build_sitemap(
-            build_main_menu(HOME, [about], ON_HOME), (), (), ON_SITEMAP
-        )
-
-        self.assertEqual([item.label for item in sitemap], ["Home", "Over ons", "Team"])
-        self.assertTrue(all(item.children == () for item in sitemap))

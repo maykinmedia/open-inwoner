@@ -22,8 +22,9 @@ def _get_category_data_for_user(cat: Category, user: User) -> dict:
 
 def sitemap(request: HttpRequest) -> HttpResponse:
     """
-    The sitemap: every page in the menus and the footer (`site_navigation.sitemap`,
-    from the context processor), followed by the topics tree.
+    The sitemap: the pages set to be in it as the page tree
+    (`site_navigation.sitemap`, from the context processor), followed by the
+    topics tree.
     """
     template_name = "pages/sitemap/sitemap.html"
 

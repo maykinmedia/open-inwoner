@@ -35,3 +35,9 @@ Pagina's die alleen doorstuurden naar Mijn vragen of Mijn afspraken zijn bij de
 update omgezet: ze staan nu voor dat onderdeel en sturen niet meer door via
 'Doorsturen'. Controleer of er nog andere pagina's zijn die naar een onderdeel
 van een applicatie doorsturen, en stel bij die pagina's het onderdeel in.
+
+De sitemap volgt nu de paginaboom en de instelling 'Sitemap' van elke pagina.
+Bij de update zijn de pagina's die niet in een menu of de footer stonden uit de
+sitemap gehaald, zodat dezelfde pagina's in de sitemap blijven staan. Nieuwe
+pagina's staan standaard in de sitemap: zet dit uit voor pagina's die daar niet
+horen, zoals bedankpagina's.
