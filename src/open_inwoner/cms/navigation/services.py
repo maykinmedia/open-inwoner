@@ -12,7 +12,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 from django.template import Context
-from django.urls import Resolver404, ResolverMatch, resolve, reverse
+from django.urls import Resolver404, resolve, reverse
 from django.utils.functional import cached_property
 from django.utils.translation import get_language
 
@@ -33,7 +33,8 @@ from open_inwoner.openklant.models import KlantenSysteemConfig
 from open_inwoner.pdc.models import Category
 
 from . import builders
-from .constants import HOME_REVERSE_ID
+from .constants import CMS_RENDER_VIEW_NAMES, HOME_REVERSE_ID
+from .manifest import classify, qualified_url_name
 from .types import (
     AccountUrls,
     CMSPageEntry,
@@ -102,10 +103,23 @@ class RequestNavigation:
 
     @cached_property
     def location(self) -> Location:
+        path = self.request.path
         match = getattr(self.request, "resolver_match", None)
+        view_name = qualified_url_name(match) if match else None
+        page_id = None
+        if view_name in CMS_RENDER_VIEW_NAMES and (
+            page := getattr(self.request, "current_page", None)
+        ):
+            path, view_name = _page_location(page)
+            page_id = page.pk
+        route = classify(view_name)
         return Location(
-            path=self.request.path,
-            view_name=_qualified_url_name(match) if match else None,
+            path=path,
+            page_id=page_id,
+            view_name=view_name,
+            app=route.app,
+            section=route.section,
+            is_flow=route.is_flow,
         )
 
     @cached_property
@@ -367,6 +381,7 @@ def _page_entry(
 ) -> CMSPageEntry:
     href = node.get_absolute_url()
     redirect_url = node.attr.get("redirect_url")
+    redirect_url_name = _resolve_url_name(redirect_url) if redirect_url else None
     return CMSPageEntry(
         id=node.id,
         title=node.get_menu_title(),
@@ -377,7 +392,8 @@ def _page_entry(
         counter=_extract_counter(node),
         apphook=pages.apphooks.get(node.id),
         url_name=_resolve_url_name(href),
-        redirect_url_name=_resolve_url_name(redirect_url) if redirect_url else None,
+        redirect_url_name=redirect_url_name,
+        section=classify(redirect_url_name).section if redirect_url_name else None,
         children=tuple(children or ()),
     )
 
@@ -397,21 +413,22 @@ def _extract_counter(node: NavigationNode) -> int | None:
         return None
 
 
+def _page_location(page: Page) -> tuple[str, str | None]:
+    """
+    The path and view name of `page`, for a CMS toolbar view rendering it (see
+    `CMS_RENDER_VIEW_NAMES`), so the menus show as on the page itself.
+    """
+    path = page.get_absolute_url()
+    try:
+        match = resolve(path)
+    except Resolver404:
+        return path, None
+    return path, qualified_url_name(match)
+
+
 def _resolve_url_name(url: str) -> str | None:
     try:
-        return _qualified_url_name(resolve(url))
+        return qualified_url_name(resolve(url))
     except Resolver404:
         logger.debug("Could not resolve menu URL", url=url)
         return None
-
-
-def _qualified_url_name(match: ResolverMatch) -> str | None:
-    """
-    The URL name including its namespaces, e.g. "cases:index"; None for a URL
-    pattern without a name.
-    """
-    if match.url_name is None:
-        return None
-    if match.namespaces:
-        return f"{':'.join(match.namespaces)}:{match.url_name}"
-    return match.url_name
