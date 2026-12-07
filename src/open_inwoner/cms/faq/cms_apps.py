@@ -11,7 +11,7 @@ class FAQApphook(CMSApp):
     app_name = "faq"
     name = _("Veelgestelde vragen app")
 
-    navigation = AppNavigation()
+    navigation = AppNavigation(requires="faq_questions_exist")
 
     def get_urls(self, page=None, language=None, **kwargs):
         return ["open_inwoner.cms.faq.urls"]

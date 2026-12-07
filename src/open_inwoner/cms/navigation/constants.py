@@ -1,7 +1,7 @@
 """
 The apphooks and ids the menus are built from. They belong to the
-code, not to a deployment: values an installation can configure reach the
-builders through ``types.NavigationSettings``.
+code, not to a deployment: values an installation can configure are read by
+the services (see ``requirements``).
 
 Pages are matched on their apphook rather than on the URL name their address
 resolves to: the apphook is stored on the page, whereas its URL names only
