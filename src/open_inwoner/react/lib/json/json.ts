@@ -1,3 +1,6 @@
+import type { z } from '../zod/zod';
+import { parseWebComponentProps } from '../web-component/webcomponent-property-parser';
+
 /**
  * Utility function to get JSON data from a <script type="application/json"> tag.
  * Useful for injecting Django-rendered JSON into React components.
@@ -18,19 +21,36 @@ export function getJsonFromScriptTag<T = unknown>(id: string): T | undefined {
   }
 }
 
+export interface ScriptDataValidation<Schema extends z.ZodType> {
+  schema: Schema;
+  /** For the error message */
+  componentName: string;
+}
+
 /**
- * Simple utility to get JSON data from either props or a script tag.
- * Follows the Single Responsibility Principle - only handles data retrieval.
+ * Get data from the JSON script tag `id`, or else from `data`, or null.
  *
- * @param data Direct data from props
- * @param id HTML id of a script tag containing JSON
- * @returns The data or null if no data is available
- *
- * @example
- * const rawItems = getDataFromPropOrJsonScript(props.items, props.itemsId);
- * if (!rawItems) return null;
+ * Pass `validation` to parse the data like props: the loader only sees the
+ * id, not the data in the script tag.
  */
-export function usePropsOrScriptData<T>(data?: T, id?: string): T | null {
+export function usePropsOrScriptData<T>(data?: T, id?: string): T | null;
+export function usePropsOrScriptData<Schema extends z.ZodType>(
+  data: unknown,
+  id: string | undefined,
+  validation: ScriptDataValidation<Schema>
+): z.output<Schema> | null;
+export function usePropsOrScriptData(
+  data?: unknown,
+  id?: string,
+  validation?: ScriptDataValidation<z.ZodType>
+): unknown {
   if (!id && !data) return null;
-  return id ? (getJsonFromScriptTag<T>(id) ?? null) : (data ?? null);
+  const props = id ? (getJsonFromScriptTag(id) ?? null) : (data ?? null);
+  if (props === null || !validation) return props;
+
+  return parseWebComponentProps(
+    props,
+    validation.schema,
+    validation.componentName
+  );
 }

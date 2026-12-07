@@ -9,6 +9,7 @@ import { AnyComponent as AC, ComponentChildren } from 'preact';
 import { WEB_COMPONENT_REGISTRY } from './registry';
 import { KebabCasedProperties } from 'type-fest';
 import { RegisterOptions } from '@maykinmedia/preact-custom-element';
+import type { z } from 'zod';
 
 /**
  * Context object passed to plugin hooks
@@ -78,27 +79,43 @@ export type WebComponentRegisterOptions = ExtraWebComponentRegisterOptions &
  *   tagName: 'oip-example',
  *   propNames: ['data', 'dataId'],
  *   options: { shadow: false },
+ *   schema: ExamplePropsSchema,
  *   importer: () => import('./Example'),
  * };
  * ```
  */
-export interface WebComponentDefinition<T extends string, P = {}> {
+/**
+ * `P` are the props on the element, `ComponentProps` those the component
+ * receives: they differ when a `schema` parses them.
+ */
+export interface WebComponentDefinition<
+  T extends string,
+  P = {},
+  ComponentProps = P,
+> {
   /** The custom element tag name */
   tagName: T;
   /** Array of prop names to expose as HTML attributes */
-  propNames: (keyof P)[];
+  propNames?: (keyof P)[];
   /** Registration options (shadow DOM, i18n, etc.) */
   options?: WebComponentRegisterOptions;
+  /** Validates the props before every render (see `defineWebComponent`) */
+  schema?: z.ZodObject;
   /** Dynamic import function for lazy loading */
-  importer: () => Promise<{
-    default: AC<P>;
-  }>;
+  importer: () => Promise<{ default: AC<ComponentProps> }>;
   /**
    * Sub-components are used when a web-component renders other web-components.
    * This allows the loader to register these sub-components.
    */
   subComponents?: WebComponentTagName[];
 }
+
+/** Any definition, for code like the loader that only passes props through */
+export type AnyWebComponentDefinition = WebComponentDefinition<
+  string,
+  any,
+  any
+>;
 
 /**
  * Valid web component tag names - derived from the registry keys
@@ -110,13 +127,19 @@ export type WebComponentTagName = keyof typeof WEB_COMPONENT_REGISTRY;
  * Maps web component tag names to their kebab-cased prop types
  * This is used in web-components.d.ts to provide JSX typing
  */
+type WebComponentElementProps<Definition> = Definition extends {
+  schema: infer Schema extends z.ZodObject;
+}
+  ? z.input<Schema>
+  : Definition extends WebComponentDefinition<infer _S, infer P>
+    ? P
+    : never;
+
 export type WebComponentJSXRegistry = {
   [K in keyof typeof WEB_COMPONENT_REGISTRY]: KebabCasedProperties<
-    (typeof WEB_COMPONENT_REGISTRY)[K] extends WebComponentDefinition<
-      infer _S,
-      infer P
-    >
-      ? P & { slot?: string; children?: ComponentChildren }
-      : never
+    WebComponentElementProps<(typeof WEB_COMPONENT_REGISTRY)[K]> & {
+      slot?: string;
+      children?: ComponentChildren;
+    }
   >;
 };

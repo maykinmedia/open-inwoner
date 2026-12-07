@@ -61,6 +61,9 @@ ES_INDEX_PRODUCTS = "products_test"
 
 ENVIRONMENT = "CI"
 
+# Fail E2E tests on invalid web component props
+FRONTEND_STRICT_VALIDATION = True
+
 # Django solo caching (disabled for CI)
 SOLO_CACHE = None
 

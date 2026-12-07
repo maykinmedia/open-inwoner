@@ -1,12 +1,10 @@
-import { AnyComponent as AC } from 'preact';
 import type {
+  AnyWebComponentDefinition,
   WebComponentContext,
   WebComponentPlugin,
-  WebComponentRegisterOptions,
   WebComponentTagName,
 } from '.';
-import { withIntl } from '../decorators';
-import { ExtractGeneric } from '../types';
+import { withIntl, withPropsValidation } from '../decorators';
 import {
   performancePlugin,
   silentErrorPlugin,
@@ -28,7 +26,6 @@ export class WebComponentLoader {
   private static pluginRegistry: WebComponentPlugin[] = [
     silentErrorPlugin,
     skeletonPlugin,
-    // @ts-expect-error window.IS_DEV is a custom window variable which we set in the master template.
     ...(window.IS_DEV || import.meta.env.DEV || import.meta.env.STORYBOOK
       ? [performancePlugin]
       : []),
@@ -112,19 +109,31 @@ export class WebComponentLoader {
     }
   }
 
-  private static registerWebComponent<P = {}>(
-    Component: AC<P>,
-    tagName: string,
-    propNames?: (keyof P)[],
-    options: WebComponentRegisterOptions = { shadow: false, i18n: false }
-  ) {
+  /**
+   * Import the component of a definition and register it as a custom element.
+   */
+  private static async registerWebComponent({
+    tagName,
+    propNames,
+    options = { shadow: false, i18n: false },
+    schema,
+    importer,
+  }: AnyWebComponentDefinition) {
+    const { default: Component } = await importer();
+    if (!Component) throw new Error(`"${tagName}" has no default export`);
+
     // Remove i18n from options before passing to preact-custom-element
     const { i18n, ...registerOptions } = options;
 
     // Every custom element gets its own Preact render root, so the story/app-level
     // IntlProvider context is not accessible. Wrap with IntlProvider inside the
     // component itself whenever i18n is enabled.
-    const ComponentToRegister = i18n ? withIntl(Component) : Component;
+    const ComponentWithIntl = i18n ? withIntl(Component) : Component;
+
+    // Validate the props before rendering when the definition has a schema.
+    const ComponentToRegister = schema
+      ? withPropsValidation(ComponentWithIntl, schema, tagName)
+      : ComponentWithIntl;
 
     // Fail silently if component is already defined.
     // The component continue rendering like nothing happened.
@@ -144,9 +153,10 @@ export class WebComponentLoader {
         `Custom element ${name} is already defined, aborting loading for this element`
       );
 
-    // Get the import function.
-    const { importer } = WebComponentLoader.registry[name];
-    if (!importer) throw new Error(`"${name}" has no web component import`);
+    // Get the web component definition.
+    const config = WebComponentLoader.registry[name];
+    if (!config.importer)
+      throw new Error(`"${name}" has no web component import`);
 
     // Get the context of the web components
     const contexts = WebComponentLoader.createContextsForComponent(name);
@@ -155,18 +165,8 @@ export class WebComponentLoader {
       // Run plugins `beforeLoad` hooks
       await Promise.all(contexts.map(WebComponentLoader.runBeforeLoadHooks));
 
-      // Import and load the web component
-      const { default: Component } = await importer();
-      if (!Component) throw new Error(`"${name}" has no default export`);
-
-      const config = WebComponentLoader.registry[name];
-
-      WebComponentLoader.registerWebComponent<ExtractGeneric<typeof Component>>(
-        Component as AC<ExtractGeneric<typeof Component>>,
-        config.tagName,
-        config.propNames as (keyof ExtractGeneric<typeof Component>)[],
-        config.options
-      );
+      // Import and register the web component
+      await WebComponentLoader.registerWebComponent(config);
 
       // Register sub-components immediatly.
       // The sub-components mount later when the loading is already done.

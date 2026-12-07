@@ -1,8 +1,8 @@
 // Preact Component
 export { default as Paragraph } from './Paragraph';
 
-// Types
-export type { IParagraphProps } from './Paragraph';
+// Schema
+export * from './schema';
 
-// Constants
+// Types and web component definition
 export * from './constants';

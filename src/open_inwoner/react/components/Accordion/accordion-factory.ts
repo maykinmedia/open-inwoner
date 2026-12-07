@@ -1,8 +1,5 @@
-import { IAccordionProps } from './Accordion';
+import type { AccordionComponentProps } from './constants';
 
 export const factoryAccordion = (
-  overrides: Partial<IAccordionProps> = {}
-): IAccordionProps => ({
-  initialOpen: false,
-  ...overrides,
-});
+  overrides: Partial<AccordionComponentProps> = {}
+): AccordionComponentProps => ({ initialOpen: false, ...overrides });

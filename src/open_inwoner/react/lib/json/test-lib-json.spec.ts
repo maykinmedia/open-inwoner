@@ -1,5 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { getJsonFromScriptTag } from '.';
+import { z } from 'zod';
+import { WebComponentPropsError } from '../web-component/webcomponent-property-parser';
+import { getJsonFromScriptTag, usePropsOrScriptData } from '.';
 
 describe('Test react/lib/json folder', () => {
   describe('Test getJsonFromScriptTag.tsx file', () => {
@@ -117,6 +119,60 @@ describe('Test react/lib/json folder', () => {
       const result =
         getJsonFromScriptTag<typeof testArray>('mixed-array-script');
       expect(result).toEqual(testArray);
+    });
+  });
+
+  describe('usePropsOrScriptData', () => {
+    const schema = z.object({
+      title: z.string(),
+      count: z.number().default(0),
+    });
+    const validation = { schema, componentName: 'oip-example' };
+
+    const mountScript = (id: string, data: unknown) => {
+      const script = document.createElement('script');
+      script.id = id;
+      script.type = 'application/json';
+      script.textContent = JSON.stringify(data);
+      document.body.appendChild(script);
+    };
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('returns null without data or id', () => {
+      expect(usePropsOrScriptData(undefined, undefined, validation)).toBeNull();
+    });
+
+    it('returns the data of the script tag unvalidated without a schema', () => {
+      mountScript('data', { title: 1 });
+      expect(usePropsOrScriptData(undefined, 'data')).toEqual({ title: 1 });
+    });
+
+    it('returns the parsed data of the script tag', () => {
+      mountScript('data', { title: 'Hi' });
+      expect(usePropsOrScriptData(undefined, 'data', validation)).toEqual({
+        title: 'Hi',
+        count: 0,
+      });
+    });
+
+    it('returns the parsed data of the props', () => {
+      expect(
+        usePropsOrScriptData({ title: 'Hi' }, undefined, validation)
+      ).toEqual({ title: 'Hi', count: 0 });
+    });
+
+    it('throws for invalid data in the script tag (strict under Vitest)', () => {
+      mountScript('data', { count: 1 });
+      expect(() => usePropsOrScriptData(undefined, 'data', validation)).toThrow(
+        WebComponentPropsError
+      );
+    });
+
+    it('returns null for a missing script tag without validating', () => {
+      expect(usePropsOrScriptData(undefined, 'missing', validation)).toBeNull();
     });
   });
 });
