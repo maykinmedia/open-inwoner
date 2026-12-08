@@ -18,6 +18,7 @@ export const BUTTON_DEFINITION: WebComponentDefinition<
     'iconEnd',
     'fullWidth',
     'title',
+    'className',
   ],
   options: { shadow: false },
   importer: () => import('./Button'),

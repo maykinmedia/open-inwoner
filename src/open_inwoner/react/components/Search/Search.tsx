@@ -37,26 +37,28 @@ const Search: AnyComponent<SearchProps> = ({
           onInput={(e) => setValue((e.target as HTMLInputElement).value)}
           noLabel={!isMobile}
         />
-        <button
-          type="submit"
-          class={clsx(
+        <Button
+          label="Zoekopdracht wissen"
+          purpose="subtle"
+          type="button"
+          iconOnly
+          iconStart="close"
+          className={clsx(
             'oip-search__clear',
-            !Boolean(value) && 'oip-search__clear--hidden'
+            !value && 'oip-search__clear--hidden'
           )}
-          onClick={() => setValue('')}
-          aria-label="Zoekopdracht wissen"
-        >
-          <MaterialIcon name="close" />
-        </button>
+          handleClick={() => setValue('')}
+        ></Button>
       </div>
       <Button
-        variant="primary"
+        label="Zoeken"
         title="Zoeken"
+        purpose="primary"
         type="submit"
+        iconOnly
+        iconStart="search"
         className="oip-search__sumbit"
-      >
-        <MaterialIcon name="search" />
-      </Button>
+      ></Button>
     </div>
   );
 };

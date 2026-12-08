@@ -20,14 +20,28 @@
 
         {% if request.user.is_authenticated %}
         <span class="nav-login__icon nav-login__icon--authenticated">
-            {% button text="" title=_("Accountmenu") icon="how_to_reg" icon_position="before" transparent=True icon_outlined=True id="openMobileSettings" %}
+            <nl-button
+                id="openMobileSettings"
+                label="{% trans 'Accountmenu' %}"
+                title="{% trans 'Accountmenu' %}"
+                purpose="subtle"
+                icon-only
+                icon-start="how_to_reg">
+            </nl-button>
         <span class="sr-only">{% trans "U bent ingelogd." %}</span>
         </span>
         {% else %}
         {# The account panel also holds the mobile accessibility controls, so anonymous users need it too #}
         <span class="nav-login__icon">
             {% if config.login_show %}
-                {% button text="" title=_("Inloggen") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
+            <nl-button
+                id="openMobileSettings"
+                label="{% trans 'Inloggen' %}"
+                title="{% trans 'Inloggen' %}"
+                purpose="primary"
+                icon-only
+                icon-start="person">
+            </nl-button>
             {% else %}
             <nl-button
                 id="openMobileSettings"

@@ -31,7 +31,12 @@
                         {% csrf_token %}
                         {% button_row %}
                             {% button text=_("Weigeren") name="contact_reject" secondary=True bordered=True %}
-                            {% button text=_("Accepteren") name="contact_approve" primary=True %}
+                            <nl-button
+                                label="{% trans 'Accepteren' %}"
+                                purpose="primary"
+                                type="submit"
+                                name="contact_approve">
+                            </nl-button>
                         {% endbutton_row %}
                     {% endrender_form %}
                 </div>

@@ -1,5 +1,11 @@
 {% load button_tags form_tags %}
 <div class="search">
     {% input field %}
-    {% button text=_('Zoeken') hide_text=True icon='search' primary=True %}
+<nl-button
+    label="{% trans 'Zoeken' %}"
+    purpose="primary"
+    type="submit"
+    icon-only
+    icon-start="search">
+</nl-button>
 </div>
