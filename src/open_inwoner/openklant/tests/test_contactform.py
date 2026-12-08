@@ -6,11 +6,18 @@ from django.test import modify_settings, override_settings
 from django.utils.translation import gettext as _
 
 import requests_mock
+from django_prosemirror.config import ProsemirrorConfig
+from django_prosemirror.serde import html_to_doc
 from django_webtest import WebTest
 
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.tests.cms_tools import create_apphook_page
 from open_inwoner.openklant.api_models import KlantContactRol
+from open_inwoner.openklant.cms_appconfig import (
+    DESCRIPTION_MARK_TYPES,
+    DESCRIPTION_NODE_TYPES,
+    ContactFormAppConfig,
+)
 from open_inwoner.openklant.cms_apps import OpenklantApphook
 from open_inwoner.openklant.constants import KlantenServiceType
 from open_inwoner.openklant.models import (
@@ -22,9 +29,16 @@ from open_inwoner.openklant.tests.factories import (
     ContactFormSubjectFactory,
     OpenKlant2ConfigFactory,
 )
-from open_inwoner.openklant.views.contactform import ContactFormView
 from open_inwoner.utils.test import ClearCachesMixin, DisableRequestLogMixin
 from open_inwoner.utils.tests.helpers import AssertFormMixin, AssertTimelineLogMixin
+
+
+def text_to_prosemirror_doc(text: str) -> dict:
+    config = ProsemirrorConfig(
+        allowed_node_types=DESCRIPTION_NODE_TYPES,
+        allowed_mark_types=DESCRIPTION_MARK_TYPES,
+    )
+    return html_to_doc(f"<p>{text}</p>", schema=config.schema)
 
 
 @requests_mock.Mocker()
@@ -77,9 +91,6 @@ class ContactFormIntegrationTest(
         klant_config.register_contact_email = ""
         klant_config.save()
 
-        # bypass CMS for rendering form template directly via ContactFormView
-        ContactFormView.template_name = "cms/contactform/form_inner.html"
-
     def test_no_form_shown_if_contactform_not_enabled(
         self, m, mock_captcha, mock_send_confirm
     ):
@@ -89,6 +100,56 @@ class ContactFormIntegrationTest(
         self.assertFalse(klant_config.contact_registration_enabled)
 
         self.app.get(self.url, status=404)
+
+    def _enable_contactform(self):
+        config = KlantenSysteemConfig.get_solo()
+        config.register_contact_email = "example@example.com"
+        config.save()
+        ContactFormSubjectFactory(esuite_config=ESuiteKlantConfig.get_solo())
+
+    def _set_descriptions(self):
+        config = ContactFormAppConfig.objects.get(namespace=OpenklantApphook.app_name)
+        config.description_authenticated_user = text_to_prosemirror_doc(
+            "Description for authenticated users"
+        )
+        config.description_anonymous_user = text_to_prosemirror_doc(
+            "Description for anonymous users"
+        )
+        config.save()
+
+    def test_anon_user_sees_anonymous_description(
+        self, m, mock_captcha, mock_send_confirm
+    ):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+        self._set_descriptions()
+
+        response = self.app.get(self.url)
+
+        self.assertContains(response, "Description for anonymous users")
+        self.assertNotContains(response, "Description for authenticated users")
+
+    def test_authenticated_user_sees_authenticated_description(
+        self, m, mock_captcha, mock_send_confirm
+    ):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+        self._set_descriptions()
+
+        response = self.app.get(self.url, user=UserFactory())
+
+        self.assertContains(response, "Description for authenticated users")
+        self.assertNotContains(response, "Description for anonymous users")
+
+    def test_form_shown_without_app_config(self, m, mock_captcha, mock_send_confirm):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+        ContactFormAppConfig.objects.all().delete()
+
+        response = self.app.get(self.url)
+
+        self.assertIn("contactmoment-form", response.forms)
+        self.assertIsNone(response.context["form_description"])
 
     def test_anon_form_requires_either_email_or_phonenumber(
         self, m, mock_captcha, mock_send_confirm

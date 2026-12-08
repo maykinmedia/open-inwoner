@@ -1150,7 +1150,6 @@ CMS_PAGE_WIZARD_CONTENT_PLUGIN_BODY = ""
 CMS_TEMPLATES = [
     ("cms/fullwidth.html", "Home page template"),
     ("cms/cms_flatpage_template.html", "CMS Flatpage Template"),
-    ("cms/contactform/form_outer.html", "CMS Contactformulier Template"),
 ]
 CMS_PLACEHOLDER_CONF = {
     # NOTE: don't set "plugins" here. Since django-cms 5, the global entry also
@@ -1194,10 +1193,6 @@ CMS_PLACEHOLDER_CONF = {
     "footer_right": {
         "name": _("Footer, Right"),
         "plugins": ["TextPlugin", "LinkPlugin", "FooterPagesPlugin"],
-    },
-    "contact_form": {
-        "name": _("Contact form plugin"),
-        "plugins": ["ContactFormPlugin"],
     },
     "cms_flatpage": {
         "name": _("CMS flatpage plugin"),

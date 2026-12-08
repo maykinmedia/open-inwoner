@@ -11,6 +11,7 @@ from open_inwoner.cms.collaborate.cms_apps import CollaborateApphook
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.openklant.cms_apps import OpenklantApphook
 
 cms_apps = {
     hook.app_name: hook
@@ -89,6 +90,14 @@ def get_published_page_ids():
     return PageContent._original_manager.filter(versions__state=PUBLISHED).values_list(
         "page_id", flat=True
     )
+
+
+def get_published_contact_form_page() -> Page | None:
+    """Return the published page hosting the contact form, if there is one."""
+    return Page.objects.filter(
+        application_urls=OpenklantApphook.__name__,
+        id__in=get_published_page_ids(),
+    ).first()
 
 
 def get_active_app_names() -> list[str]:

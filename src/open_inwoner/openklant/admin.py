@@ -2,9 +2,11 @@ from django import forms
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
+from aldryn_apphooks_config.admin import BaseAppHookConfig
 from ordered_model.admin import OrderedInlineModelAdminMixin, OrderedTabularInline
 from solo.admin import SingletonModelAdmin
 
+from .cms_appconfig import ContactFormAppConfig
 from .models import (
     ContactFormSubject,
     ESuiteKlantConfig,
@@ -187,3 +189,12 @@ class KlantenSysteemConfigAdmin(SingletonModelAdmin):
             },
         ),
     ]
+
+
+@admin.register(ContactFormAppConfig)
+class ContactFormAppConfigAdmin(BaseAppHookConfig, admin.ModelAdmin):
+    def get_config_fields(self):
+        return (
+            "description_authenticated_user",
+            "description_anonymous_user",
+        )

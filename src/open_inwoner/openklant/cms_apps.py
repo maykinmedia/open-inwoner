@@ -1,16 +1,16 @@
 from django.utils.translation import gettext_lazy as _
 
-from cms.app_base import CMSApp
+from aldryn_apphooks_config.app_base import CMSConfigApp
 from cms.apphook_pool import apphook_pool
+
+from .cms_appconfig import ContactFormAppConfig
 
 
 @apphook_pool.register
-class OpenklantApphook(CMSApp):
+class OpenklantApphook(CMSConfigApp):
     app_name = "openklant"
     name = _("Openklant application")
-    # the template new pages are created with: it declares the "contact_form"
-    # placeholder rendered by `ContactFormView`
-    page_template = "cms/contactform/form_outer.html"
+    app_config = ContactFormAppConfig
 
     def get_urls(self, page=None, language=None, **kwargs):
         return ["open_inwoner.openklant.urls"]
