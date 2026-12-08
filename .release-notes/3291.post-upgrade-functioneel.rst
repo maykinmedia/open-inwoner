@@ -1,0 +1,3 @@
+De aparte configuratie van de titel en beschrijving van Mijn Afval is
+verwijderd. De kop van Mijn Afval is nu de titel van de CMS-pagina. Pas zo
+nodig de titel van de pagina aan.
