@@ -1,10 +1,13 @@
 import json
 import uuid
 
+from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 from django.test import tag
 
 from cms import api
+from cms.models import CMSPlugin, Page, PageContent, Placeholder
+from djangocms_versioning.models import Version
 from zgw_consumers.constants import AuthTypes
 
 from open_inwoner.accounts.tests.factories import UserFactory
@@ -306,3 +309,208 @@ class SetContactPageTemplateMigrationTest(TestSuccessfulMigrations):
 
     def test_other_page_is_left_untouched(self):
         self.assertEqual(self._get_template(self.other_page), "cms/fullwidth.html")
+
+
+def _prosemirror_doc(text: str) -> dict:
+    return {
+        "type": "doc",
+        "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}],
+    }
+
+
+def _create_contact_page(namespace: str = "openklant"):
+    """Create a contact page whose first version is published."""
+    page = api.create_page(
+        "Contact",
+        "cms/fullwidth.html",
+        "nl",
+        apphook="OpenklantApphook",
+        apphook_namespace=namespace,
+    )
+    cms_tools.publish_page(page, "nl")
+    return page
+
+
+def _create_draft(page):
+    """Create a draft version next to the published one of `page`."""
+    content = PageContent._original_manager.create(
+        page=page, language="nl", title="Contact", template="cms/fullwidth.html"
+    )
+    Version.objects.create(content=content, created_by=UserFactory())
+    return content
+
+
+def _add_contact_form_plugin(apps, content, text: str):
+    """Add the (no longer registered) contact form plugin to `content`."""
+    placeholder, _ = Placeholder.objects.get_or_create(
+        slot="contact_form",
+        content_type=ContentType.objects.get_for_model(content),
+        object_id=content.pk,
+    )
+    ContactFormConfig = apps.get_model("openklant", "ContactFormConfig")
+    return ContactFormConfig.objects.create(
+        placeholder_id=placeholder.pk,
+        plugin_type="ContactFormPlugin",
+        language="nl",
+        position=1,
+        description_authenticated_user=_prosemirror_doc(f"{text} (authenticated)"),
+        description_anonymous_user=_prosemirror_doc(f"{text} (anonymous)"),
+    ).pk
+
+
+def _get_app_config_values(apps) -> dict:
+    # raw values: the field descriptor of `ProsemirrorModelField` would wrap them
+    return (
+        apps.get_model("openklant", "ContactFormAppConfig")
+        .objects.values("namespace", "type", *_DESCRIPTION_FIELDS)
+        .get()
+    )
+
+
+_DESCRIPTION_FIELDS = ("description_authenticated_user", "description_anonymous_user")
+
+
+@tag("migrations")
+class MigrateContactFormPluginMigrationTest(TestSuccessfulMigrations):
+    """
+    Test migration 0045: move the contact form plugin's descriptions to the
+    app config of its page.
+    """
+
+    migrate_from = "0044_contactformappconfig"
+    migrate_to = "0045_migrate_contact_form_plugin_to_app_config"
+    app = "openklant"
+
+    def setUpBeforeMigration(self, apps):
+        # the cms app isn't migrated back, so its current models can be used
+        self.page = _create_contact_page()
+        published = PageContent._original_manager.get(page=self.page, language="nl")
+        _add_contact_form_plugin(apps, published, "Published")
+        _add_contact_form_plugin(apps, _create_draft(self.page), "Draft")
+
+    def test_descriptions_copied_from_published_version(self):
+        self.assertEqual(
+            _get_app_config_values(self.apps),
+            {
+                "namespace": "openklant",
+                "type": "open_inwoner.openklant.cms_appconfig.ContactFormAppConfig",
+                "description_authenticated_user": _prosemirror_doc(
+                    "Published (authenticated)"
+                ),
+                "description_anonymous_user": _prosemirror_doc("Published (anonymous)"),
+            },
+        )
+
+    def test_plugins_deleted_from_all_versions(self):
+        self.assertFalse(
+            CMSPlugin.objects.filter(plugin_type="ContactFormPlugin").exists()
+        )
+        self.assertFalse(
+            self.apps.get_model("openklant", "ContactFormConfig").objects.exists()
+        )
+
+
+@tag("migrations")
+class MigrateContactFormPluginFromDraftMigrationTest(TestSuccessfulMigrations):
+    """
+    Test migration 0045: a page that was never published gets the draft's
+    descriptions, and a missing namespace is filled in.
+    """
+
+    migrate_from = "0044_contactformappconfig"
+    migrate_to = "0045_migrate_contact_form_plugin_to_app_config"
+    app = "openklant"
+
+    def setUpBeforeMigration(self, apps):
+        self.page = api.create_page(
+            "Contact",
+            "cms/fullwidth.html",
+            "nl",
+            apphook="OpenklantApphook",
+            apphook_namespace="openklant",
+        )
+        # pages created before the apphook had an app config could lack one
+        Page.objects.filter(pk=self.page.pk).update(application_namespace="")
+        draft = PageContent._original_manager.get(page=self.page, language="nl")
+        _add_contact_form_plugin(apps, draft, "Draft")
+
+    def test_namespace_filled_in(self):
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.application_namespace, "openklant")
+
+    def test_descriptions_copied_from_draft(self):
+        values = _get_app_config_values(self.apps)
+
+        self.assertEqual(values["namespace"], "openklant")
+        self.assertEqual(
+            values["description_anonymous_user"], _prosemirror_doc("Draft (anonymous)")
+        )
+
+
+@tag("migrations")
+class MigrateContactFormPluginKeepsConfigMigrationTest(TestSuccessfulMigrations):
+    """
+    Test migration 0045: descriptions already set on the app config are not
+    overwritten.
+    """
+
+    migrate_from = "0044_contactformappconfig"
+    migrate_to = "0045_migrate_contact_form_plugin_to_app_config"
+    app = "openklant"
+
+    def setUpBeforeMigration(self, apps):
+        self.page = _create_contact_page()
+        published = PageContent._original_manager.get(page=self.page, language="nl")
+        _add_contact_form_plugin(apps, published, "Plugin")
+
+        apps.get_model("openklant", "ContactFormAppConfig").objects.create(
+            namespace="openklant",
+            type="open_inwoner.openklant.cms_appconfig.ContactFormAppConfig",
+            description_anonymous_user=_prosemirror_doc("Edited"),
+        )
+
+    def test_existing_description_kept(self):
+        values = _get_app_config_values(self.apps)
+
+        self.assertEqual(
+            values["description_anonymous_user"], _prosemirror_doc("Edited")
+        )
+        self.assertIsNone(values["description_authenticated_user"])
+
+    def test_plugin_deleted(self):
+        self.assertFalse(
+            CMSPlugin.objects.filter(plugin_type="ContactFormPlugin").exists()
+        )
+
+
+@tag("migrations")
+class ResetContactPageTemplateMigrationTest(TestSuccessfulMigrations):
+    """
+    Test migration 0046: put contact pages back on the default template.
+    """
+
+    migrate_from = "0045_migrate_contact_form_plugin_to_app_config"
+    migrate_to = "0046_reset_contact_page_template"
+    app = "openklant"
+
+    def setUpBeforeMigration(self, apps):
+        self.contact_page = _create_contact_page()
+        # the contact form template is no longer in CMS_TEMPLATES, so
+        # `api.create_page` refuses it
+        PageContent._original_manager.filter(page=self.contact_page).update(
+            template="cms/contactform/form_outer.html"
+        )
+        self.other_page = api.create_page(
+            "Other", "cms/cms_flatpage_template.html", "nl"
+        )
+
+    def _get_template(self, page):
+        return PageContent._original_manager.get(page=page, language="nl").template
+
+    def test_contact_page_gets_default_template(self):
+        self.assertEqual(self._get_template(self.contact_page), "cms/fullwidth.html")
+
+    def test_other_page_is_left_untouched(self):
+        self.assertEqual(
+            self._get_template(self.other_page), "cms/cms_flatpage_template.html"
+        )
