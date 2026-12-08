@@ -29,7 +29,6 @@ from solo.admin import SingletonModelAdmin
 from maykin_config_checks.api.api import with_config_checks
 from open_inwoner.openzaak.config_checks.fetch_cases import FetchCasesCheck
 from open_inwoner.openzaak.import_export import ZGWConfigExport, ZGWConfigImport
-from open_inwoner.openzaak.services import ZGWService
 from open_inwoner.openzaak.utils import normalize_file_extensions
 from open_inwoner.utils.forms import LimitedUploadFileField
 
@@ -465,14 +464,12 @@ class ZaakTypeResultaattypeConfigInline(admin.StackedInline):
         "omschrijving",
         "resultaattype_url",
         "zaaktype_uuids",
-        "esuite_compat_naam",
         "description",
     ]
     readonly_fields = [
         "found_in_api",
         "omschrijving",
         "resultaattype_url",
-        "esuite_compat_naam",
         "zaaktype_uuids",
     ]
     ordering = (
@@ -485,18 +482,6 @@ class ZaakTypeResultaattypeConfigInline(admin.StackedInline):
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
-
-    @admin.display(description=_("Externe naam (eSuite)"))
-    def esuite_compat_naam(self, instance) -> str:
-        try:
-            result_type = ZGWService().fetch_single_resultaat_type_for_service(
-                instance.resultaattype_url,
-                instance.zaaktype_config.catalogus.service,
-            )
-        except Exception:
-            logger.exception("Error fetching resultaattype for zaaktype_config admin.")
-            return ""
-        return getattr(result_type, "esuite_compat_naam", "")
 
 
 def _count_per_zaaktype_config(queryset: QuerySet) -> Coalesce:
