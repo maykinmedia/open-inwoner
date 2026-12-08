@@ -5,7 +5,6 @@ from django.utils.translation import gettext_lazy as _
 
 from cms.extensions import PageContentExtension
 from cms.extensions.extension_pool import extension_pool
-from cms.models import CMSPlugin
 from django_jsonform.models.fields import ArrayField
 from django_prosemirror.fields import ProsemirrorModelField
 from django_prosemirror.schema import MarkType, NodeType
@@ -529,44 +528,6 @@ class DigitaalAdresOpenKlantMapping(models.Model):
 
     def __str__(self):
         return f"{self.digital_address} → {self.ok_uuid}"
-
-
-class ContactFormConfig(CMSPlugin):
-    """
-    Legacy model of the removed contact form plugin.
-
-    Only kept until its data has been migrated to `ContactFormSettings`; to
-    be removed together with its table.
-    """
-
-    description_authenticated_user = ProsemirrorModelField(
-        _("Description authenticated users"),
-        allowed_node_types=[NodeType.HARD_BREAK, NodeType.PARAGRAPH],
-        allowed_mark_types=[
-            MarkType.STRONG,
-            MarkType.ITALIC,
-            MarkType.UNDERLINE,
-            MarkType.LINK,
-        ],
-        null=True,
-        blank=True,
-        help_text=_("Description of the contact form for authenticated users"),
-    )
-    description_anonymous_user = ProsemirrorModelField(
-        _("Description anonymous users"),
-        allowed_node_types=[NodeType.HARD_BREAK, NodeType.PARAGRAPH],
-        allowed_mark_types=[
-            MarkType.STRONG,
-            MarkType.ITALIC,
-            MarkType.UNDERLINE,
-            MarkType.LINK,
-        ],
-        null=True,
-        blank=True,
-        help_text=_(
-            "Description of the contact form for anonymous/non-authenticated users"
-        ),
-    )
 
 
 class ContactFormSettings(PageContentExtension):
