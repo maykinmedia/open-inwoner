@@ -11,7 +11,11 @@
             <nl-paragraph>{% trans "U wordt automatisch uitgelogd, of klik hieronder om direct uit te loggen." %}</nl-paragraph>
             <div class="button-row">
                 {% button href="/" secondary=True transparent=True text=_("Annuleren") %}
-                {% button type="submit" primary=True text=_("Nu uitloggen") %}
+                <nl-button
+                    label="{% trans 'Nu uitloggen' %}"
+                    purpose="primary"
+                    type="submit">
+                </nl-button>
             </div>
         </div>
     </form>

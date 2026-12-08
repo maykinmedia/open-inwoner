@@ -70,6 +70,7 @@ import {
   ComponentChildren,
   MouseEventHandler,
 } from 'preact';
+import MaterialIcon from '../MaterialIcon/MaterialIcon';
 import './Button.scss';
 
 export type ButtonProps = {
@@ -77,8 +78,8 @@ export type ButtonProps = {
   handleClick?: MouseEventHandler<HTMLButtonElement>;
   purpose?: 'primary' | 'secondary' | 'subtle';
   hint?: 'positive' | 'negative';
-  disabled?: boolean;
-  iconOnly?: boolean;
+  disabled?: boolean | string;
+  iconOnly?: boolean | string;
   iconStart?: ComponentChildren;
   iconEnd?: ComponentChildren;
   className?: string;
@@ -86,6 +87,12 @@ export type ButtonProps = {
   underline?: 'none' | 'hover';
   fullWidth?: boolean;
 } & ButtonHTMLAttributes;
+
+const toIcon = (icon?: ComponentChildren) =>
+  typeof icon === 'string' ? <MaterialIcon name={icon} /> : icon;
+
+const toBoolean = (value?: boolean | string) =>
+  value === true || value === '' || value === 'true';
 
 const NLButton: AC<ButtonProps> = ({
   label,
@@ -104,17 +111,20 @@ const NLButton: AC<ButtonProps> = ({
   fullWidth = false,
   ...props
 }) => {
+  const isSubmit = type === 'submit';
+  const isDisabled = toBoolean(disabled);
+
   return (
     <Button
       {...props}
       type={type}
       purpose={purpose}
       hint={hint}
-      disabled={disabled}
-      iconOnly={iconOnly}
-      iconStart={iconStart}
-      iconEnd={iconEnd}
-      onClick={disabled ? undefined : handleClick}
+      {...(isSubmit ? { htmlDisabled: isDisabled } : { disabled: isDisabled })}
+      iconOnly={toBoolean(iconOnly)}
+      iconStart={toIcon(iconStart)}
+      iconEnd={toIcon(iconEnd)}
+      onClick={isDisabled ? undefined : handleClick}
       className={clsx(
         {
           ['nl-button--fullwidth']: fullWidth,
