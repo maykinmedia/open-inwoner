@@ -1,0 +1,4 @@
+Het openen van een zaaktype-configuratie in de admin kon traag zijn, omdat voor
+elk resultaattype een aparte aanvraag naar de catalogus werd gedaan om de
+"Externe naam (eSuite)" op te halen. Dit veld is uit de admin verwijderd,
+waardoor de pagina weer snel laadt.
