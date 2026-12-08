@@ -14,7 +14,13 @@
     {% textarea contact_form.question %}
     <div class="form__submit">
         {% button_row %}
-            {% button text=_("Vraag versturen") id="submit_contact" type="submit" disabled=True primary=True name="contact_form_submit" %}
+        <nl-button
+            label="{% trans 'Vraag versturen' %}"
+            purpose="primary"
+            type="submit"
+            name="contact_form_submit"
+            disabled>
+        </nl-button>
         {% endbutton_row %}
     </div>
 {% endrender_form %}
