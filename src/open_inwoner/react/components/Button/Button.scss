@@ -23,6 +23,8 @@
 //   }
 // }
 
+@use '@nl-design-system-candidate/button-css/button.scss';
+
 .nl-button.nl-button--fullwidth {
   display: block;
   inline-size: 100%;

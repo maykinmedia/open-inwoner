@@ -10,11 +10,11 @@ export class DisableContactFormButton {
     this.form = form;
     this.subjectSelect = this.form.querySelector('select');
     this.contactTextarea = this.form.querySelector('textarea');
-    this.submitButton = this.form.querySelector<HTMLButtonElement>(
-      'button[type="submit"]'
-    );
+    this.submitButton =
+      this.form.querySelector<HTMLElement>('nl-button[type="submit"]') ||
+      this.form.querySelector<HTMLElement>('button[type="submit"]');
 
-    if (this.submitButton && (this.contactTextarea || this.contactTextarea)) {
+    if (this.submitButton && (this.contactTextarea || this.subjectSelect)) {
       this.bindEvents();
     }
   }
@@ -44,10 +44,16 @@ export class DisableContactFormButton {
 
     if (this.isFormValid) {
       this.submitButton.removeAttribute('disabled');
-      this.submitButton.classList.remove('button--disabled');
+      this.submitButton.classList.remove(
+        'button--disabled',
+        'nl-button--disabled'
+      );
     } else {
       this.submitButton.setAttribute('disabled', 'true');
-      this.submitButton.classList.add('button--disabled');
+      this.submitButton.classList.add(
+        'button--disabled',
+        'nl-button--disabled'
+      );
     }
   }
 }

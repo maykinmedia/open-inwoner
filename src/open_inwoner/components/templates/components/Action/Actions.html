@@ -87,7 +87,11 @@
                         {% get_action_delete_url action=action plan=plan as action_url %}
                         {% render_form form=form method="POST" form_action=action_url extra_classes="confirm" spaceless=True data_confirm_title=_("Weet u zeker dat u deze actie wilt verwijderen?") data_confirm_cancel=_("Nee, annuleren") data_confirm_default=_("Ja, verwijderen") %}
                             {% csrf_token %}
-                            {% button icon="delete" text=_("Verwijderen") icon_outlined=True transparent=True %}
+                            <nl-button
+                                label="{% trans 'Verwijderen' %}"
+                                purpose="subtle"
+                                icon-start="delete">
+                            </nl-button>
                         {% endrender_form %}
                         {% button icon="file-pdf" text=_("Export to PDF") href="profile:action_export" uuid=action.uuid icon_outlined=True transparent=True %}
                     </div>
