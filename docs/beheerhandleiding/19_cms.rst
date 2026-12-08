@@ -407,9 +407,6 @@ U heeft op de website diverse mogelijkheden om pagina's te bewerken, aan te make
 | **Configuratie Mijn Profiel...**
 | Alleen beschikbaar op de pagina die aan de applicatie Profiel gekoppeld is. U kunt hier de onderdelen van Mijn Profiel in- of uitschakelen: Mijn gegevens, Gekozen onderwerpen, Begeleiders, Mijn netwerkcontacten, Zelfdiagnose, Acties, Mijn meldingen, Mijn vragen, Mijn uitkeringen, Nieuwsbrieven en Mijn afspraken.
 
-| **Configuratie Mijn Afval...**
-| Alleen beschikbaar op de pagina die aan de applicatie Mijn Afval gekoppeld is. U kunt hier de paginatitel en paginabeschrijving van Mijn Afval instellen.
-
 De opties om de publicatie van een pagina ongedaan te maken of een conceptversie weg te gooien vindt u niet meer in dit menu, maar in het versiemenu (zie :ref:`hoofdstuk 19.2.3 <hoofdstuk-19-2-3>`) en in de versiegeschiedenis (zie :ref:`hoofdstuk 19.1.11 <hoofdstuk-19-1-11>`).
 
 
@@ -1036,7 +1033,7 @@ U maakt een onderdeel beschikbaar door een pagina aan te maken, onder Geavanceer
    * - Mijn uitkeringen app
      - Mijn uitkeringen: de maandspecificaties en jaaropgaven van uitkeringen.
    * - Mijn Afval app
-     - Mijn Afval: de afvalgegevens van de gebruiker. Titel en beschrijving instellen via :guilabel:`Pagina` > :guilabel:`Configuratie Mijn Afval...`, zie :ref:`hoofdstuk 19.2.2 <hoofdstuk-19-2-2>`. De koppeling met Open Afval stelt u in bij :ref:`hoofdstuk 7.1 <hoofdstuk-7-1>`.
+     - Mijn Afval: de afvalgegevens van de gebruiker. De paginatitel is de titel van de CMS-pagina. De koppeling met Open Afval stelt u in bij :ref:`hoofdstuk 7.1 <hoofdstuk-7-1>`.
    * - OpenKlant applicatie
      - Het contactformulier, zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`.
 

@@ -1,15 +1,12 @@
 {% extends "master.html" %}
 {% load i18n grid_tags %}
 
-{% block title %}{{ page_heading }} - {{ site_name }}{% endblock %}
+{% block title %}{{ page_title }} - {{ site_name }}{% endblock %}
 
 {% block content %}
     {% render_grid %}
         {% render_column start=1 span=12 %}
-            <h1 class="utrecht-heading-1" id="title">{{ page_heading }}</h1>
-            {% if page_description %}
-                <nl-paragraph>{{ page_description }}</nl-paragraph>
-            {% endif %}
+            <h1 class="utrecht-heading-1" id="title">{{ page_title }}</h1>
             {% if filter_options %}
                 {# Filter Component #}
                 {{ filter_options|json_script:"filter_options" }}
