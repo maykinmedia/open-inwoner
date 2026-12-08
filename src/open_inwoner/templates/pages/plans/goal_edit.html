@@ -14,7 +14,11 @@
                 {% input form.goal %}
                 {% input form.description %}
                 <div class="form__actions form__actions--fullwidth">
-                    {% button text=_("Aanpassen") primary=True type="submit" %}
+                    <nl-button
+                        label="{% trans 'Aanpassen' %}"
+                        purpose="primary"
+                        type="submit">
+                    </nl-button>
                     {% button href=plan.get_absolute_url icon="west" text=_("Terug naar ")|add:plan.title icon_outlined=True transparent=True %}
                 </div>
             {% endrender_form %}
