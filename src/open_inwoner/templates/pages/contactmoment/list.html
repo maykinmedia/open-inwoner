@@ -100,7 +100,14 @@
 
                                 <div class="form__submit">
                                     {% button_row %}
-                                        {% button text=_("Vraag versturen") icon="east" icon_position="after" icon_outlined=True id="submit_question" type="submit" disabled=True primary=True name="question_form_submit" %}
+                                    <nl-button
+                                        label="{% trans 'Vraag versturen' %}"
+                                        purpose="primary"
+                                        type="submit"
+                                        name="contact_form_submit"
+                                        icon-end="arrow_forward"
+                                        disabled>
+                                    </nl-button>
                                     {% endbutton_row %}
                                 </div>
                             {% endrender_form %}
