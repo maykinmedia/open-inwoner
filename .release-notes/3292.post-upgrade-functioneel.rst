@@ -1,0 +1,5 @@
+De omschrijvingen boven het contactformulier worden niet langer via een plugin
+op de contactpagina beheerd, maar in de Pagina instellingen van die pagina,
+onder 'Contactformulier'. Ze horen bij de versie van de pagina en zijn zichtbaar
+zodra die is gepubliceerd. Bestaande omschrijvingen worden automatisch
+overgenomen.

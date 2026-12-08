@@ -1,9 +1,14 @@
+import functools
+
 from django import forms
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from cms.admin.forms import ChangePageForm
+from cms.extensions import PageContentExtension
+from cms.models import PageContent
 
 from open_inwoner.cms.navigation.conditions import USER_CONDITIONS
 from open_inwoner.cms.navigation.manifest import section_choices, user_conditions_for
@@ -166,3 +171,78 @@ class PageSettingsForm(ChangePageForm):
         extension.save()
 
         return page_content
+
+
+class AppPageSettingsForm(PageSettingsForm):
+    """
+    The "Page settings" of a page whose app has settings of its own. Use
+    `page_settings_form_for` to get the form for the settings of an app.
+    """
+
+    app_settings_model: type[PageContentExtension]
+    app_settings_fields: tuple[str, ...]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        app_settings = self.app_settings_model.objects.filter(
+            extended_object=self.instance
+        ).first()
+        if app_settings is not None:
+            # the values as the form fields take them, as in a model form
+            initial = forms.model_to_dict(app_settings, self.app_settings_fields)
+            for name, value in initial.items():
+                self.fields[name].initial = value
+
+    def save(self, commit=True):
+        # not fields of the page content, as in `PageSettingsForm`
+        app_settings = {
+            name: self.cleaned_data.pop(name) for name in self.app_settings_fields
+        }
+
+        page_content = super().save(commit=commit)
+
+        self.app_settings_model.objects.update_or_create(
+            extended_object=page_content, defaults=app_settings
+        )
+        return page_content
+
+
+@functools.cache
+def page_settings_form_for(
+    model: type[PageContentExtension],
+) -> type[AppPageSettingsForm]:
+    """
+    The "Page settings" with a section for the settings in `model`, which an app
+    declares as the `page_settings` of its apphook.
+    """
+    fields = forms.fields_for_model(model)
+
+    taken = {
+        *PageSettingsForm.base_fields,
+        *(field.name for field in PageContent._meta.get_fields()),
+    }
+    if clashes := taken & set(fields):
+        raise ImproperlyConfigured(
+            f"{model._meta.label} has fields with the name of a page setting: "
+            f"{', '.join(sorted(clashes))}"
+        )
+
+    class Meta(PageSettingsForm.Meta):
+        # shown when the settings are read-only
+        labels = {name: field.label for name, field in fields.items()}
+
+    return type(PageSettingsForm)(
+        f"{model.__name__}PageSettingsForm",
+        (AppPageSettingsForm,),
+        {
+            **fields,
+            "__module__": __name__,
+            "Meta": Meta,
+            "app_settings_model": model,
+            "app_settings_fields": tuple(fields),
+            "fieldsets": (
+                *PageSettingsForm.fieldsets,
+                (model._meta.verbose_name, {"fields": tuple(fields)}),
+            ),
+        },
+    )

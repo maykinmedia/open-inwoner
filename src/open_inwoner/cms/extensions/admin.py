@@ -1,20 +1,24 @@
 from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.utils import display_for_field, display_for_value, unquote
+from django.core.exceptions import ImproperlyConfigured
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from cms.admin.pageadmin import PageContentAdmin
 from cms.extensions import PageExtensionAdmin
+from django_prosemirror.fields import ProsemirrorFieldDocument
 from djangocms_versioning import versionables
 from djangocms_versioning.constants import DRAFT, PUBLISHED
 from djangocms_versioning.helpers import version_list_url
 from djangocms_versioning.models import Version
 
 from open_inwoner.cms.navigation.manifest import section_choices
+from open_inwoner.components.templatetags.render_tags import prosemirror_content
 
 from .constants import Icons
 from .forms import (
@@ -22,8 +26,10 @@ from .forms import (
     PLACEMENT_FIELDS,
     PageSettingsForm,
     condition_label,
+    page_settings_form_for,
 )
 from .models import CommonExtension, PagePlacement
+from .services import app_settings_model
 
 # States that djangocms-versioning refuses to delete, see the `forbidden` check in
 # its VersionAdmin.delete_selected. Published content should be unpublished first,
@@ -272,3 +278,56 @@ def _get_fieldsets(self, request, obj=None):
 
 PageContentAdmin.get_form = _get_form
 PageContentAdmin.get_fieldsets = _get_fieldsets
+
+
+# A page whose app has settings of its own (`page_settings` of its apphook) gets a
+# form with those as well.
+_cms_get_form_class = PageContentAdmin.get_form_class
+# the settings that have a display method on the admin
+_app_setting_names: set[str] = set()
+
+
+def _app_setting_display(name: str):
+    """
+    How the setting `name` of the page's app shows when the page settings are
+    read-only, see `_page_setting_display`. The label comes from the form's Meta.
+    """
+
+    def display(self, page_content):
+        # looked up per page: several apps can have a setting with this name
+        model = app_settings_model(page_content.page)
+        settings = model.objects.filter(extended_object=page_content).first()
+        model_field = model._meta.get_field(name)
+        value = getattr(settings, name) if settings else model_field.get_default()
+        if isinstance(value, ProsemirrorFieldDocument):
+            if not value:
+                return self.get_empty_value_display()
+            return mark_safe(prosemirror_content(value))  # noqa: S308
+        return display_for_field(value, model_field, self.get_empty_value_display())
+
+    return display
+
+
+def _get_form_class(self, request, obj=None, **kwargs):
+    form_class = _cms_get_form_class(self, request, obj, **kwargs)
+    if form_class is not PageSettingsForm or obj is None:
+        return form_class
+    model = app_settings_model(obj.page)
+    if model is None:
+        return form_class
+
+    form_class = page_settings_form_for(model)
+    # only here, as the apphooks aren't loaded yet when this module is
+    for name in form_class.app_settings_fields:
+        if name in _app_setting_names:
+            continue
+        if hasattr(PageContentAdmin, name):
+            raise ImproperlyConfigured(
+                f"{model._meta.label}.{name} has the name of an admin attribute"
+            )
+        setattr(PageContentAdmin, name, _app_setting_display(name))
+        _app_setting_names.add(name)
+    return form_class
+
+
+PageContentAdmin.get_form_class = _get_form_class

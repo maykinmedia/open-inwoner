@@ -13,6 +13,7 @@ from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.navigation.manifest import section_choices
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.utils import page_setup
+from open_inwoner.openklant.models import ContactFormSettings
 
 
 @disable_admin_mfa()
@@ -121,3 +122,19 @@ class ReadOnlyPageSettingsTests(TestCase):
         self.assertEqual(settings["Footer"], "-")
         self.assertEqual(settings["Toegang"], "Iedereen")
         self.assertEqual(settings["Onderdeel"], "-")
+
+    def test_settings_of_app_shown(self):
+        Page.objects.filter(pk=self.home.pk).update(application_urls="OpenklantApphook")
+        ContactFormSettings.objects.create(
+            extended_object=PageContent.admin_manager.get(page=self.home),
+            description_anonymous_user="<p>Stel uw <strong>vraag</strong></p>",
+        )
+        anonymous, authenticated = (
+            str(ContactFormSettings._meta.get_field(name).verbose_name)
+            for name in ("description_anonymous_user", "description_authenticated_user")
+        )
+
+        settings = self._settings()
+
+        self.assertEqual(settings[anonymous], "Stel uw vraag")
+        self.assertEqual(settings[authenticated], "-")
