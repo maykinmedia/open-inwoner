@@ -2,11 +2,11 @@ from django.core.exceptions import PermissionDenied
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from cms.models import Page, PageContent
+from cms.models import PageContent
 from cms.plugin_base import CMSPluginBase
 from cms.plugin_pool import plugin_pool
-from djangocms_versioning.constants import PUBLISHED
 
+from open_inwoner.cms.utils.page_display import get_published_contact_form_page
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant.models import KlantenSysteemConfig
 
@@ -37,15 +37,9 @@ class FooterPagesPlugin(CMSPluginBase):
                 )
             ]
 
-        contact_form_page_ids = PageContent._original_manager.filter(
-            template="cms/contactform/form_outer.html",
-            versions__state=PUBLISHED,
-        ).values_list("page_id", flat=True)
-        contact_form_pages = Page.objects.filter(id__in=contact_form_page_ids)
-
-        # Use the first page if it exists
-        if contact_form_pages.exists() and klant_config.contact_registration_enabled:
-            cms_pages.insert(0, contact_form_pages.first())
+        contact_form_page = get_published_contact_form_page()
+        if contact_form_page and klant_config.contact_registration_enabled:
+            cms_pages.insert(0, contact_form_page)
 
         context["cms_pages"] = cms_pages
         return context

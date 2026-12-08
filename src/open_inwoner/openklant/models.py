@@ -3,7 +3,10 @@ from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
+from cms.models import CMSPlugin
 from django_jsonform.models.fields import ArrayField
+from django_prosemirror.fields import ProsemirrorModelField
+from django_prosemirror.schema import MarkType, NodeType
 from ordered_model.models import OrderedModel, OrderedModelManager
 from solo.models import SingletonModel
 from zgw_consumers.constants import APITypes
@@ -524,3 +527,41 @@ class DigitaalAdresOpenKlantMapping(models.Model):
 
     def __str__(self):
         return f"{self.digital_address} → {self.ok_uuid}"
+
+
+class ContactFormConfig(CMSPlugin):
+    """
+    Legacy model of the removed contact form plugin.
+
+    Only kept until its data has been migrated to `ContactFormAppConfig`; to
+    be removed together with its table.
+    """
+
+    description_authenticated_user = ProsemirrorModelField(
+        _("Description authenticated users"),
+        allowed_node_types=[NodeType.HARD_BREAK, NodeType.PARAGRAPH],
+        allowed_mark_types=[
+            MarkType.STRONG,
+            MarkType.ITALIC,
+            MarkType.UNDERLINE,
+            MarkType.LINK,
+        ],
+        null=True,
+        blank=True,
+        help_text=_("Description of the contact form for authenticated users"),
+    )
+    description_anonymous_user = ProsemirrorModelField(
+        _("Description anonymous users"),
+        allowed_node_types=[NodeType.HARD_BREAK, NodeType.PARAGRAPH],
+        allowed_mark_types=[
+            MarkType.STRONG,
+            MarkType.ITALIC,
+            MarkType.UNDERLINE,
+            MarkType.LINK,
+        ],
+        null=True,
+        blank=True,
+        help_text=_(
+            "Description of the contact form for anonymous/non-authenticated users"
+        ),
+    )

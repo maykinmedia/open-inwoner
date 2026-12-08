@@ -36,6 +36,7 @@ from open_inwoner.configurations.bootstrap.cms import (
     CMSPagesConfigurationModel,
     CMSPagesConfigurationStep,
 )
+from open_inwoner.openklant.cms_appconfig import ContactFormAppConfig
 from open_inwoner.openklant.cms_apps import OpenklantApphook
 
 BASE_DIR = Path(__file__).parent / "files"
@@ -167,6 +168,16 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertFalse(profile_page_is_published())
         self.assertEqual(Page.objects.count(), 2)
+
+    def test_contact_page_gets_app_config(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            yaml_source=CMS_PAGES_STEP_MULTIPLE_PAGES,
+        )
+
+        page = Page.objects.get(application_urls="OpenklantApphook")
+        config = ContactFormAppConfig.objects.get()
+        self.assertEqual(config.namespace, page.application_namespace)
 
     def test_enabled_pages_have_default_extension_values(self):
         execute_single_step(

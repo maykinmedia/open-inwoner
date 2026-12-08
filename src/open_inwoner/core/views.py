@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.translation import get_language, gettext as _
 
 import structlog
-from cms.models import Page, PageContent
+from cms.models import PageContent
 from djangocms_versioning.constants import PUBLISHED
 
 from open_inwoner.accounts.models import User
@@ -14,6 +14,7 @@ from open_inwoner.cms.utils.page_display import (
     benefits_page_is_published,
     case_page_is_published,
     collaborate_page_is_published,
+    get_published_contact_form_page,
     inbox_page_is_published,
     products_page_is_published,
     profile_page_is_published,
@@ -151,13 +152,9 @@ def _get_footer_pages(is_authenticated: bool) -> list:
     cms_footer_pages = list(config.get_ordered_cms_pages())
 
     # Add contact form page at the beginning if enabled
-    contact_form_page_ids = PageContent._original_manager.filter(
-        template="cms/contactform/form_outer.html",
-        versions__state=PUBLISHED,
-    ).values_list("page_id", flat=True)
-    contact_form_pages = Page.objects.filter(id__in=contact_form_page_ids)
-    if contact_form_pages.exists() and klant_config.contact_registration_enabled:
-        cms_footer_pages.insert(0, contact_form_pages.first())
+    contact_form_page = get_published_contact_form_page()
+    if contact_form_page and klant_config.contact_registration_enabled:
+        cms_footer_pages.insert(0, contact_form_page)
 
     # Filter out auth-required pages for anonymous users
     if not is_authenticated:
