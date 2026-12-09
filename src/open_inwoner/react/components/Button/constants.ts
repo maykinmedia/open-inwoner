@@ -12,6 +12,8 @@ export const BUTTON_DEFINITION: WebComponentDefinition<
     'hint',
     'type',
     'name',
+    'value',
+    'form',
     'disabled',
     'iconOnly',
     'iconStart',

@@ -68,7 +68,12 @@
 
             <div class="form__actions form__actions--fullwidth">
                 {% if form.any_notifications_enabled or form.case_notification_channel %}
-                    {% button text=_("Sla wijzigingen op") primary=True type="submit" form_id="change-notifications" %}
+                    <nl-button
+                        label="{% trans 'Sla wijzigingen op' %}"
+                        purpose="primary"
+                        type="submit"
+                        form="change-notifications">
+                    </nl-button>
                 {% endif %}
                 {% button href="profile:detail" icon="west" text=_("Terug naar Mijn profiel") icon_outlined=True transparent=True %}
             </div>
