@@ -193,6 +193,13 @@ class ClaimedSectionsTests(SimpleTestCase):
 
 
 class BuildMainMenuTests(SimpleTestCase):
+    def test_home_keeps_its_own_icon(self):
+        home = replace(HOME, icon="cottage")
+
+        items = build_main_menu(home, [], ON_HOME)
+
+        self.assertEqual(items[0].icon, "cottage")
+
     def test_home_followed_by_children(self):
         location = Location(path="/cases/", view_name="cases:index")
 
@@ -201,7 +208,7 @@ class BuildMainMenuTests(SimpleTestCase):
         self.assertEqual(
             items,
             (
-                NavItem(key="page:1", label="Home", href="/"),
+                NavItem(key="page:1", label="Home", href="/", icon="home"),
                 NavItem(
                     key="page:2",
                     label="Mijn zaken",
