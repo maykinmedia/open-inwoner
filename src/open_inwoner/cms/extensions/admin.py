@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import admin, messages
-from django.contrib.admin.utils import unquote
+from django.contrib.admin.utils import display_for_field, display_for_value, unquote
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -14,9 +14,11 @@ from djangocms_versioning.constants import DRAFT, PUBLISHED
 from djangocms_versioning.helpers import version_list_url
 from djangocms_versioning.models import Version
 
+from open_inwoner.cms.navigation.manifest import section_choices
+
 from .constants import Icons
-from .forms import PageSettingsForm
-from .models import CommonExtension
+from .forms import PAGE_OPTION_FIELDS, PLACEMENT_FIELDS, PageSettingsForm
+from .models import CommonExtension, PagePlacement
 
 # States that djangocms-versioning refuses to delete, see the `forbidden` check in
 # its VersionAdmin.delete_selected. Published content should be unpublished first,
@@ -173,3 +175,53 @@ admin.site.register(CommonExtension, CommonExtensionAdmin)
 # class rather than by registering a subclass: djangocms-versioning replaces the
 # registered admin with a subclass of its own, which inherits this.
 PageContentAdmin.change_form = PageSettingsForm
+
+
+def _page_setting_display(name: str, model, settings_of):
+    """
+    How the setting `name` shows when the page settings are read-only (e.g. for
+    published content): the field is not on the page content, so the admin finds
+    it as a method of the same name, read from the `model` instance that
+    `settings_of(page_content)` returns.
+    """
+    model_field = model._meta.get_field(name)
+
+    @admin.display(description=PageSettingsForm.base_fields[name].label)
+    def display(self, page_content):
+        settings = settings_of(page_content)
+        value = getattr(settings, name) if settings else model_field.get_default()
+        if name == "section":
+            # the choices are only known once the apphooks are loaded
+            return display_for_value(
+                dict(section_choices()).get(value, value),
+                self.get_empty_value_display(),
+            )
+        return display_for_field(value, model_field, self.get_empty_value_display())
+
+    return display
+
+
+for _name in PLACEMENT_FIELDS:
+    setattr(
+        PageContentAdmin,
+        _name,
+        _page_setting_display(
+            _name,
+            PagePlacement,
+            lambda content: PagePlacement.objects.filter(
+                extended_object=content
+            ).first(),
+        ),
+    )
+for _name in PAGE_OPTION_FIELDS:
+    setattr(
+        PageContentAdmin,
+        _name,
+        _page_setting_display(
+            _name,
+            CommonExtension,
+            lambda content: CommonExtension.objects.filter(
+                extended_object=content.page
+            ).first(),
+        ),
+    )
