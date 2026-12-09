@@ -85,10 +85,10 @@ def desktop_sidebar_allowed(location: Location, *, is_authenticated: bool) -> bo
     return is_authenticated and not location.is_flow
 
 
-def fills_desktop_sidebar(main_menu: Sequence[NavItem], home: CMSPageEntry) -> bool:
+def lists_more_than_home(main_menu: Sequence[NavItem], home: CMSPageEntry) -> bool:
     """
-    Whether the main menu warrants the desktop sidebar: not when at most the
-    homepage would be listed.
+    Whether the main menu lists anything besides the homepage: at most the
+    homepage warrants neither the desktop sidebar nor the mobile menu.
     """
     home_key = _page_key(home)
     return any(item.key != home_key for item in main_menu)

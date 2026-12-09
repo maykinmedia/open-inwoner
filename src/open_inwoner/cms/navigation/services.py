@@ -160,7 +160,22 @@ class RequestNavigation:
         if self._cms_page_tree is None:
             return False
         home, _children = self._cms_page_tree
-        return builders.fills_desktop_sidebar(self.main_menu, home)
+        return builders.lists_more_than_home(self.main_menu, home)
+
+    @cached_property
+    def has_mobile_menu(self) -> bool:
+        """
+        Whether the mobile menu (and its button) is shown: not on flows, and
+        only with pages besides the homepage, or topics, to offer.
+        """
+        if not self.show_main_menu:
+            return False
+        if self.topics:
+            return True
+        if self._cms_page_tree is None:
+            return False
+        home, _children = self._cms_page_tree
+        return builders.lists_more_than_home(self.main_menu, home)
 
     @cached_property
     def has_counters(self) -> bool:
