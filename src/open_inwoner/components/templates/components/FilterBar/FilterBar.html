@@ -6,14 +6,23 @@
         <div class="filter-bar__mobile-controls">
             {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True extra_classes="show-controls" %}
             <div class="form__reset--mobile form__actions--fullwidth form__actions--reset">
-                <button class="button button--primary button--transparent" type="button" name="" value="" title="Wis alle filters" aria-label="Wis alle filters" id="resetAllFilters">
-                    Wis alle filters
-                </button>
+                <nl-button
+                id="resetAllFilters"
+                label="{% trans 'Wis alle filters' %}"
+                purpose="subtle"
+                type="button">
+            </nl-button>
             </div>
         </div>
         <div class="filter-bar__mobile-button">
             <p class="filter-bar__heading">Filters</p>
-            {% button icon="filter_alt" text=_("Filters") icon_outlined=True transparent=True extra_classes="show-modal" %}
+            <nl-button
+                class="show-modal"
+                class-name="show-modal"
+                label="{% trans 'Filters' %}"
+                purpose="subtle"
+                icon-start="filter_alt">
+            </nl-button>
             <p class="filter-bar__status-text">Status</p>
         </div>
         <form class="form filter-bar__form" method="{{ method }}"
