@@ -13,6 +13,9 @@ from open_inwoner.cms.products.cms_apps import ProductsApphook
 # The page whose children make up the main menu
 HOME_REVERSE_ID = "home"
 
+# The menu icon of the homepage when it has none of its own
+HOME_ICON = "home"
+
 # The page that lists the topics: menus show the topics there
 TOPICS_PAGE_APPHOOK = ProductsApphook.__name__
 

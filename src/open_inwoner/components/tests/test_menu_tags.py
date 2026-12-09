@@ -83,7 +83,7 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         return {
             "href": self.home_page.get_absolute_url(),
             "label": "Home",
-            "icon": None,
+            "icon": "home",
             "current": current,
             "counter": None,
         }

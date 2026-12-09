@@ -7,7 +7,7 @@ menu or URL resolving.
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 
-from .constants import TOPICS_PAGE_APPHOOK
+from .constants import HOME_ICON, TOPICS_PAGE_APPHOOK
 from .types import (
     ActionEntry,
     CMSPageEntry,
@@ -68,9 +68,11 @@ def build_main_menu(
     """
     The main menu: the homepage followed by the pages below it, those set to be
     in the main menu ("in navigation"). Shown in the mobile menu, and on desktop
-    as the sidebar (see `show_desktop_sidebar`).
+    as the sidebar (see `show_desktop_sidebar`). The homepage has a house icon
+    unless it has an icon of its own.
     """
     claimed = claimed_sections(children)
+    home = replace(home, icon=home.icon or HOME_ICON)
     pages = _main_menu_pages((home, *children))
     return tuple(_page_item(page, location, claimed) for page in pages)
 
