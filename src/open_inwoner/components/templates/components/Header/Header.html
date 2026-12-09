@@ -45,7 +45,7 @@
             {% if site_navigation.show_main_menu %}
             <nav class="primary-navigation primary-navigation--mobile" aria-label="Hoofd navigatie">
                 <ul class="primary-navigation__list">
-                    {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu top=True %}
+                    {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu %}
 
                     {# topics without a products page in the menu to list them under #}
                     {% if site_navigation.topics and not site_navigation.topics_key %}
