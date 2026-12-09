@@ -3,7 +3,6 @@ import { useState } from 'preact/hooks';
 import clsx from 'clsx';
 import { Button } from '../Button';
 import { Input } from '../Input';
-import { MaterialIcon } from '../MaterialIcon';
 import './Search.scss';
 import { useIsMobile } from '@react/lib/hooks';
 
