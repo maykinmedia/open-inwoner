@@ -57,16 +57,14 @@
   }
 
   &__mobile-button {
-    .button.show-modal {
+    .nl-button.show-modal {
       padding: var(--spacing-medium);
       margin-top: 0;
+      text-decoration: underline;
 
       & [class*='icons'] {
+        display: inline-block;
         text-decoration: none;
-      }
-
-      .button__inner-text {
-        text-decoration: underline;
       }
     }
 
@@ -162,7 +160,7 @@
       }
     }
 
-    .button.show-modal {
+    nl-button.show-modal {
       display: none;
     }
 
