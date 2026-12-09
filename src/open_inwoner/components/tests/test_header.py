@@ -389,7 +389,16 @@ class MobileMainMenuTest(TestCase):
         doc = PyQuery(self.client.get("/").content)
         return doc.find(".primary-navigation--mobile[aria-label='Hoofd navigatie']")
 
+    def _add_page(self, title="Over ons"):
+        page = api.create_page(
+            title, "cms/fullwidth.html", "nl", parent=self.home, in_navigation=True
+        )
+        publish_page(page, "nl")
+        return page
+
     def test_home_comes_first_with_home_icon(self):
+        self._add_page()
+
         menu = self._mobile_menu()
 
         first_link = menu.find("li a").eq(0)
@@ -412,6 +421,24 @@ class MobileMainMenuTest(TestCase):
         self.assertEqual(
             [link.attrib["href"] for link in nested], [team.get_absolute_url()]
         )
+
+    def test_menu_button_with_pages_besides_home(self):
+        # also for anonymous users from whom the topics are hidden
+        config = SiteConfiguration.get_solo()
+        config.hide_categories_from_anonymous_users = True
+        config.save()
+        self._add_page()
+
+        doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(len(doc.find(".header__button")), 1)
+        self.assertEqual(len(self._mobile_menu()), 1)
+
+    def test_no_menu_button_with_home_alone(self):
+        doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(len(doc.find(".header__button")), 0)
+        self.assertEqual(len(self._mobile_menu()), 0)
 
     def test_topics_listed_under_products_page_with_its_title(self):
         products = create_apphook_page(

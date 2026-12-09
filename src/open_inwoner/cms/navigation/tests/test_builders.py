@@ -11,9 +11,9 @@ from open_inwoner.cms.navigation.builders import (
     build_topics,
     claimed_sections,
     desktop_sidebar_allowed,
-    fills_desktop_sidebar,
     has_counters,
     is_current_page,
+    lists_more_than_home,
     topics_page_key,
 )
 from open_inwoner.cms.navigation.types import (
@@ -280,30 +280,28 @@ class BuildMainMenuTests(SimpleTestCase):
         )
 
 
-class FillsDesktopSidebarTests(SimpleTestCase):
+class ListsMoreThanHomeTests(SimpleTestCase):
     def test_main_menu_with_pages_below_home(self):
         main_menu = build_main_menu(HOME, [CASES], ON_HOME)
 
-        self.assertTrue(fills_desktop_sidebar(main_menu, HOME))
+        self.assertTrue(lists_more_than_home(main_menu, HOME))
 
     def test_main_menu_without_homepage(self):
         home = replace(HOME, in_main_menu=False)
         main_menu = build_main_menu(home, [CASES], ON_HOME)
 
-        self.assertTrue(fills_desktop_sidebar(main_menu, home))
+        self.assertTrue(lists_more_than_home(main_menu, home))
 
     def test_home_alone(self):
-        self.assertFalse(
-            fills_desktop_sidebar(build_main_menu(HOME, [], ON_HOME), HOME)
-        )
+        self.assertFalse(lists_more_than_home(build_main_menu(HOME, [], ON_HOME), HOME))
 
     def test_home_with_only_pages_outside_main_menu(self):
         self.assertFalse(
-            fills_desktop_sidebar(build_main_menu(HOME, [PROFILE], ON_HOME), HOME)
+            lists_more_than_home(build_main_menu(HOME, [PROFILE], ON_HOME), HOME)
         )
 
     def test_no_main_menu(self):
-        self.assertFalse(fills_desktop_sidebar((), HOME))
+        self.assertFalse(lists_more_than_home((), HOME))
 
 
 class TopicsTests(SimpleTestCase):

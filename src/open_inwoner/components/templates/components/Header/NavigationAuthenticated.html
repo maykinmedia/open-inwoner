@@ -1,6 +1,6 @@
 {% load i18n form_tags icon_tags link_tags string_tags custom_session_tags menu_tags button_tags %}
 
-{% if request.user.is_authenticated %}
+{% if site_navigation.is_authenticated %}
 
     <nav class="primary-navigation primary-navigation--desktop primary-navigation__authenticated" aria-label="Navigatie na inloggen">
         <ul class="primary-navigation__list">
