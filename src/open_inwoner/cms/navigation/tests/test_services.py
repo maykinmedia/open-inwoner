@@ -2,6 +2,7 @@ from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import resolve, reverse
 
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.accounts.tests.factories import (
@@ -17,7 +18,7 @@ from open_inwoner.cms.navigation.services import (
     _collect_account_actions,
     _is_listed,
 )
-from open_inwoner.cms.navigation.types import TopicEntry
+from open_inwoner.cms.navigation.types import CMSPageEntry, TopicEntry
 from open_inwoner.configurations.models import SiteConfiguration
 
 
@@ -107,6 +108,49 @@ class TopicsTests(TestCase):
 
         self.assertEqual(self._topic_keys(AnonymousUser()), [])
         self.assertEqual(self._topic_keys(UserFactory()), ["topic:afval"])
+
+
+HOME_PAGE = CMSPageEntry(id=1, title="Home", href="/", url_name="pages-root")
+ABOUT_PAGE = CMSPageEntry(
+    id=2, title="Over ons", href="/over-ons/", url_name="pages-details-by-slug"
+)
+
+
+@mock.patch("open_inwoner.cms.navigation.services._collect_topics", return_value=[])
+class MobileMenuTests(TestCase):
+    def _has_mobile_menu(self, children, *, path="/") -> bool:
+        request = RequestFactory().get(path)
+        request.user = AnonymousUser()
+        request.resolver_match = resolve(path)
+        with mock.patch(
+            "open_inwoner.cms.navigation.services._collect_cms_page_tree",
+            return_value=(HOME_PAGE, children),
+        ):
+            return RequestNavigation(request).has_mobile_menu
+
+    def test_shown_with_pages_besides_home(self, _topics):
+        # also for anonymous users from whom the topics are hidden
+        config = SiteConfiguration.get_solo()
+        config.hide_categories_from_anonymous_users = True
+        config.save()
+
+        self.assertTrue(self._has_mobile_menu([ABOUT_PAGE]))
+
+    def test_shown_with_topics_only(self, _topics):
+        _topics.return_value = [
+            TopicEntry(slug="afval", name="Afval", href="/onderwerpen/afval/")
+        ]
+
+        with mock.patch.dict(
+            requirements.REQUIREMENTS, {"products_published": lambda: True}
+        ):
+            self.assertTrue(self._has_mobile_menu([]))
+
+    def test_not_shown_with_home_alone(self, _topics):
+        self.assertFalse(self._has_mobile_menu([]))
+
+    def test_not_shown_on_flows(self, _topics):
+        self.assertFalse(self._has_mobile_menu([ABOUT_PAGE], path=reverse("login")))
 
 
 # a page of this app is listed when "req" is met and (unless switched off for

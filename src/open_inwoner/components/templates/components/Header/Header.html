@@ -7,18 +7,18 @@
 <header class="header" aria-label="Navigatie header">
     <div class="header__container">
         <div class="header__menu">
-        {% if site_navigation.show_main_menu %}{% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
+        {% if site_navigation.has_mobile_menu %}
             <button class="header__button" aria-expanded="false">
                 <span class="header__menu-icon">
                     <span class="closed">{% trans "Menu" %}</span>
                     <span class="open">{% trans "Sluiten" %}</span>
                 </span>
             </button>
-        {% endif %}{% endif %}
+        {% endif %}
         {% firstof config.logo.default_alt_text config.name as logo_alt_text %}
         {% include "components/Logo/Logo.html" with src=config.logo.file.url alt=logo_alt_text svg_height=75 only %}
 
-        {% if request.user.is_authenticated %}
+        {% if site_navigation.is_authenticated %}
         <span class="nav-login__icon nav-login__icon--authenticated">
             {% button text="" title=_("Accountmenu") icon="how_to_reg" icon_position="before" transparent=True icon_outlined=True id="openMobileSettings" %}
         <span class="sr-only">{% trans "U bent ingelogd." %}</span>
@@ -41,8 +41,8 @@
                 {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True id="closeMobileNav" %}
             </div>
 
-            {# no main menu on flows, as on desktop #}
-            {% if site_navigation.show_main_menu %}
+            {# no main menu on flows, as on desktop, nor without anything to offer #}
+            {% if site_navigation.has_mobile_menu %}
             <nav class="primary-navigation primary-navigation--mobile" aria-label="Hoofd navigatie">
                 <ul class="primary-navigation__list">
                     {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu %}
