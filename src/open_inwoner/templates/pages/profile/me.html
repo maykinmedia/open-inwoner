@@ -152,7 +152,12 @@
                 {% endwith %}
 
                 {% button_row %}
-                    {% button text=_("Opslaan") type="submit" icon_position="before" icon_outlined=True extra_classes="button--primary" name="newsletter-submit" %}
+                    <nl-button
+                        label="{% trans 'Opslaan' %}"
+                        purpose="primary"
+                        type="submit"
+                        name="newsletter-submit">
+                    </nl-button>
                 {% endbutton_row %}
             </form>
     </section>
@@ -343,7 +348,13 @@
             {% render_form form=form method="POST" id="delete-form" extra_classes="confirm" spaceless=True data_confirm_title=_("Weet u zeker dat u uw profiel wilt verwijderen?") data_confirm_text=_("Hiermee worden alleen uw persoonlijke voorkeuren binnen deze MijnOmgeving verwijderd. Uw persoonsgegevens en uw zaken worden niet verwijderd.") data_confirm_cancel=_("Nee, annuleren") data_confirm_default=_("Ja, verwijderen") %}
             {% csrf_token %}
                 {% button_row %}
-                    {% button text=_("Profiel verwijderen") icon="delete" icon_position="before" icon_outlined=True transparent=True extra_classes="button--spaceless button--error" %}
+                    <nl-button
+                        label="{% trans 'Profiel verwijderen' %}"
+                        purpose="subtle"
+                        hint="negative"
+                        icon-start="delete"
+                        class-name="nl-button--spaceless nl-button--error">
+                    </nl-button>
                 {% endbutton_row %}
             {% endrender_form %}
     </section>

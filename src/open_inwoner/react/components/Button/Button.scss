@@ -25,9 +25,11 @@
 
 @use '@nl-design-system-candidate/button-css/button.scss';
 
-.nl-button.nl-button--fullwidth {
-  display: block;
-  inline-size: 100%;
+.nl-button {
+  &.nl-button--fullwidth {
+    display: block;
+    inline-size: 100%;
+  }
 
   &.nl-button--icon-lg {
     [class*='icons'],
@@ -39,5 +41,32 @@
 
   &.nl-button--underline-hover:hover {
     text-decoration: underline;
+  }
+
+  &.nl-button--spaceless {
+    --nl-button-padding-block-start: 0;
+    --nl-button-padding-block-end: 0;
+    --nl-button-padding-inline-start: 0;
+    --nl-button-padding-inline-end: 0;
+  }
+
+  &.nl-button--bordered {
+    --nl-button-default-background-color: transparent;
+    --nl-button-default-border-color: var(--color-primary);
+    --nl-button-default-color: var(--color-primary);
+
+    --nl-button-primary-background-color: transparent;
+    --nl-button-primary-border-color: var(--color-primary);
+    --nl-button-primary-color: var(--color-primary);
+
+    --nl-button-secondary-background-color: transparent;
+    --nl-button-secondary-border-color: var(--color-primary);
+    --nl-button-secondary-color: var(--color-primary);
+  }
+
+  &.nl-button--error {
+    --nl-button-subtle-negative-color: var(--color-red-notification);
+    --nl-button-subtle-negative-hover-color: var(--color-red-notification);
+    --nl-button-subtle-negative-active-color: var(--color-red-notification);
   }
 }

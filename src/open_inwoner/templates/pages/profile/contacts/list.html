@@ -30,7 +30,13 @@
                     {% render_form form=None method="POST" form_action=approval_url id="approval_form" spaceless=True show_notifications=True %}
                         {% csrf_token %}
                         {% button_row %}
-                            {% button text=_("Weigeren") name="contact_reject" secondary=True bordered=True %}
+                            <nl-button
+                                label="{% trans 'Weigeren' %}"
+                                purpose="secondary"
+                                type="submit"
+                                name="contact_reject"
+                                class-name="nl-button--bordered">
+                            </nl-button>
                             <nl-button
                                 label="{% trans 'Accepteren' %}"
                                 purpose="primary"
@@ -50,8 +56,23 @@
                             {% render_form form=None method="POST" form_action=approval_url id="approval_form" spaceless=True show_notifications=True %}
                                 {% csrf_token %}
                                 {% button_row %}
-                                    {% button text=_("Weigeren") name="contact_reject" value="reject" icon="close" icon_position="before" extra_classes="button--danger-borderless" %}
-                                    {% button text=_("Accepteren") name="contact_approve" value="approve" icon="check" icon_position="before" %}
+                                    <nl-button
+                                        label="{% trans 'Weigeren' %}"
+                                        purpose="subtle"
+                                        hint="negative"
+                                        type="submit"
+                                        name="contact_reject"
+                                        value="reject"
+                                        icon-start="close">
+                                    </nl-button>
+                                    <nl-button
+                                        label="{% trans 'Accepteren' %}"
+                                        purpose="primary"
+                                        type="submit"
+                                        name="contact_approve"
+                                        value="approve"
+                                        icon-start="check">
+                                    </nl-button>
                                 {% endbutton_row %}
                             {% endrender_form %}
                         </li>
@@ -76,7 +97,11 @@
     {% render_form id="contact-filter" form=form method="GET" no_actions=True horizontal=True spaceless=True autosubmit=True form_action=form_action class="form form--columns-2 form--spaceless form--autosubmit form--horizontal" %}
     <div class="form__control contacts__filter">
         <div class="contacts__filter-button">
-            {% button text=_("Filter") type="button" bordered=True %}
+            <nl-button
+                label="{% trans 'Filter' %}"
+                type="button"
+                class-name="nl-button--bordered">
+            </nl-button>
         </div>
         <div class="contacts__filter-container filter__container">
             <nl-paragraph>{% trans "Filter op:" %}</nl-paragraph>
@@ -113,9 +138,25 @@
                             <td class="table__item"></td>
                             <td class="table__item">{% icon "close" extra_classes="icon icon--danger" %}</td>
                 {% if inbox_page_is_published %}
-                    <td class="table__item">{% button text=_('Stuur bericht') icon="message" icon_position="before" icon_outlined=True transparent=True disabled=True %}</td>
+                            <td class="table__item">
+                                <nl-button
+                                    label="{% trans 'Stuur bericht' %}"
+                                    purpose="subtle"
+                                    icon-start="message"
+                                    disabled>
+                                </nl-button>
+                            </td>
                 {% endif %}
-                <td class="table__item">{% button icon="settings" icon_outlined=True icon_position="before" text="" hide_text=True transparent=True disabled=True %}<td>
+                            <td class="table__item">
+                                <nl-button
+                                    label="{% trans 'Instellingen' %}"
+                                    title="{% trans 'Instellingen' %}"
+                                    purpose="subtle"
+                                    icon-only
+                                    icon-start="settings"
+                                    disabled>
+                                </nl-button>
+                            <td>
                         </tr>
                     {% endfor %}
 
@@ -128,9 +169,25 @@
                             <td class="table__item"></td>
                             <td class="table__item">{% icon "close" extra_classes="icon icon--danger" %}</td>
                 {% if inbox_page_is_published %}
-                    <td class="table__item">{% button text=_('Stuur bericht') icon="message" icon_position="before" icon_outlined=True transparent=True disabled=True %}</td>
+                    <td class="table__item">
+                        <nl-button
+                            label="{% trans 'Stuur bericht' %}"
+                            purpose="subtle"
+                            icon-start="message"
+                            disabled>
+                        </nl-button>
+                    </td>
                 {% endif %}
-                            <td class="table__item">{% button icon="settings" icon_outlined=True icon_position="before" text="" hide_text=True transparent=True disabled=True %}<td>
+                            <td class="table__item">
+                                <nl-button
+                                    label="{% trans 'Instellingen' %}"
+                                    title="{% trans 'Instellingen' %}"
+                                    purpose="subtle"
+                                    icon-only
+                                    icon-start="settings"
+                                    disabled>
+                                </nl-button>
+                            <td>
                         </tr>
                     {% endfor %}
 
@@ -152,7 +209,11 @@
                                         {% url 'profile:contact_delete' uuid=contact.uuid as delete_url %}
                                         {% render_form form=None form_action=delete_url method="POST" spaceless=True id="delete-contact-form" extra_classes="confirm" data_confirm_title=_("Are you sure you want to delete this contact?") data_confirm_cancel=_("Nee, annuleren") data_confirm_default=_("Ja, verwijderen") %}
                                             {% csrf_token %}
-                                            {% button icon="delete" icon_outlined=True text=_("Verwijderen") transparent=True %}
+                                            <nl-button
+                                                label="{% trans 'Verwijderen' %}"
+                                                purpose="subtle"
+                                                icon-start="delete">
+                                            </nl-button>
                                         {% endrender_form %}
                                     </div>
                                 {% enddropdown %}
