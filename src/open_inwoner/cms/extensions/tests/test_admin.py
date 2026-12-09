@@ -1,11 +1,18 @@
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from cms.models import PageContent
 from cms.utils.permissions import set_current_user
 from django_webtest import WebTest
 from maykin_2fa.test import disable_admin_mfa
+from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import UserFactory
-from open_inwoner.cms.extensions.constants import Icons
+from open_inwoner.cms.extensions.constants import AccessLevel, FooterColumn, Icons
+from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.navigation.manifest import section_choices
+from open_inwoner.cms.tests import cms_tools
+from open_inwoner.cms.utils import page_setup
 
 
 @disable_admin_mfa()
@@ -44,3 +51,58 @@ class MenuIconsAdminViewTests(WebTest):
         self.assertIn("access_level", form.fields)
         self.assertNotIn("requires_auth", form.fields)
         self.assertNotIn("requires_auth_bsn_or_kvk", form.fields)
+
+
+@disable_admin_mfa()
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class ReadOnlyPageSettingsTests(TestCase):
+    """
+    Published content can't be changed, so the CMS shows its page settings
+    read-only, with the page's own settings among them.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        # see the helper's docstring: otherwise versioning can't find the versions
+        cms_tools.reset_versionables_content_type_cache()
+        cls.user = UserFactory(is_staff=True, is_superuser=True)
+        cls.home = cms_tools.create_homepage()
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
+    def _settings(self) -> dict[str, str]:
+        content = PageContent.admin_manager.get(page=self.home, language="nl")
+        url = reverse("admin:cms_pagecontent_change", args=[content.pk])
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        return {
+            row("label").text().rstrip(":"): row(".readonly").text()
+            for row in PyQuery(response.content)(".form-row").items()
+        }
+
+    def test_settings_shown_with_their_labels_and_values(self):
+        section, section_label = section_choices()[0]
+        page_setup.set_page_placement(self.home, footer_column=FooterColumn.RIGHT)
+        CommonExtension.objects.create(
+            extended_object=self.home,
+            access_level=AccessLevel.VERIFIED,
+            section=section,
+        )
+
+        settings = self._settings()
+
+        self.assertEqual(settings["Footer"], "Rechts")
+        self.assertEqual(settings["Toegang"], "Ingelogd met DigiD of eHerkenning")
+        self.assertEqual(settings["Onderdeel"], section_label)
+
+    def test_defaults_shown_without_settings(self):
+        settings = self._settings()
+
+        self.assertEqual(settings["Footer"], "-")
+        self.assertEqual(settings["Toegang"], "Iedereen")
+        self.assertEqual(settings["Onderdeel"], "-")
