@@ -1,5 +1,6 @@
 import datetime
 
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import BooleanField, Count, ExpressionWrapper, Q
@@ -457,6 +458,9 @@ class ZaakTypeResultaattypeConfigInline(admin.StackedInline):
 
     @admin.display(description=_("Externe naam (eSuite)"))
     def esuite_compat_naam(self, instance) -> str:
+        if not settings.ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM:
+            return _("Niet van toepassing")
+
         try:
             result_type = ZGWService().fetch_single_resultaat_type_for_service(
                 instance.resultaattype_url,
