@@ -25,7 +25,12 @@
             </div>
         </div>
         <div class="form__reset--desktop form__actions--fullwidth form__actions--reset">
-            {% button bordered=False text=_("Wis alle filters") id="resetMultiSelectFilters" type="button" transparent=True primary=True %}
+            <nl-button
+                id="resetMultiSelectFilters"
+                label="{% trans 'Wis alle filters' %}"
+                purpose="subtle"
+                type="button">
+            </nl-button>
         </div>
     </div>
 </div>
