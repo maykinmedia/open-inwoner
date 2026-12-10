@@ -1,0 +1,145 @@
+// TODO: temporary theme, remove when the design tokens package is published.
+// Copied from mijnservices-components/.storybook-react/chat-dialog-theme.css
+
+:root {
+  // Chat dialog
+  --mijn-chat-dialog-background-color: #fff;
+  --mijn-chat-dialog-border-color: #d4d7dc;
+  --mijn-chat-dialog-border-radius: 8px;
+  --mijn-chat-dialog-border-style: solid;
+  --mijn-chat-dialog-border-width: 1px;
+  --mijn-chat-dialog-color: #13294b;
+  --mijn-chat-dialog-header-background-color: #fff;
+  --mijn-chat-dialog-header-border-color: #d4d7dc;
+  --mijn-chat-dialog-header-border-style: solid;
+  --mijn-chat-dialog-header-border-width: 1px;
+  --mijn-chat-dialog-header-column-gap: 20px;
+  --mijn-chat-dialog-header-padding-block-end: 20px;
+  --mijn-chat-dialog-header-padding-block-start: 20px;
+  --mijn-chat-dialog-header-padding-inline-end: 20px;
+  --mijn-chat-dialog-header-padding-inline-start: 20px;
+  --mijn-chat-dialog-header-row-gap: 8px;
+  --mijn-chat-dialog-title-margin-block-end: 12px;
+  --mijn-chat-dialog-body-max-block-size: 70vh;
+  --mijn-chat-dialog-body-padding-block-end: 20px;
+  --mijn-chat-dialog-body-padding-block-start: 20px;
+  --mijn-chat-dialog-body-padding-inline-end: 20px;
+  --mijn-chat-dialog-body-padding-inline-start: 20px;
+  --mijn-chat-dialog-focus-outline-color: #1f5486;
+  --mijn-chat-dialog-focus-outline-width: 2px;
+  --mijn-chat-dialog-list-gap: 24px;
+  --mijn-chat-dialog-divider-gap: 12px;
+  --mijn-chat-dialog-divider-margin-block-end: 24px;
+  --mijn-chat-dialog-divider-margin-block-start: 0;
+  --mijn-chat-dialog-divider-margin-inline-end: 24px;
+  --mijn-chat-dialog-divider-margin-inline-start: 24px;
+  --mijn-chat-dialog-divider-border-color: #1f5486;
+  --mijn-chat-dialog-divider-border-style: solid;
+  --mijn-chat-dialog-divider-border-width: 4px;
+  --mijn-chat-dialog-divider-label-background-color: #e5f0fa;
+  --mijn-chat-dialog-divider-label-border-radius: 4px;
+  --mijn-chat-dialog-divider-label-color: #1f5486;
+  --mijn-chat-dialog-divider-label-font-family:
+    'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-dialog-divider-label-font-size: 1rem;
+  --mijn-chat-dialog-divider-label-line-height: 1.5;
+  --mijn-chat-dialog-divider-label-font-weight: 700;
+  --mijn-chat-dialog-divider-label-padding-block-end: 0;
+  --mijn-chat-dialog-divider-label-padding-block-start: 0;
+  --mijn-chat-dialog-divider-label-padding-inline-end: 4px;
+  --mijn-chat-dialog-divider-label-padding-inline-start: 4px;
+  --mijn-chat-dialog-form-border-color: #d4d7dc;
+  --mijn-chat-dialog-form-border-style: solid;
+  --mijn-chat-dialog-form-border-width: 1px;
+  --mijn-chat-dialog-form-padding-block-end: 20px;
+  --mijn-chat-dialog-form-padding-block-start: 20px;
+  --mijn-chat-dialog-form-padding-inline-end: 20px;
+  --mijn-chat-dialog-form-padding-inline-start: 20px;
+
+  // Chat message form
+  --mijn-chat-message-form-error-font-family:
+    'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-message-form-error-font-size: 1rem;
+  --mijn-chat-message-form-error-line-height: 1.5;
+  --mijn-chat-message-form-error-margin-block-end: 8px;
+  --mijn-chat-message-form-field-background-color: #ffffff;
+  --mijn-chat-message-form-field-border-color: #d4d7dc;
+  --mijn-chat-message-form-field-border-radius: 8px;
+  --mijn-chat-message-form-field-border-style: solid;
+  --mijn-chat-message-form-field-border-width: 1px;
+  --mijn-chat-message-form-field-gap: 12px;
+  --mijn-chat-message-form-field-padding-block-end: 20px;
+  --mijn-chat-message-form-field-padding-block-start: 20px;
+  --mijn-chat-message-form-field-padding-inline-end: 20px;
+  --mijn-chat-message-form-field-padding-inline-start: 20px;
+  --mijn-chat-message-form-focus-outline-color: #1f5486;
+  --mijn-chat-message-form-focus-outline-width: 2px;
+  --mijn-chat-message-form-textarea-background-color: transparent;
+  --mijn-chat-message-form-textarea-border-color: transparent;
+  --mijn-chat-message-form-textarea-border-radius: 0;
+  --mijn-chat-message-form-textarea-border-style: solid;
+  --mijn-chat-message-form-textarea-border-width: 0;
+  --mijn-chat-message-form-textarea-color: #13294b;
+  --mijn-chat-message-form-textarea-font-family:
+    'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-message-form-textarea-font-size: 1rem;
+  --mijn-chat-message-form-textarea-font-weight: 400;
+  --mijn-chat-message-form-textarea-line-height: 1.5;
+  --mijn-chat-message-form-textarea-min-block-size: 3em;
+  --mijn-chat-message-form-textarea-padding-block-end: 0;
+  --mijn-chat-message-form-textarea-padding-block-start: 0;
+  --mijn-chat-message-form-textarea-padding-inline-end: 0;
+  --mijn-chat-message-form-textarea-padding-inline-start: 0;
+  --mijn-chat-message-form-textarea-placeholder-color: #13294b;
+  --mijn-chat-message-form-actions-gap: 8px;
+  --mijn-chat-message-form-icon-size: 24px;
+  --mijn-chat-message-form-preview-margin-block-start: 8px;
+}
+
+// NLDS tokens only inside the chat dialog, so other buttons and headings in OIP keep their own style
+.mijn-chat-dialog {
+  // NLDS Button (secondary)
+  --nl-button-border-radius: 4px;
+  --nl-button-column-gap: 8px;
+  --nl-button-font-family: 'Noto Sans', system-ui, sans-serif;
+  --nl-button-icon-only-padding-block-end: 0;
+  --nl-button-icon-only-padding-block-start: 0;
+  --nl-button-icon-only-padding-inline-end: 0;
+  --nl-button-icon-only-padding-inline-start: 0;
+  --nl-button-icon-size: 24px;
+  --nl-button-min-block-size: 52px;
+  --nl-button-min-inline-size: 52px;
+  --nl-button-padding-block-end: 0;
+  --nl-button-padding-block-start: 0;
+  --nl-button-padding-inline-end: 12px;
+  --nl-button-padding-inline-start: 12px;
+  --nl-button-secondary-background-color: transparent;
+  --nl-button-secondary-border-color: #5c6b80;
+  --nl-button-secondary-border-width: 1px;
+  --nl-button-secondary-color: #13294b;
+  --nl-button-secondary-font-size: 1rem;
+  --nl-button-secondary-font-weight: 700;
+  --nl-button-secondary-line-height: 1.5;
+  --nl-button-secondary-hover-background-color: #fff;
+  --nl-button-secondary-hover-border-color: #5c6b80;
+  --nl-button-secondary-hover-color: #13294b;
+  --nl-button-secondary-active-background-color: #fff;
+  --nl-button-secondary-active-border-color: #13294b;
+  --nl-button-secondary-active-color: #13294b;
+  --nl-button-focus-background-color: #fff;
+  --nl-button-focus-border-color: #13294b;
+  --nl-button-focus-color: #13294b;
+
+  // NLDS Heading (level 2)
+  --nl-heading-level-2-color: #13294b;
+  --nl-heading-level-2-font-family: 'Noto Serif', Georgia, serif;
+  --nl-heading-level-2-font-size: 1.375rem;
+  --nl-heading-level-2-font-weight: 700;
+  --nl-heading-level-2-line-height: 1.3;
+}
+// TODO: perhaps keep this
+// The package hides the file input with the hidden attribute,
+// but OIP's global input[type="file"] styling overrides it.
+.mijn-chat-message-form__file[hidden] {
+  display: none;
+}

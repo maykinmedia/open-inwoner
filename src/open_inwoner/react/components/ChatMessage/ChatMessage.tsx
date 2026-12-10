@@ -1,10 +1,13 @@
 import {
-  ChatMessage,
+  ChatMessage as MijnServicesChatMessage,
   ChatMessageText,
   type ChatMessageAttachmentProps,
   type ChatMessageVariant,
 } from '@mijnservices/chat-message';
+import { usePropsOrScriptData } from '@react/lib/json';
+import { AnyComponent as AC } from 'preact';
 import '@mijnservices/chat-message/index.css';
+import './ChatMessage.scss';
 
 /** One message, as it comes from Django (json_script) or mock data */
 export interface IChatMessageData {
@@ -20,46 +23,26 @@ export interface IChatMessageData {
 }
 
 export interface IChatMessageProps {
-  /** Message as JSON string (HTML attribute) or object (Storybook/tests) */
-  message?: string | IChatMessageData;
+  /** Message as object (Storybook/tests or parent component) */
+  message?: IChatMessageData;
   /** Id of a <script type="application/json"> made by json_script */
   jsonScriptId?: string;
 }
 
-const parseMessage = (
-  message?: string | IChatMessageData,
-  jsonScriptId?: string
-): IChatMessageData | null => {
-  try {
-    if (jsonScriptId) {
-      const element = document.getElementById(jsonScriptId);
-      return element?.textContent ? JSON.parse(element.textContent) : null;
-    }
-    if (typeof message === 'string') {
-      return JSON.parse(message);
-    }
-    return message ?? null;
-  } catch {
-    return null;
-  }
-};
+const ChatMessage: AC<IChatMessageProps> = ({ message, jsonScriptId }) => {
+  const data = usePropsOrScriptData<IChatMessageData>(message, jsonScriptId);
 
-const OipChatMessage = ({ message, jsonScriptId }: IChatMessageProps) => {
-  const data = parseMessage(message, jsonScriptId);
-
-  if (!data) {
-    return null;
-  }
+  if (!data) return <></>;
 
   const { paragraphs = [], ...messageProps } = data;
 
   return (
-    <ChatMessage {...messageProps}>
+    <MijnServicesChatMessage {...messageProps}>
       {paragraphs.map((text, index) => (
         <ChatMessageText key={index}>{text}</ChatMessageText>
       ))}
-    </ChatMessage>
+    </MijnServicesChatMessage>
   );
 };
 
-export default OipChatMessage;
+export default ChatMessage;

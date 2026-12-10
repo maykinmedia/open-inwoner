@@ -19,6 +19,8 @@ import type {
   IGesprekWeergave,
 } from './types';
 import '@mijnservices/chat-dialog/index.css';
+// TODO: remove this temporary css when design-token package is published to NPM!
+import './ChatDialog.scss';
 
 export interface IChatDialogProps {
   /** Gesprek as object (Storybook/tests) */
