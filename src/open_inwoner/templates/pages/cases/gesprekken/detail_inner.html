@@ -1,0 +1,56 @@
+{% load i18n grid_tags form_tags button_tags gesprekken_tags %}
+{% comment %}
+    The gesprek, swapped into #gesprek-detail after a reply (htmx): data, status, bijdragen and the reply form.
+    Data: a GesprekWeergave (open_inwoner/gesprekken/view_models.py), camelCase keys.
+    Placeholder markup, to be replaced by components.
+{% endcomment %}
+{% render_grid %}
+    {% render_column span=12 %}
+        {# For the hand-off to the frontenders: the data in #gesprek-data. #}
+        <pre class="gesprek__data">#gesprek-data
+{{ gesprek|msgspec_json_pretty }}</pre>
+        <nl-paragraph><a href="{{ gesprek.zaak.url }}">{% trans "Terug" %}</a></nl-paragraph>
+        <h1 class="utrecht-heading-1" id="title">{{ gesprek.zaak.title }}</h1>
+        {{ gesprek|msgspec_json_script:"gesprek-data" }}
+        <h2 class="utrecht-heading-2">{{ gesprek.onderwerp }}</h2>
+        <nl-paragraph>
+        {% trans "Gesprek gestart op" %} {{ gesprek.started_at|date:"d-m-Y" }} – {% trans "Zaaknummer" %}: {{ gesprek.zaak.identification }}
+        – {% include "pages/cases/gesprekken/status.html" with gesprek=gesprek only %}
+        </nl-paragraph>
+    {% endrender_column %}
+    {% render_column start=1 span=8 %}
+        <ol class="gesprek__messages">
+            {% for bijdrage in gesprek.bijdragen %}
+                <li class="gesprek__message" id="bijdrage-{{ bijdrage.uuid }}">
+                    <strong>{% if bijdrage.verzender.is_own %}{% trans "Jij" %}{% else %}{{ bijdrage.verzender.name }}{% endif %}</strong>
+                    <time datetime="{{ bijdrage.sent_at.isoformat }}">{{ bijdrage.sent_at|date:"j F Y H:i" }}</time>
+                    <nl-paragraph>{{ bijdrage.text|linebreaksbr }}</nl-paragraph>
+                    {% if bijdrage.bijlagen %}
+                        <ul>
+                            {% for bijlage in bijdrage.bijlagen %}
+                                <li><a href="{{ bijlage.download_url }}">{{ bijlage.title }}</a>{% if bijlage.filename %} ({{ bijlage.filename }}){% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if not bijdrage.verzender.is_own %}
+                        {# For frontenders: posts this bijdrage (one per request) to mark it read. Answers 204 without content, or 400/403/404/503: see the network tab. A component would rather do this as the bijdrage scrolls into view, and keep track of which succeeded. #}
+                        <a href="#bijdrage-{{ bijdrage.uuid }}"
+                           hx-post="{{ hxpost_gesprek_gelezen_action }}"
+                           hx-vals='{"bijdrage": "{{ bijdrage.uuid }}"}'
+                           hx-swap="none">{% trans "Markeer als gelezen" %}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        {% if gesprek.status == "open" %}
+            {% render_form form=form method="POST" id="gesprek-reply" enctype="multipart/form-data" hxencoding="multipart/form-data" hxpost=hxpost_gesprek_reply_action hxtarget="#gesprek-detail" %}
+                {% csrf_token %}
+                {% textarea form.text %}
+                {% file_input form.file primary_text=_("Bijlage toevoegen") max_upload_size=50 allowed_file_extensions="gif,jpeg,jpg,pdf,png" %}
+                {% button_row %}
+                {% button text=_("Versturen") type="submit" primary=True %}
+            {% endbutton_row %}
+        {% endrender_form %}
+    {% endif %}
+{% endrender_column %}
+{% endrender_grid %}
