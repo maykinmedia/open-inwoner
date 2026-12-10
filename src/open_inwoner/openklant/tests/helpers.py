@@ -24,8 +24,8 @@ class OpenKlantServiceManager:
     _django_service_name: str = "openklant-web"
     _api_root: str = "http://localhost:8338"
     _api_path: str = "/klantinteracties/api/v1"
-    # Must match the `secret` used by OpenKlant2ConfigFactory's ServiceFactory,
-    # since that's the token the client under test actually sends.
+    # Must match the token in the `header_value` of OpenKlant2ConfigFactory's
+    # ServiceFactory, since that's the token the client under test actually sends.
     _api_token: str = "test-api-token"
     _docker_compose_project_name: str = "openklant2-api-test"
     _docker_compose_path: Path = _REPO_ROOT / "docker" / "docker-compose.openklant.yml"
