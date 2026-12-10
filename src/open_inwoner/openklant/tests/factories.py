@@ -2,7 +2,7 @@ import datetime
 import uuid
 
 import factory
-from zgw_consumers.constants import APITypes
+from zgw_consumers.constants import APITypes, AuthTypes
 
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.openklant.constants import KlantenServiceType
@@ -60,7 +60,9 @@ class OpenKlant2ConfigFactory(factory.django.DjangoModelFactory):
         ServiceFactory,
         api_root=OPENKLANT2_ROOT,
         api_type=APITypes.kc,
-        secret="test-api-token",
+        auth_type=AuthTypes.api_key,
+        header_key="Authorization",
+        header_value="Token test-api-token",
     )
     mijn_vragen_kanaal = "oip_mijn_vragen"
     mijn_vragen_organisatie_naam = "Open Inwoner Platform"
