@@ -32,7 +32,8 @@ class SubmitOnceButton {
     e.preventDefault();
 
     // Manually submit the form
-    this.node.form.submit();
+    const form = this.node.form || this.node.closest('form');
+    form.submit();
 
     // Disable the button to prevent multiple submissions
     this.disableButton();

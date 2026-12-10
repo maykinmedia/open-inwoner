@@ -1,7 +1,32 @@
 {% load button_tags %}
 <div class="form__actions {% if single %}form__actions--single{% endif %} {% if fullwidth %}form__actions--fullwidth{% endif %}">
     {% if secondary_text %}{% button href=secondary_href secondary=secondary text=secondary_text icon=secondary_icon icon_position=secondary_icon_position form_id=form_id %}{% endif %}
-    {% if secondary_name %}{% button name=secondary_name type="submit" secondary=secondary text=secondary_text icon=secondary_icon icon_position=secondary_icon_position form_id=form_id %}{% endif %}
-    {% if secondary_value %}{% button name=secondary_name value=secondary_value type="submit" secondary=secondary text=secondary_text icon=secondary_icon icon_position=secondary_icon_position form_id=form_id %}{% endif %}
-    {% button text=primary_text icon=primary_icon primary=primary type="submit" icon_position="after" hide_text=hide_primary_text transparent=transparent form_id=form_id %}
+    {% if secondary_name %}
+        <nl-button
+            label="{{ secondary_text }}"
+            {% if secondary %}purpose="secondary"{% endif %}
+            type="submit"
+            name="{{ secondary_name }}"
+            {% if secondary_icon %}{% if secondary_icon_position == "after" %}icon-end{% else %}icon-start{% endif %}="{{ secondary_icon }}"{% endif %}
+            {% if form_id %}form="{{ form_id }}"{% endif %}>
+        </nl-button>{% endif %}
+    {% if secondary_value %}
+        <nl-button
+            label="{{ secondary_text }}"
+            {% if secondary %}purpose="secondary"{% endif %}
+            type="submit"
+            name="{{ secondary_name }}"
+            value="{{ secondary_value }}"
+            {% if secondary_icon %}{% if secondary_icon_position == "after" %}icon-end{% else %}icon-start{% endif %}="{{ secondary_icon }}"{% endif %}
+            {% if form_id %}form="{{ form_id }}"{% endif %}>
+        </nl-button>
+    {% endif %}
+        <nl-button
+            label="{{ primary_text }}"
+            {% if transparent %}purpose="subtle"{% elif primary %}purpose="primary"{% endif %}
+            type="submit"
+            {% if primary_icon %}icon-end="{{ primary_icon }}"{% endif %}
+            {% if hide_primary_text %}icon-only{% endif %}
+            {% if form_id %}form="{{ form_id }}"{% endif %}>
+        </nl-button>
 </div>

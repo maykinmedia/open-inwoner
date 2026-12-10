@@ -26,6 +26,12 @@
         background-color: transparent;
         text-decoration: underline;
       }
+
+      .nl-button.nl-button--subtle {
+        justify-content: flex-start;
+        text-align: start;
+        padding-inline-start: 0;
+      }
     }
   }
 
