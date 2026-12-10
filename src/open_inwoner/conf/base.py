@@ -495,6 +495,7 @@ INSTALLED_APPS = [
     "open_inwoner.userfeed",
     "open_inwoner.mijn_afval",
     "open_inwoner.mijn_afval.cms",
+    "open_inwoner.gesprekken",
     "open_inwoner.cms.profile",
     "open_inwoner.cms.cases",
     "open_inwoner.cms.inbox",
@@ -1735,6 +1736,15 @@ DOCUMENT_RECENT_DAYS = config(
         help_text="Documents created within this many days are labelled as recent in the UI.",
         group="ZGW",
     ),
+)
+
+# Mijn Gesprekken feature flag: shows Mijn Gesprekken on the case detail page. There is
+# no MijnGesprekken API yet, so it is served by a mock backend with fixed data: for
+# development only, hence left out of the docs.
+ENABLE_MIJN_GESPREKKEN = config(
+    "ENABLE_MIJN_GESPREKKEN",
+    default=False,
+    documentation=DocumentationParams(add_to_docs=False),
 )
 
 # recent answers to contactmomenten: no longer than n days in the past
