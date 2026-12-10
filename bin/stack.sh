@@ -28,7 +28,8 @@ Commands:
                    the options above. Plain `up` re-enables them.
   down [args]      Stop and remove containers. Forwarded to
                    `docker compose down` (e.g. `bin/stack.sh down -v` to
-                   also remove volumes).
+                   also remove volumes; that also clears the
+                   `up --localhost` setup_configuration marker).
   reset-config     Force setup_configuration to run again on next `up`
                    (e.g. after editing
                    docker/setup_configuration/data.yaml.j2), instead of
@@ -41,7 +42,9 @@ Commands:
                    i.e. of all checkouts/worktrees (found via the label
                    bin/stack.sh puts on them), running or not -- e.g.
                    leftovers from a worktree you have since deleted.
-                   `--volumes` also removes those stacks' volumes.
+                   `--volumes` also removes those stacks' volumes, and
+                   clears their `up --localhost` setup_configuration
+                   markers.
   urls             Print the service URLs shown at the end of `up`, without
                    bringing anything up or down.
   <anything else>  Forwarded to `docker compose` as-is, e.g.:
@@ -402,6 +405,21 @@ case "$cmd" in
     down)
         echo "==> Stopping and removing containers"
         "${COMPOSE[@]}" down --remove-orphans "$@"
+
+        # `-v` removes the `db` volume `up --localhost` migrates into, but
+        # its marker is a plain file on the host, not in a volume -- left
+        # behind, the next `up --localhost` would skip setup_configuration
+        # against an empty database. (web-init's marker lives in a volume,
+        # so `-v` already takes care of that one.)
+        for arg in "$@"; do
+            case "$arg" in
+                -v|--volumes)
+                    echo "==> Clearing the 'up --localhost' setup_configuration marker"
+                    rm -f "$HOST_SETUP_MARKER"
+                    break
+                    ;;
+            esac
+        done
         echo
         echo "The shared open-inwoner-dev network is left in place (it's external to"
         echo "every compose file here). Remove it yourself if you need to, with:"
@@ -428,6 +446,11 @@ case "$cmd" in
         # STACK_LABEL, so find them via the projects of the labelled containers.
         projects=$(docker ps -a --filter "label=$STACK_LABEL" \
             --format '{{.Label "com.docker.compose.project"}}' | sort -u)
+        # Each stack's checkout/worktree root (stack.sh always passes
+        # `--project-directory .`), read now since the labels go with the
+        # containers. Used to clear their `up --localhost` markers below.
+        working_dirs=$(docker ps -a --filter "label=$STACK_LABEL" \
+            --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u)
 
         if [ -z "$containers" ]; then
             echo "==> No dev stack containers found"
@@ -445,6 +468,18 @@ case "$cmd" in
                     echo "$project_volumes" | xargs docker volume rm >/dev/null
                 fi
             done
+
+            # Same reason as in `down -v`: each stack's `up --localhost`
+            # marker is a host file that would outlive the db volume just
+            # removed. A worktree deleted since simply has no marker left.
+            while IFS= read -r working_dir; do
+                [ -n "$working_dir" ] || continue
+                marker="$working_dir/$HOST_SETUP_MARKER"
+                if [ -f "$marker" ]; then
+                    echo "==> Clearing the 'up --localhost' setup_configuration marker in $working_dir"
+                    rm -f "$marker"
+                fi
+            done <<<"$working_dirs"
         fi
         ;;
 
