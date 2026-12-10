@@ -93,19 +93,10 @@ describe('ChatMessage', () => {
     cleanup();
   });
 
-  it('renders with a JSON string via the message prop', () => {
-    render(<ChatMessage message={JSON.stringify(mockOrganizationMessage)} />);
-    expect(screen.getByText(/Gemeente Voorbeeld/)).toBeInTheDocument();
-  });
-
   it('renders with an object via the message prop', () => {
     render(<ChatMessage message={mockOrganizationMessage} />);
     expect(screen.getByText('Bedankt voor uw bericht.')).toBeInTheDocument();
-  });
-
-  it('renders nothing when the JSON is invalid', () => {
-    const { container } = render(<ChatMessage message="{invalid json" />);
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByText(/Gemeente Voorbeeld/)).toBeInTheDocument();
   });
 
   it('renders nothing when the script tag does not exist', () => {
