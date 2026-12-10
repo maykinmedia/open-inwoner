@@ -43,7 +43,7 @@ class MockOpenKlant2Service:
 
     def create_question_for_zaak(
         self,
-        partij_uuid: str,
+        partij: dict,
         question: str,
         zaak: str,
     ) -> OpenKlant2Question:

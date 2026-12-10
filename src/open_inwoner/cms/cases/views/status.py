@@ -1076,7 +1076,7 @@ class CaseContactFormView(CaseAccessMixin, CaseLogMixin, FormView):
         question = cleaned_data["question"]
 
         question = service.create_question_for_zaak(
-            partij_uuid=partij["uuid"],
+            partij=partij,
             question=question,
             zaak=self.zaak,
         )
