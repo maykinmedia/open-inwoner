@@ -1,6 +1,11 @@
+import copy
 import logging  # noqa: TID251 - only used for log levels
 from unittest.mock import Mock, patch
 
+from django.contrib.auth import login
+from django.contrib.auth.models import AnonymousUser
+from django.contrib.sessions.middleware import SessionMiddleware
+from django.forms.models import model_to_dict
 from django.test import RequestFactory, TestCase
 from django.utils.translation import gettext as _
 
@@ -287,6 +292,108 @@ class TestBRPUpdateOnLogin(ClearCachesMixin, HaalCentraalMixin, TestCase):
         self.assertEqual(user.housenumber, "")
         self.assertEqual(user.city, "")
         self.assertFalse(user.is_prepopulated)
+
+
+def _login_through_django(user):
+    """Log in with ``django.contrib.auth.login``, so ``user_logged_in`` is sent."""
+    request = RequestFactory().get("/")
+    SessionMiddleware(lambda request: None).process_request(request)
+    request.user = AnonymousUser()
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+
+
+BRP_FIELDS = ["first_name", "infix", "last_name", "street", "housenumber", "city"]
+
+
+@requests_mock.Mocker()
+class TestBRPUpdateOnRepeatedLogin(ClearCachesMixin, HaalCentraalMixin, TestCase):
+    """
+    Regression tests for #3202: BRP data used to be fetched only on the first
+    login (while the user was not yet prepopulated), so later changes in the
+    BRP never reached the user's profile.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self._setUpService()
+        self.first_response = self.load_json_mock(
+            "ingeschrevenpersonen.999993847_2.1.json"
+        )
+        self.second_response = copy.deepcopy(self.first_response)
+        persoon = self.second_response["personen"][0]
+        persoon["naam"]["geslachtsnaam"] = "Jansen"
+        persoon["verblijfplaats"]["verblijfadres"].update(
+            {
+                "officieleStraatnaam": "Nieuwe Straat",
+                "huisnummer": 12,
+                "woonplaats": "Utrecht",
+            }
+        )
+
+    def _setUpChangingBRPMocks(self, m):
+        m.get(
+            "https://personen/api/schema/openapi.yaml?v=3",
+            status_code=200,
+            content=self.load_binary_mock("personen_2.1.yaml"),
+        )
+        m.post(
+            "https://personen/api/brp/personen",
+            [{"json": self.first_response}, {"json": self.second_response}],
+        )
+
+    def _brp_requests(self, m):
+        return [
+            r
+            for r in m.request_history
+            if r.method == "POST" and r.url == "https://personen/api/brp/personen"
+        ]
+
+    def test_subsequent_login_picks_up_changed_brp_data(self, m):
+        self._setUpChangingBRPMocks(m)
+        user = _new_digid_user()
+
+        _login_through_django(user)
+
+        user.refresh_from_db()
+        self.assertTrue(user.is_prepopulated)
+        self.assertEqual(
+            model_to_dict(user, fields=BRP_FIELDS),
+            {
+                "first_name": "Merel",
+                "infix": "de",
+                "last_name": "Kooyman",
+                "street": "King Olivereiland",
+                "housenumber": "64",
+                "city": "'s-Gravenhage",
+            },
+        )
+
+        _login_through_django(user)
+
+        user.refresh_from_db()
+        self.assertEqual(len(self._brp_requests(m)), 2)
+        self.assertTrue(user.is_prepopulated)
+        self.assertEqual(
+            model_to_dict(user, fields=BRP_FIELDS),
+            {
+                "first_name": "Merel",
+                "infix": "de",
+                "last_name": "Jansen",
+                "street": "Nieuwe Straat",
+                "housenumber": "12",
+                "city": "Utrecht",
+            },
+        )
+
+    def test_each_login_fetches_brp_data_once(self, m):
+        self._setUpChangingBRPMocks(m)
+        user = _new_digid_user()
+
+        for expected_requests in (1, 2):
+            with self.subTest(login=expected_requests):
+                _login_through_django(user)
+
+                self.assertEqual(len(self._brp_requests(m)), expected_requests)
 
 
 class TestLogging(HaalCentraalMixin, AssertTimelineLogMixin, TestCase):
