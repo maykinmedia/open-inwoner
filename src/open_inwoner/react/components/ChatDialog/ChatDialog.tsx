@@ -11,6 +11,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import ChatMessage from '../ChatMessage/ChatMessage';
 import type { IChatMessageData } from '../ChatMessage/ChatMessage';
 import type {
+  GesprekAwaiting,
+  GesprekStatus,
   IBijdrageWeergave,
   IBijlageWeergave,
   IGesprekWeergave,
@@ -82,6 +84,21 @@ export const textToParagraphs = (text: string): string[] =>
     .map((line) => line.trim())
     .filter(Boolean);
 
+/** Same text as templates/pages/cases/gesprekken/status.html */
+export const getStatusText = (
+  status: GesprekStatus,
+  awaiting: GesprekAwaiting | null
+): string => {
+  const statusText = status === 'closed' ? 'Afgesloten' : 'Open';
+  if (awaiting === 'gemeente') {
+    return `${statusText}, wacht op reactie van de gemeente`;
+  }
+  if (awaiting === 'inwoner') {
+    return `${statusText}, wacht op uw reactie`;
+  }
+  return statusText;
+};
+
 const bijlageToAttachment = (
   bijlage: IBijlageWeergave,
   sentAt: string
@@ -148,6 +165,8 @@ const ChatDialog: AC<IChatDialogProps> = ({
           <>
             Gesprek gestart op{' '}
             <time dateTime={data.startedAt}>{formatDate(data.startedAt)}</time>
+            {' – '}
+            {getStatusText(data.status, data.awaiting)}
           </>
         }
         caseNumber={`Zaaknummer: ${data.zaak.identification}`}

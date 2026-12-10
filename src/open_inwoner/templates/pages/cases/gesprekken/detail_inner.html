@@ -2,7 +2,7 @@
 {% comment %}
     The gesprek, swapped into #gesprek-detail after a reply (htmx).
     Data: a GesprekWeergave (open_inwoner/gesprekken/view_models.py) in #gesprek-data,
-    rendered by <oip-chat-dialog>, including the reply form.
+    rendered by <oip-chat-dialog>, including the status and the reply form.
 {% endcomment %}
 {% render_grid %}
     {% render_column span=12 %}
@@ -21,8 +21,5 @@
             form-error="{{ form.text.errors|join:' ' }} {{ form.file.errors|join:' ' }}"
             form-value="{{ form.text.value|default:'' }}"
         ></oip-chat-dialog>
-
-        {# TODO: move status and awaiting into ChatDialog #}
-        <nl-paragraph>{% include "pages/cases/gesprekken/status.html" with gesprek=gesprek only %}</nl-paragraph>
     {% endrender_column %}
 {% endrender_grid %}

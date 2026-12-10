@@ -7,8 +7,8 @@
     <h2 class="utrecht-heading-2">{% trans "Mijn Gesprekken" %}</h2>
     {{ gesprekken|msgspec_json_script:"gesprekken-data" }}
     {# For designers: the data in #gesprekken-data. #}
-    <pre class="gesprekken__data">#gesprekken-data
-{{ gesprekken|msgspec_json_pretty }}</pre>
+{#    <pre class="gesprekken__data">#gesprekken-data#}
+{#{{ gesprekken|msgspec_json_pretty }}</pre>#}
     {% if gesprekken is None %}
         <nl-paragraph>
             {% trans "Uw gesprekken kunnen op dit moment niet worden geladen. Probeer het later opnieuw." %}
