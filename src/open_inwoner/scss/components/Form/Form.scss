@@ -209,10 +209,17 @@
       margin: 0;
       max-width: min-content;
 
-      .button {
+      nl-button {
+        display: block;
+      }
+
+      .button,
+      .nl-button {
         width: 100%;
         font-weight: bold;
         justify-content: center;
+        text-align: center;
+        white-space: nowrap;
 
         &:hover {
           transform: translateY(-1px);

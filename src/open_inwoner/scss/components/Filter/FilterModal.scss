@@ -28,7 +28,8 @@
     &.active {
       color: var(--color-primary);
 
-      .button--transparent {
+      .button--transparent,
+      .nl-button--subtle {
         color: var(--color-primary);
       }
 
@@ -41,7 +42,8 @@
       display: none;
     }
 
-    .button--transparent {
+    .button--transparent,
+    .nl-button--subtle {
       color: var(--color-gray-dark);
       padding: 0;
     }
@@ -81,6 +83,10 @@
     .button--textless {
       padding: 0;
       height: fit-content;
+    }
+
+    nl-button.show-controls {
+      --nl-button-icon-only-padding-inline-start: 0;
     }
 
     .nl-button.filter-modal__reset-button {

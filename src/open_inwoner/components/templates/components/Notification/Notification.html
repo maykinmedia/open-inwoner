@@ -29,6 +29,15 @@
     </div>
 
     {% if closable %}
-        {% button extra_classes='notification__close' text=_('Sluit deze melding') hide_text=True transparent=True icon='close' %}
+    <nl-button
+        class="notification__close"
+        class-name="notification__close"
+        label="{% trans 'Sluit deze melding' %}"
+        title="{% trans 'Sluit deze melding' %}"
+        purpose="subtle"
+        type="button"
+        icon-only
+        icon-start="close">
+    </nl-button>
     {% endif %}
 </div>

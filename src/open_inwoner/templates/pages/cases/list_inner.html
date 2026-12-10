@@ -27,17 +27,34 @@
 <div class="filter-bar__backdrop" id="filterBarBackdrop">
     <div class="filter-bar" id="filterBar">
         <div class="filter-bar__mobile-controls">
-            {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True extra_classes="show-controls" %}
+            <nl-button
+                class="show-controls"
+                label="{% trans 'Sluiten' %}"
+                title="{% trans 'Sluiten' %}"
+                purpose="subtle"
+                type="button"
+                icon-only
+                icon-start="close">
+            </nl-button>
             <div class="form__reset--mobile form__actions--fullwidth form__actions--reset">
-                <button class="button button--primary button--transparent" type="button" name="" value="" title="{% trans "Wis alle filters"%} " aria-label="{% trans "Wis alle filters"%}" id="resetAllFilters">
-                    {% trans "Wis alle filters" %}
-                </button>
+                <nl-button
+                    id="resetAllFilters"
+                    label="{% trans 'Wis alle filters' %}"
+                    purpose="subtle"
+                    type="button">
+                </nl-button>
             </div>
         </div>
         <div class="filter-bar__mobile-button">
             <p class="filter-bar__heading">{% trans "Filters" %}</p>
             <div class="filter-bar__mobile-selection" id="selectionFilterBar">
-                {% button icon="filter_alt" text=_("Filters") icon_outlined=True transparent=True extra_classes="show-modal" %}
+                <nl-button
+                    class="show-modal"
+                    class-name="show-modal"
+                    label="{% trans 'Filters' %}"
+                    purpose="subtle"
+                    icon-start="filter_alt">
+                </nl-button>
                 {% icon icon="check" icon_position="after" outlined=True %}
                 <span class="sr-only">{% trans "Gekozen filters" %}</span>
             </div>
