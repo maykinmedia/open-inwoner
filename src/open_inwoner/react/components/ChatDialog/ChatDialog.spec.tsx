@@ -411,7 +411,6 @@ describe('ChatDialog', () => {
           'accept',
           'formError',
           'formValue',
-          'readAction',
         ]);
       });
 

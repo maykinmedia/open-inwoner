@@ -17,6 +17,6 @@ export const CHATDIALOG_DEFINITION: WebComponentDefinition<
     'formError',
     'formValue',
   ],
-  options: { shadow: false },
+  options: { shadow: false, i18n: true },
   importer: () => import('./ChatDialog'),
 };

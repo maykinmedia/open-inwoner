@@ -8,6 +8,7 @@ import type { ChatMessageAttachmentProps } from '@mijnservices/chat-message';
 import { usePropsOrScriptData } from '@react/lib/json';
 import { AnyComponent as AC } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { FormattedMessage, useIntl, type IntlShape } from 'react-intl';
 import ChatMessage from '../ChatMessage/ChatMessage';
 import type { IChatMessageData } from '../ChatMessage/ChatMessage';
 import type {
@@ -86,20 +87,48 @@ export const textToParagraphs = (text: string): string[] =>
 
 /** Same text as templates/pages/cases/gesprekken/status.html */
 export const getStatusText = (
+  intl: IntlShape,
   status: GesprekStatus,
   awaiting: GesprekAwaiting | null
 ): string => {
-  const statusText = status === 'closed' ? 'Afgesloten' : 'Open';
+  const statusText =
+    status === 'closed'
+      ? intl.formatMessage({
+          id: 'chatdialog.status.closed',
+          description: 'Status of a closed gesprek',
+          defaultMessage: 'Afgesloten',
+        })
+      : intl.formatMessage({
+          id: 'chatdialog.status.open',
+          description: 'Status of an open gesprek',
+          defaultMessage: 'Open',
+        });
+
   if (awaiting === 'gemeente') {
-    return `${statusText}, wacht op reactie van de gemeente`;
+    return intl.formatMessage(
+      {
+        id: 'chatdialog.status.awaitingGemeente',
+        description: 'Status when the gemeente has to reply',
+        defaultMessage: '{status}, wacht op reactie van de gemeente',
+      },
+      { status: statusText }
+    );
   }
   if (awaiting === 'inwoner') {
-    return `${statusText}, wacht op uw reactie`;
+    return intl.formatMessage(
+      {
+        id: 'chatdialog.status.awaitingInwoner',
+        description: 'Status when the resident has to reply',
+        defaultMessage: '{status}, wacht op uw reactie',
+      },
+      { status: statusText }
+    );
   }
   return statusText;
 };
 
 const bijlageToAttachment = (
+  intl: IntlShape,
   bijlage: IBijlageWeergave,
   sentAt: string
 ): ChatMessageAttachmentProps => ({
@@ -108,20 +137,31 @@ const bijlageToAttachment = (
   fileSize: formatFileSize(bijlage.size),
   fileDate: formatDate(sentAt),
   href: bijlage.downloadUrl,
-  label: 'Bijlage',
+  label: intl.formatMessage({
+    id: 'chatdialog.attachment.label',
+    description: 'Screen reader text before the file name of an attachment',
+    defaultMessage: 'Bijlage',
+  }),
 });
 
 export const bijdrageToMessage = (
+  intl: IntlShape,
   bijdrage: IBijdrageWeergave
 ): IChatMessageData => ({
   // TODO: no variant for automatic messages yet (isAutomatic)
   variant: bijdrage.verzender.isOwn ? 'resident' : 'organization',
-  author: bijdrage.verzender.isOwn ? 'Jij' : bijdrage.verzender.name,
+  author: bijdrage.verzender.isOwn
+    ? intl.formatMessage({
+        id: 'chatdialog.author.own',
+        description: 'Author name shown for messages from the resident',
+        defaultMessage: 'Jij',
+      })
+    : bijdrage.verzender.name,
   dateTime: bijdrage.sentAt,
   time: `${formatDate(bijdrage.sentAt)} - ${formatTime(bijdrage.sentAt)}`,
   paragraphs: textToParagraphs(bijdrage.text),
   attachments: bijdrage.bijlagen.map((bijlage) =>
-    bijlageToAttachment(bijlage, bijdrage.sentAt)
+    bijlageToAttachment(intl, bijlage, bijdrage.sentAt)
   ),
 });
 
@@ -136,6 +176,7 @@ const ChatDialog: AC<IChatDialogProps> = ({
   formError,
   formValue,
 }) => {
+  const intl = useIntl();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const data = usePropsOrScriptData<IGesprekWeergave>(gesprek, jsonScriptId);
   const showForm = data?.status === 'open' && !!formAction;
@@ -163,13 +204,30 @@ const ChatDialog: AC<IChatDialogProps> = ({
         headingLevel={headingLevel}
         meta={
           <>
-            Gesprek gestart op{' '}
-            <time dateTime={data.startedAt}>{formatDate(data.startedAt)}</time>
+            <FormattedMessage
+              id="chatdialog.meta.startedAt"
+              description="Line below the title with the start date of the gesprek"
+              defaultMessage="Gesprek gestart op {date}"
+              values={{
+                date: (
+                  <time dateTime={data.startedAt}>
+                    {formatDate(data.startedAt)}
+                  </time>
+                ),
+              }}
+            />
             {' – '}
-            {getStatusText(data.status, data.awaiting)}
+            {getStatusText(intl, data.status, data.awaiting)}
           </>
         }
-        caseNumber={`Zaaknummer: ${data.zaak.identification}`}
+        caseNumber={intl.formatMessage(
+          {
+            id: 'chatdialog.caseNumber',
+            description: 'Case number of the zaak the gesprek is about',
+            defaultMessage: 'Zaaknummer: {identification}',
+          },
+          { identification: data.zaak.identification }
+        )}
         form={
           showForm ? (
             <ChatMessageForm
@@ -187,7 +245,7 @@ const ChatDialog: AC<IChatDialogProps> = ({
       >
         {data.bijdragen.map((bijdrage) => (
           <ChatDialogItem key={bijdrage.uuid}>
-            <ChatMessage message={bijdrageToMessage(bijdrage)} />
+            <ChatMessage message={bijdrageToMessage(intl, bijdrage)} />
           </ChatDialogItem>
         ))}
       </MijnServicesChatDialog>
