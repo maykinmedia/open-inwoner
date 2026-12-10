@@ -126,6 +126,7 @@ class TestZaakTypeConfigAdmin(WebTest):
         self.assertFalse(self.ztc.document_upload_enabled)
         self.assertFalse(self.ztiotc.document_upload_enabled)
 
+    @override_settings(ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM=True)
     @requests_mock.Mocker()
     @mock.patch(
         "open_inwoner.openzaak.services.ZGWService.fetch_single_resultaat_type_for_service"
@@ -158,6 +159,30 @@ class TestZaakTypeConfigAdmin(WebTest):
         doc = PyQuery(response.content)
         div = doc.find("div.field-esuite_compat_naam div.readonly")[0]
         self.assertEqual(div.text, "foobar")
+
+    @override_settings(ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM=False)
+    @requests_mock.Mocker()
+    @mock.patch(
+        "open_inwoner.openzaak.services.ZGWService.fetch_single_resultaat_type_for_service"
+    )
+    def test_esuite_compat_naam_not_fetched_when_disabled(self, m, mock_fetch):
+        ZaakTypeResultaatTypeConfigFactory(
+            zaaktype_config=self.ztc,
+        )
+
+        response = self.app.get(
+            reverse(
+                "admin:openzaak_zaaktypeconfig_change",
+                kwargs={"object_id": self.ztc.id},
+            ),
+            user=self.user,
+        )
+
+        doc = PyQuery(response.content)
+        div = doc.find("div.field-esuite_compat_naam div.readonly")[0]
+        self.assertEqual(div.text, "Niet van toepassing")
+        mock_fetch.assert_not_called()
+        self.assertEqual(m.request_history, [])
 
 
 @disable_admin_mfa()

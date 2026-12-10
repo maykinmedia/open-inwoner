@@ -1,0 +1,8 @@
+De zaaktypeconfiguratie in de beheeromgeving kon erg traag laden, omdat voor
+het veld "Externe naam (eSuite)" elk resultaattype uit de Catalogi API wordt
+opgehaald. Dat veld is alleen nuttig bij gebruik van de eSuite, maar de
+verzoeken werden voor elke ZGW-backend gedaan, wat vooral merkbaar is als de
+Catalogi API traag is of een zaaktype veel resultaattypen heeft. Met de nieuwe
+omgevingsvariabele ``ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM=False`` worden deze
+verzoeken overgeslagen en toont het veld "Niet van toepassing". Standaard
+verandert er niets: de variabele staat aan, het uitzetten is opt-in.
