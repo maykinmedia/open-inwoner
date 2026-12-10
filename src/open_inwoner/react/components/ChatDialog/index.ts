@@ -2,11 +2,17 @@
 export { default as ChatDialog } from './ChatDialog';
 
 // Types
+export type { IChatDialogProps } from './ChatDialog';
 export type {
-  IChatDialogData,
-  IChatDialogItemData,
-  IChatDialogProps,
-} from './ChatDialog';
+  GesprekAwaiting,
+  GesprekStatus,
+  IBijdrageWeergave,
+  IBijlageWeergave,
+  IGesprekInLijstWeergave,
+  IGesprekWeergave,
+  IVerzenderWeergave,
+  IZaakSamenvatting,
+} from './types';
 
 // Constants
 export * from './constants';
