@@ -1530,6 +1530,26 @@ CACHE_SEEDING_QUEUE = config(
     ),
 )
 
+ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM = config(
+    "ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM",
+    default=True,
+    documentation=DocumentationParams(
+        help_text=(
+            "Only affects the Django admin page for a single Zaaktype Configuration "
+            "(Zaken > Zaaktype Configurations > a zaaktype). When enabled, the "
+            "resultaattype configurations on that page show the external (eSuite) "
+            "name of each resultaattype, which means every resultaattype is fetched "
+            "from the Catalogi API when the page is opened. That name is only "
+            "useful when the connected ZGW backend is the eSuite, but the requests "
+            "are made for every backend, and can make the page very slow if the "
+            "Catalogi API is slow or a zaaktype has many resultaattypen. Set this "
+            "to `False` to skip these requests, in which case the field shows "
+            "'Niet van toepassing'."
+        ),
+        group="ZGW",
+    ),
+)
+
 # notifications
 ZGW_LIMIT_NOTIFICATIONS_FREQUENCY = config(
     "ZGW_LIMIT_NOTIFICATIONS_FREQUENCY",
