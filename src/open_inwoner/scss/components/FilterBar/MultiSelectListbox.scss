@@ -8,6 +8,7 @@
     width: 280px;
   }
 
+  // Legacy button (#selectButton still uses .button)
   .button,
   .button:hover {
     transition: none !important;
@@ -21,7 +22,7 @@
       }
     }
 
-    .button--primary.hide,
+    nl-button.hide,
     .form__actions.hide {
       opacity: 0;
       height: 0;
@@ -227,18 +228,9 @@
       position: relative;
       z-index: 1000;
 
-      .button--transparent {
+      .nl-button.nl-button--subtle {
         justify-content: flex-start;
-        padding-left: 0;
-        display: inline-flex;
-
-        &.hide {
-          display: none;
-        }
-
-        &:focus {
-          background-color: transparent;
-        }
+        padding-inline-start: 0;
       }
 
       .hide {
