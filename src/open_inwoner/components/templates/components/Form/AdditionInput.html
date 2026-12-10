@@ -19,7 +19,13 @@
         {% endwith %}
     </template>
 
-    {% button text=add_label icon="add" icon_position="before" secondary=True transparent=True type="button" id=add_btn_id %}
+    <nl-button
+        id="{{ add_btn_id }}"
+        label="{{ add_label }}"
+        purpose="subtle"
+        type="button"
+        icon-start="add">
+    </nl-button>
 
     {% if formset.non_form_errors %}
         {% errors errors=formset.non_form_errors %}

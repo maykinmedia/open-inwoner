@@ -8,11 +8,41 @@
         <ul class="primary-navigation__list">
             <li class="primary-navigation__list-item">
                 {% if user.is_eherkenning_user and user.vestiging %}
-                    {% button text=user.branch_name type="button" text_icon="how_to_reg" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="authenticated-navigation-submenu" %}
+                    <nl-button
+                        class="primary-navigation--toggle"
+                        class-name="primary-navigation--toggle"
+                        label="{{ user.branch_name }}"
+                        purpose="subtle"
+                        type="button"
+                        icon-start="how_to_reg"
+                        icon-end="expand_more"
+                        aria-expanded="false"
+                        aria-controls="authenticated-navigation-submenu">
+                    </nl-button>
                 {% elif user.is_eherkenning_user %}
-                    {% button text=user.company_name type="button" text_icon="how_to_reg" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="authenticated-navigation-submenu" %}
+                    <nl-button
+                        class="primary-navigation--toggle"
+                        class-name="primary-navigation--toggle"
+                        label="{{ user.company_name }}"
+                        purpose="subtle"
+                        type="button"
+                        icon-start="how_to_reg"
+                        icon-end="expand_more"
+                        aria-expanded="false"
+                        aria-controls="authenticated-navigation-submenu">
+                    </nl-button>
                 {% else %}
-                    {% button text=user.display_name type="button" text_icon="how_to_reg" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="authenticated-navigation-submenu" %}
+                    <nl-button
+                        class="primary-navigation--toggle"
+                        class-name="primary-navigation--toggle"
+                        label="{{ user.display_name }}"
+                        purpose="subtle"
+                        type="button"
+                        icon-start="how_to_reg"
+                        icon-end="expand_more"
+                        aria-expanded="false"
+                        aria-controls="authenticated-navigation-submenu">
+                    </nl-button>
                 {% endif %}
 
                 {% if request.user.num_indicators %}

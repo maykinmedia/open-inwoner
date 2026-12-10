@@ -21,6 +21,8 @@ export const BUTTON_DEFINITION: WebComponentDefinition<
     'fullWidth',
     'title',
     'className',
+    'aria-expanded',
+    'aria-controls',
   ],
   options: { shadow: false },
   importer: () => import('./Button'),
