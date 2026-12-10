@@ -1,0 +1,2 @@
+{% load i18n %}
+{% if gesprek.status == "closed" %}{% trans "Afgesloten" %}{% else %}{% trans "Open" %}{% endif %}{% if gesprek.awaiting == "gemeente" %}, {% trans "wacht op reactie van de gemeente" %}{% elif gesprek.awaiting == "inwoner" %}, {% trans "wacht op uw reactie" %}{% endif %}

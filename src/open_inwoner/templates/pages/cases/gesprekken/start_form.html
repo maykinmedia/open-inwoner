@@ -1,0 +1,19 @@
+{% load i18n form_tags button_tags %}
+{# Swapped into #gesprek-start-form on errors; a valid post redirects to the new gesprek. #}
+<h3 class="utrecht-heading-3">{% trans "Wilt u een gesprek starten?" %}</h3>
+<nl-paragraph>
+    {% blocktrans trimmed %}
+    Heeft u een vraag over een zaak of wilt u hier verder over praten? Start dan een
+    gesprek met een van onze medewerkers. We streven ernaar binnen 24 uur antwoord te geven.
+    {% endblocktrans %}
+</nl-paragraph>
+
+{% render_form form=form method="POST" id="gesprek-start" hxencoding="multipart/form-data" hxpost=hxpost_gesprek_start_action hxtarget="#gesprek-start-form" %}
+    {% csrf_token %}
+    {% input form.subject %}
+    {% textarea form.text %}
+    {% file_input form.file primary_text=_("Bestand kiezen") max_upload_size=50 allowed_file_extensions="gif,jpeg,jpg,pdf,png" %}
+    {% button_row %}
+        {% button text=_("Gesprek starten") type="submit" primary=True %}
+    {% endbutton_row %}
+{% endrender_form %}

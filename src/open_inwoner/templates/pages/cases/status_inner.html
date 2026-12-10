@@ -83,6 +83,10 @@
                 {% endif %}
             {% endif %}
 
+            {% if gesprekken_enabled %}
+                {% include "pages/cases/gesprekken/list.html" with gesprekken=gesprekken form=gesprek_start_form hxpost_gesprek_start_action=hxpost_gesprek_start_action only %}
+            {% endif %}
+
             {#  Contact form #}
             {% if zaak.contact_form_enabled %}
             <section id="cases-contact-form" class="form_contact">
