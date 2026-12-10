@@ -14,7 +14,11 @@
         {% render_form form=plan_filter_form method="GET" spaceless=True autosubmit=True form_action=form_action %}
             <div class="plan-filter">
                 <div class="plan-filter__button">
-                    {% button text=_("Filter") type="button" bordered=True %}
+                    <nl-button
+                        label="{% trans 'Filter' %}"
+                        type="button"
+                        class-name="nl-button--bordered">
+                    </nl-button>
                 </div>
                 <div class="plan-filter__container filter__container">
                     <nl-paragraph>{% trans "Filter op:" %}</nl-paragraph>

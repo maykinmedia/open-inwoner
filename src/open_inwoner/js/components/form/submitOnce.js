@@ -45,7 +45,7 @@ class SubmitOnceButton {
    */
   disableButton() {
     // Add disabled styling
-    this.node.classList.add('button--disabled');
+    this.node.classList.add('button--disabled', 'nl-button--disabled');
 
     // Update attributes to indicate the button is disabled
     this.node.setAttribute('disabled', 'true');

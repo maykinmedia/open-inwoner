@@ -1,63 +1,142 @@
+// import clsx from 'clsx';
+// import {
+//   AnyComponent as AC,
+//   ButtonHTMLAttributes,
+//   MouseEventHandler,
+// } from 'preact';
+// import './Button.scss';
+
+// export type ButtonProps = {
+//   text?: string;
+//   handleClick?: MouseEventHandler<HTMLButtonElement>;
+//   variant: 'primary' | 'secondary';
+//   transparent?: boolean;
+//   className?: string;
+//   iconSize?: 'md' | 'lg';
+//   underline?: 'none' | 'hover';
+//   fullWidth?: boolean;
+// } & ButtonHTMLAttributes;
+
+// const Button: AC<ButtonProps> = ({
+//   text,
+//   handleClick,
+//   title,
+//   variant = 'primary',
+//   children,
+//   transparent,
+//   type = 'button',
+//   className,
+//   iconSize,
+//   underline = 'none',
+//   disabled,
+//   fullWidth = false,
+//   ...props
+// }) => {
+//   return (
+//     <button
+//       {...props}
+//       type={type}
+//       className={clsx(
+//         'button',
+//         `button--${variant}`,
+//         {
+//           ['button--transparent']: transparent,
+//           ['button--fullwidth']: fullWidth,
+//           ['button--disabled']: disabled,
+//           ['button--textless']: !text,
+//           ['button--icon']: !text,
+//           ['button--icon-lg']: iconSize == 'lg',
+//           ['button--no-underline']: underline === 'none',
+//         },
+//         className
+//       )}
+//       onClick={handleClick}
+//       title={title || text}
+//       aria-label={text || title}
+//       disabled={disabled}
+//     >
+//       {text ? <span class="button__inner-text">{text}</span> : children}
+//     </button>
+//   );
+// };
+
+// export default Button;
+
+import { Button } from '@nl-design-system-candidate/button-react/css';
 import clsx from 'clsx';
 import {
   AnyComponent as AC,
   ButtonHTMLAttributes,
+  ComponentChildren,
   MouseEventHandler,
 } from 'preact';
+import MaterialIcon from '../MaterialIcon/MaterialIcon';
 import './Button.scss';
 
 export type ButtonProps = {
-  text?: string;
+  label?: string;
   handleClick?: MouseEventHandler<HTMLButtonElement>;
-  variant: 'primary' | 'secondary';
-  transparent?: boolean;
+  purpose?: 'primary' | 'secondary' | 'subtle';
+  hint?: 'positive' | 'negative';
+  disabled?: boolean | string;
+  iconOnly?: boolean | string;
+  iconStart?: ComponentChildren;
+  iconEnd?: ComponentChildren;
   className?: string;
   iconSize?: 'md' | 'lg';
   underline?: 'none' | 'hover';
   fullWidth?: boolean;
 } & ButtonHTMLAttributes;
 
-const Button: AC<ButtonProps> = ({
-  text,
+const toIcon = (icon?: ComponentChildren) =>
+  typeof icon === 'string' ? <MaterialIcon name={icon} /> : icon;
+
+const toBoolean = (value?: boolean | string) =>
+  value === true || value === '' || value === 'true';
+
+const NLButton: AC<ButtonProps> = ({
+  label,
   handleClick,
-  title,
-  variant = 'primary',
+  purpose = 'primary',
+  hint,
   children,
-  transparent,
   type = 'button',
   className,
+  iconOnly = false,
+  iconStart,
+  iconEnd,
   iconSize,
   underline = 'none',
-  disabled,
+  disabled = false,
   fullWidth = false,
   ...props
 }) => {
+  const isSubmit = type === 'submit';
+  const isDisabled = toBoolean(disabled);
+
   return (
-    <button
+    <Button
       {...props}
       type={type}
+      purpose={purpose}
+      hint={hint}
+      {...(isSubmit ? { htmlDisabled: isDisabled } : { disabled: isDisabled })}
+      iconOnly={toBoolean(iconOnly)}
+      iconStart={toIcon(iconStart)}
+      iconEnd={toIcon(iconEnd)}
+      onClick={isDisabled ? undefined : handleClick}
       className={clsx(
-        'button',
-        `button--${variant}`,
         {
-          ['button--transparent']: transparent,
-          ['button--fullwidth']: fullWidth,
-          ['button--disabled']: disabled,
-          ['button--textless']: !text,
-          ['button--icon']: !text,
-          ['button--icon-lg']: iconSize == 'lg',
-          ['button--no-underline']: underline === 'none',
+          ['nl-button--fullwidth']: fullWidth,
+          ['nl-button--icon-lg']: iconSize === 'lg',
+          ['nl-button--underline-hover']: underline === 'hover',
         },
         className
       )}
-      onClick={handleClick}
-      title={title || text}
-      aria-label={text || title}
-      disabled={disabled}
     >
-      {text ? <span class="button__inner-text">{text}</span> : children}
-    </button>
+      {label ?? children}
+    </Button>
   );
 };
 
-export default Button;
+export default NLButton;

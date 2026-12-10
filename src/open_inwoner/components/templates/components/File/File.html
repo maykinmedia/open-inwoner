@@ -44,7 +44,11 @@
                         {% url 'profile:documents_delete' uuid=uuid as delete_url %}
                         {% render_form form=None form_action=delete_url method="POST" spaceless=True id="deactivate-form" extra_classes="confirm" data_confirm_title=_("Weet u zeker dat u dit bestand wilt verwijderen?") data_confirm_cancel=_("Nee") data_confirm_default=_("Ja") %}
                             {% csrf_token %}
-                            {% button icon="delete" text=_("Verwijderen") transparent=True %}
+                            <nl-button
+                                label="{% trans 'Verwijderen' %}"
+                                purpose="subtle"
+                                icon-start="delete">
+                            </nl-button>
                         {% endrender_form %}
                     </div>
                 {% enddropdown %}

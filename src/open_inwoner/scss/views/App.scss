@@ -370,3 +370,158 @@ body {
   margin: 0;
   font-family: var(--font-family-body);
 }
+
+.openinwoner-theme {
+  --nl-button-border-radius: 3px;
+  --nl-button-column-gap: 8px;
+  --nl-button-font-family: var(--oip-typography-sans-serif-font-family);
+  --nl-button-min-block-size: 0;
+  --nl-button-min-inline-size: 0;
+  --nl-button-padding-block-end: 8px;
+  --nl-button-padding-block-start: 8px;
+  --nl-button-padding-inline-end: 16px;
+  --nl-button-padding-inline-start: 16px;
+  --nl-button-default-background-color: transparent;
+  --nl-button-default-border-color: transparent;
+  --nl-button-default-border-width: 1px;
+  --nl-button-default-color: var(--oip-color-secondary);
+  --nl-button-default-font-size: var(--oip-text-font-size);
+  --nl-button-default-font-weight: 700;
+  --nl-button-default-line-height: var(--oip-text-line-height);
+  --nl-button-focus-background-color: ;
+  --nl-button-focus-border-color: ;
+  --nl-button-focus-color: ;
+  --nl-button-icon-only-padding-block-end: 8px;
+  --nl-button-icon-only-padding-block-start: 8px;
+  --nl-button-icon-only-padding-inline-end: 16px;
+  --nl-button-icon-only-padding-inline-start: 16px;
+  --nl-button-primary-background-color: var(--oip-color-primary);
+  --nl-button-primary-border-color: var(--oip-color-primary);
+  --nl-button-primary-border-width: 1px;
+  --nl-button-primary-color: #ffffff;
+  --nl-button-primary-font-size: var(--oip-text-font-size);
+  --nl-button-primary-font-weight: 700;
+  --nl-button-primary-line-height: var(--oip-text-line-height);
+  --nl-button-secondary-background-color: var(--oip-color-secondary);
+  --nl-button-secondary-border-color: var(--oip-color-secondary);
+  --nl-button-secondary-border-width: 1px;
+  --nl-button-secondary-color: #ffffff;
+  --nl-button-secondary-font-size: var(--oip-text-font-size);
+  --nl-button-secondary-font-weight: 700;
+  --nl-button-secondary-line-height: var(--oip-text-line-height);
+  --nl-button-subtle-background-color: transparent;
+  --nl-button-subtle-border-color: transparent;
+  --nl-button-subtle-border-width: 1px;
+  --nl-button-subtle-color: var(--oip-color-primary);
+  --nl-button-subtle-font-size: var(--oip-text-font-size);
+  --nl-button-subtle-font-weight: 700;
+  --nl-button-subtle-line-height: var(--oip-text-line-height);
+  --nl-button-default-active-background-color: transparent;
+  --nl-button-default-active-border-color: transparent;
+  --nl-button-default-active-color: var(--oip-color-secondary);
+  --nl-button-default-disabled-background-color: var(--oip-color-gray);
+  --nl-button-default-disabled-border-color: var(--oip-color-gray);
+  --nl-button-default-disabled-color: #ffffff;
+  --nl-button-default-hover-background-color: transparent;
+  --nl-button-default-hover-border-color: transparent;
+  --nl-button-default-hover-color: var(--oip-color-secondary);
+  --nl-button-primary-active-background-color: var(--oip-color-primary-darker);
+  --nl-button-primary-active-border-color: var(--oip-color-primary-darker);
+  --nl-button-primary-active-color: #ffffff;
+  --nl-button-primary-disabled-background-color: var(--oip-color-gray);
+  --nl-button-primary-disabled-border-color: var(--oip-color-gray);
+  --nl-button-primary-disabled-color: #ffffff;
+  --nl-button-primary-hover-background-color: var(--oip-color-primary-darker);
+  --nl-button-primary-hover-border-color: var(--oip-color-primary-darker);
+  --nl-button-primary-hover-color: #ffffff;
+  --nl-button-secondary-active-background-color: var(
+    --oip-color-secondary-darker
+  );
+  --nl-button-secondary-active-border-color: var(--oip-color-secondary-darker);
+  --nl-button-secondary-active-color: #ffffff;
+  --nl-button-secondary-disabled-background-color: var(--oip-color-gray);
+  --nl-button-secondary-disabled-border-color: var(--oip-color-gray);
+  --nl-button-secondary-disabled-color: #ffffff;
+  --nl-button-secondary-hover-background-color: var(
+    --oip-color-secondary-darker
+  );
+  --nl-button-secondary-hover-border-color: var(--oip-color-secondary-darker);
+  --nl-button-secondary-hover-color: #ffffff;
+  --nl-button-subtle-active-background-color: transparent;
+  --nl-button-subtle-active-border-color: transparent;
+  --nl-button-subtle-active-color: var(--oip-color-secondary);
+  --nl-button-subtle-disabled-background-color: transparent;
+  --nl-button-subtle-disabled-border-color: transparent;
+  --nl-button-subtle-disabled-color: var(--oip-color-gray);
+  --nl-button-subtle-hover-background-color: transparent;
+  --nl-button-subtle-hover-border-color: transparent;
+  --nl-button-subtle-hover-color: var(--oip-color-primary);
+
+  --nl-button-primary-negative-background-color: var(
+    --oip-color-danger-lightest
+  );
+  --nl-button-primary-negative-border-color: var(--oip-color-danger-lightest);
+  --nl-button-primary-negative-color: var(--oip-color-danger);
+  --nl-button-primary-negative-hover-background-color: var(--oip-color-danger);
+  --nl-button-primary-negative-hover-border-color: var(--oip-color-danger);
+  --nl-button-primary-negative-hover-color: var(--oip-color-danger-lightest);
+  --nl-button-primary-negative-active-background-color: var(--oip-color-danger);
+  --nl-button-primary-negative-active-border-color: var(--oip-color-danger);
+  --nl-button-primary-negative-active-color: var(--oip-color-danger-lightest);
+
+  --nl-button-primary-positive-background-color: var(--color-success-lighter);
+  --nl-button-primary-positive-border-color: var(--color-success-lighter);
+  --nl-button-primary-positive-color: var(--color-success);
+  --nl-button-primary-positive-hover-background-color: var(--color-success);
+  --nl-button-primary-positive-hover-border-color: var(--color-success);
+  --nl-button-primary-positive-hover-color: var(--color-success-lighter);
+  --nl-button-primary-positive-active-background-color: var(--color-success);
+  --nl-button-primary-positive-active-border-color: var(--color-success);
+  --nl-button-primary-positive-active-color: var(--color-success-lighter);
+
+  --nl-button-secondary-negative-background-color: var(
+    --oip-color-danger-lightest
+  );
+  --nl-button-secondary-negative-border-color: var(--oip-color-danger-lightest);
+  --nl-button-secondary-negative-color: var(--oip-color-danger);
+  --nl-button-secondary-negative-hover-background-color: var(
+    --oip-color-danger
+  );
+  --nl-button-secondary-negative-hover-border-color: var(--oip-color-danger);
+  --nl-button-secondary-negative-hover-color: var(--oip-color-danger-lightest);
+  --nl-button-secondary-negative-active-background-color: var(
+    --oip-color-danger
+  );
+  --nl-button-secondary-negative-active-border-color: var(--oip-color-danger);
+  --nl-button-secondary-negative-active-color: var(--oip-color-danger-lightest);
+
+  --nl-button-secondary-positive-background-color: var(--color-success-lighter);
+  --nl-button-secondary-positive-border-color: var(--color-success);
+  --nl-button-secondary-positive-color: var(--color-success);
+  --nl-button-secondary-positive-hover-background-color: var(--color-success);
+  --nl-button-secondary-positive-hover-border-color: var(--color-success);
+  --nl-button-secondary-positive-hover-color: var(--color-success-lighter);
+  --nl-button-secondary-positive-active-background-color: var(--color-success);
+  --nl-button-secondary-positive-active-border-color: var(--color-success);
+  --nl-button-secondary-positive-active-color: var(--color-success-lighter);
+
+  --nl-button-subtle-negative-background-color: transparent;
+  --nl-button-subtle-negative-border-color: transparent;
+  --nl-button-subtle-negative-color: var(--oip-color-danger);
+  --nl-button-subtle-negative-hover-background-color: transparent;
+  --nl-button-subtle-negative-hover-border-color: transparent;
+  --nl-button-subtle-negative-hover-color: var(--oip-color-danger);
+  --nl-button-subtle-negative-active-background-color: transparent;
+  --nl-button-subtle-negative-active-border-color: transparent;
+  --nl-button-subtle-negative-active-color: var(--oip-color-danger);
+
+  --nl-button-subtle-positive-background-color: transparent;
+  --nl-button-subtle-positive-border-color: transparent;
+  --nl-button-subtle-positive-color: var(--color-success);
+  --nl-button-subtle-positive-hover-background-color: transparent;
+  --nl-button-subtle-positive-hover-border-color: transparent;
+  --nl-button-subtle-positive-hover-color: var(--color-success);
+  --nl-button-subtle-positive-active-background-color: transparent;
+  --nl-button-subtle-positive-active-border-color: transparent;
+  --nl-button-subtle-positive-active-color: var(--color-success);
+}

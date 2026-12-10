@@ -14,6 +14,11 @@ import { PARAGRAPH_DEFINITION } from '@react/components/Paragraph/constants';
 import { ACTION_DEFINITION } from '@react/components/Action/constants';
 import { SEARCH_DEFINITION } from '@react/components/Search/constants';
 import { DATASUMMARY_DEFINITION } from '@react/components/DataSummary/constants';
+import { HEADING_DEFINITION } from '@react/components/Heading/constants';
+import { FORMFIELDLABEL_DEFINITION } from '@react/components/FormFieldLabel/constants';
+import { SELECT_DEFINITION } from '@react/components/Select/constants';
+import { FILE_INPUT_DEFINITION } from '@react/components/FileInput/constants';
+import { BUTTON_DEFINITION } from '@react/components/Button/constants';
 
 /**
  * Web component registry
@@ -43,4 +48,9 @@ export const WEB_COMPONENT_REGISTRY = {
   [ACTION_DEFINITION.tagName]: ACTION_DEFINITION,
   [SEARCH_DEFINITION.tagName]: SEARCH_DEFINITION,
   [DATASUMMARY_DEFINITION.tagName]: DATASUMMARY_DEFINITION,
+  [HEADING_DEFINITION.tagName]: HEADING_DEFINITION,
+  [FORMFIELDLABEL_DEFINITION.tagName]: FORMFIELDLABEL_DEFINITION,
+  [SELECT_DEFINITION.tagName]: SELECT_DEFINITION,
+  [FILE_INPUT_DEFINITION.tagName]: FILE_INPUT_DEFINITION,
+  [BUTTON_DEFINITION.tagName]: BUTTON_DEFINITION,
 } as const;
