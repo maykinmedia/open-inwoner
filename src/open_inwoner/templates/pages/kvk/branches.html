@@ -21,7 +21,15 @@
                 <kvk-branch-selector id="branch-number" branches-id="branch-data" label="{% trans 'Selecteer de rechtspersoon of vestiging waarmee u wilt inloggen' %}" name="branch_number"></kvk-branch-selector>
 
                 <div class="form__actions form__actions--fullwidth">
-                    {% button primary=True name="submit" text=_('Ga door') title=_('Ga door met gekozen vestiging') icon="east" icon_position="after" icon_outlined=True extra_classes="button--disabled" %}
+                    <nl-button
+                        label="{% trans 'Ga door' %}"
+                        title="{% trans 'Ga door met gekozen vestiging' %}"
+                        purpose="primary"
+                        type="submit"
+                        name="submit"
+                        icon-end="east"
+                        disabled>
+                    </nl-button>
                     {% if user.vestiging %}
                         {% button href="profile:detail" icon="west" text=_("Terug naar huidige vestiging") icon_outlined=True transparent=True %}
                     {% endif %}

@@ -26,9 +26,36 @@
 @use '@nl-design-system-candidate/button-css/button.scss';
 
 .nl-button {
+  &.nl-button--small {
+    --nl-button-padding-block-start: var(--spacing-medium);
+    --nl-button-padding-block-end: var(--spacing-medium);
+    --nl-button-padding-inline-start: var(--spacing-medium);
+    --nl-button-padding-inline-end: var(--spacing-medium);
+    --nl-button-column-gap: var(--spacing-small);
+    font-size: var(--font-size-body-small);
+    line-height: var(--font-line-height-body-small);
+    block-size: var(--row-height-small);
+  }
+
+  &.nl-button--big {
+    block-size: var(--row-height-big);
+
+    @media (max-width: 767px) {
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+  }
+
   &.nl-button--fullwidth {
-    display: block;
+    display: flex;
     inline-size: 100%;
+  }
+
+  &.nl-button--spaceless {
+    --nl-button-padding-block-start: 0;
+    --nl-button-padding-block-end: 0;
+    --nl-button-padding-inline-start: 0;
+    --nl-button-padding-inline-end: 0;
   }
 
   &.nl-button--icon-lg {
@@ -37,17 +64,6 @@
       font-size: 24px;
       max-width: 24px;
     }
-  }
-
-  &.nl-button--underline-hover:hover {
-    text-decoration: underline;
-  }
-
-  &.nl-button--spaceless {
-    --nl-button-padding-block-start: 0;
-    --nl-button-padding-block-end: 0;
-    --nl-button-padding-inline-start: 0;
-    --nl-button-padding-inline-end: 0;
   }
 
   &.nl-button--bordered {
@@ -64,9 +80,54 @@
     --nl-button-secondary-color: var(--color-primary);
   }
 
+  &.nl-button--open {
+    --nl-button-default-background-color: transparent;
+    --nl-button-default-border-color: transparent;
+    --nl-button-default-color: var(--color-primary);
+    --nl-button-default-hover-background-color: transparent;
+    --nl-button-default-hover-border-color: var(--color-primary);
+    --nl-button-default-hover-color: var(--color-primary);
+  }
+
+  &.nl-button--pill {
+    --nl-button-border-radius: var(--border-radius-rounded);
+    position: relative;
+    background-color: #fff;
+    color: var(--color-primary);
+    filter: saturate(50%);
+
+    &::before {
+      content: ' ';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--border-radius-rounded);
+      background-color: var(--color-primary);
+      opacity: 0.15;
+    }
+  }
+
   &.nl-button--error {
     --nl-button-subtle-negative-color: var(--color-red-notification);
     --nl-button-subtle-negative-hover-color: var(--color-red-notification);
     --nl-button-subtle-negative-active-color: var(--color-red-notification);
+  }
+
+  &.nl-button--subtle:hover,
+  &.nl-button--subtle:focus-visible,
+  &.nl-button--underline-hover:hover {
+    text-decoration: underline;
+  }
+}
+
+.utrecht-heading-2,
+.utrecht-heading-4,
+.nl-paragraph {
+  + .button,
+  + nl-button {
+    margin-block-start: var(--spacing-large);
+  }
+
+  + nl-button {
+    display: inline-block;
   }
 }

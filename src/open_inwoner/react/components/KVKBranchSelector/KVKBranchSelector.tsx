@@ -310,18 +310,19 @@ const KVKBranchSelector: AC<KVKBranchSelectorProps> = ({
         : selectedId;
 
     // Enable/disable submit button based on selection state
-    const submitButton = form.querySelector<HTMLButtonElement>(
-      'button[name="submit"]'
-    );
+    const submitButton =
+      form.querySelector<HTMLElement>('nl-button[name="submit"]') ||
+      form.querySelector<HTMLElement>('button[name="submit"]');
     if (submitButton) {
       if (selectedId !== undefined) {
-        // When selection is made
-        submitButton.disabled = false;
-        submitButton.classList.remove('button--disabled');
+        submitButton.removeAttribute('disabled');
+        submitButton.classList.remove(
+          'button--disabled',
+          'nl-button--disabled'
+        );
       } else {
-        // Anytime no selection exists
-        submitButton.disabled = true;
-        submitButton.classList.add('button--disabled');
+        submitButton.setAttribute('disabled', '');
+        submitButton.classList.add('button--disabled', 'nl-button--disabled');
       }
     }
   }, [selectedId, name]);

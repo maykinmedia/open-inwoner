@@ -24,7 +24,15 @@
                 <div class="action__header">
                     <section>
                         <h3 class="utrecht-heading-3">
-                            {% button extra_classes='action__header-button' icon="keyboard_arrow_down" text=action.name icon_position="after" icon_outlined=True transparent=True type="button" ariaExpanded=forloop.first|lower %}
+                            <nl-button
+                                class="action__header-button"
+                                class-name="action__header-button"
+                                label="{{ action.name }}"
+                                purpose="subtle"
+                                type="button"
+                                icon-end="keyboard_arrow_down"
+                                aria-expanded="{{ forloop.first|lower }}">
+                            </nl-button>
                         </h3>
                     </section>
                     {% if action.description %}
@@ -94,6 +102,7 @@
                             <nl-button
                                 label="{% trans 'Verwijderen' %}"
                                 purpose="subtle"
+                                type="submit"
                                 icon-start="delete">
                             </nl-button>
                         {% endrender_form %}
