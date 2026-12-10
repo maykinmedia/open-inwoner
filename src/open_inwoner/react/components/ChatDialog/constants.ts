@@ -6,7 +6,17 @@ export const CHATDIALOG_DEFINITION: WebComponentDefinition<
   IChatDialogProps
 > = {
   tagName: 'oip-chat-dialog',
-  propNames: ['gesprek', 'jsonScriptId', 'headingLevel'],
+  propNames: [
+    'gesprek',
+    'jsonScriptId',
+    'headingLevel',
+    'formAction',
+    'formTarget',
+    'csrfToken',
+    'accept',
+    'formError',
+    'formValue',
+  ],
   options: { shadow: false },
   importer: () => import('./ChatDialog'),
 };

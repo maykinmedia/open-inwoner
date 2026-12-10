@@ -1,11 +1,13 @@
 import {
   ChatDialog as MijnServicesChatDialog,
   ChatDialogItem,
+  ChatMessageForm,
   type ChatDialogHeadingLevel,
 } from '@mijnservices/chat-dialog';
 import type { ChatMessageAttachmentProps } from '@mijnservices/chat-message';
 import { usePropsOrScriptData } from '@react/lib/json';
 import { AnyComponent as AC } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import ChatMessage from '../ChatMessage/ChatMessage';
 import type { IChatMessageData } from '../ChatMessage/ChatMessage';
 import type {
@@ -22,7 +24,21 @@ export interface IChatDialogProps {
   jsonScriptId?: string;
   /** Heading level of the title. Default 2 (h1 is the zaak title). */
   headingLevel?: ChatDialogHeadingLevel;
+  /** URL for hx-post (hxpost_gesprek_reply_action). Without it: read-only. */
+  formAction?: string;
+  /** hx-target for the response. Default "#gesprek-detail". */
+  formTarget?: string;
+  /** Django CSRF token, sent as X-CSRFToken header */
+  csrfToken?: string;
+  /** Allowed file types, e.g. ".pdf,.png" */
+  accept?: string;
+  /** Errors from the Django form, after a failed post */
+  formError?: string;
+  /** Text the user typed, kept after a failed post */
+  formValue?: string;
 }
+
+type HtmxWindow = Window & { htmx?: { process: (element: Element) => void } };
 
 const LOCALE = 'nl-NL';
 const TIME_ZONE = 'Europe/Amsterdam';
@@ -96,29 +112,67 @@ const ChatDialog: AC<IChatDialogProps> = ({
   gesprek,
   jsonScriptId,
   headingLevel = 2,
+  formAction,
+  formTarget = '#gesprek-detail',
+  csrfToken,
+  accept,
+  formError,
+  formValue,
 }) => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const data = usePropsOrScriptData<IGesprekWeergave>(gesprek, jsonScriptId);
+  const showForm = data?.status === 'open' && !!formAction;
+
+  // htmx only knows about forms that exist when it scans the page,
+  // so process the form after Preact has rendered it.
+  useEffect(() => {
+    if (!showForm || !wrapperRef.current) return;
+    (window as HtmxWindow).htmx?.process(wrapperRef.current);
+  }, [showForm, formAction]);
 
   if (!data) return <></>;
 
+  const htmxAttributes = {
+    'hx-post': formAction,
+    'hx-target': formTarget,
+    'hx-encoding': 'multipart/form-data',
+    'hx-headers': JSON.stringify({ 'X-CSRFToken': csrfToken }),
+  };
+
   return (
-    <MijnServicesChatDialog
-      title={data.onderwerp}
-      headingLevel={headingLevel}
-      meta={
-        <>
-          Gesprek gestart op{' '}
-          <time dateTime={data.startedAt}>{formatDate(data.startedAt)}</time>
-        </>
-      }
-      caseNumber={`Zaaknummer: ${data.zaak.identification}`}
-    >
-      {data.bijdragen.map((bijdrage) => (
-        <ChatDialogItem key={bijdrage.uuid}>
-          <ChatMessage message={bijdrageToMessage(bijdrage)} />
-        </ChatDialogItem>
-      ))}
-    </MijnServicesChatDialog>
+    <div ref={wrapperRef}>
+      <MijnServicesChatDialog
+        title={data.onderwerp}
+        headingLevel={headingLevel}
+        meta={
+          <>
+            Gesprek gestart op{' '}
+            <time dateTime={data.startedAt}>{formatDate(data.startedAt)}</time>
+          </>
+        }
+        caseNumber={`Zaaknummer: ${data.zaak.identification}`}
+        form={
+          showForm ? (
+            <ChatMessageForm
+              method="post"
+              encType="multipart/form-data"
+              textareaName="text"
+              fileInputName="file"
+              accept={accept}
+              error={formError?.trim() || undefined}
+              textareaProps={{ defaultValue: formValue }}
+              {...htmxAttributes}
+            />
+          ) : undefined
+        }
+      >
+        {data.bijdragen.map((bijdrage) => (
+          <ChatDialogItem key={bijdrage.uuid}>
+            <ChatMessage message={bijdrageToMessage(bijdrage)} />
+          </ChatDialogItem>
+        ))}
+      </MijnServicesChatDialog>
+    </div>
   );
 };
 

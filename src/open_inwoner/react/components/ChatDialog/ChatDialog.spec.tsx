@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/preact';
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { ChatDialog, CHATDIALOG_DEFINITION } from '.';
 import type { IGesprekWeergave } from '.';
 import {
@@ -10,7 +10,12 @@ import {
   getFileType,
   textToParagraphs,
 } from './ChatDialog';
-import { MOCK_BIJDRAGEN, MOCK_GESPREK, MOCK_GESPREK_EMPTY } from './mocks';
+import {
+  MOCK_BIJDRAGEN,
+  MOCK_GESPREK,
+  MOCK_GESPREK_CLOSED,
+  MOCK_GESPREK_EMPTY,
+} from './mocks';
 import { WebComponentLoader } from '@react/lib/web-component';
 
 // Helper: Mount gesprek data in script tag
@@ -22,6 +27,14 @@ function mountGesprekData(id: string, data: IGesprekWeergave): () => void {
   document.body.appendChild(script);
   return () => document.body.removeChild(script);
 }
+
+const MOCK_FORM_PROPS = {
+  formAction: '/mijn-aanvragen/gesprekken/reply/',
+  csrfToken: 'mock-csrf-token',
+  accept: '.gif,.jpeg,.jpg,.pdf,.png',
+};
+
+type HtmxWindow = Window & { htmx?: { process: (element: Element) => void } };
 
 describe('ChatDialog', () => {
   describe('helpers', () => {
@@ -171,6 +184,144 @@ describe('ChatDialog', () => {
     });
   });
 
+  describe('form', () => {
+    afterEach(() => {
+      delete (window as HtmxWindow).htmx;
+    });
+
+    it('renders no form without formAction', () => {
+      const { container } = render(<ChatDialog gesprek={MOCK_GESPREK} />);
+      expect(container.querySelector('form')).toBeNull();
+    });
+
+    it('renders no form when the gesprek is closed', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK_CLOSED} {...MOCK_FORM_PROPS} />
+      );
+      expect(container.querySelector('form')).toBeNull();
+    });
+
+    it('renders a form when the gesprek is open and formAction is set', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />
+      );
+      expect(container.querySelector('form')).not.toBeNull();
+    });
+
+    it('uses the field names the backend expects', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />
+      );
+      expect(container.querySelector('textarea[name="text"]')).not.toBeNull();
+      expect(
+        container.querySelector('input[type="file"][name="file"]')
+      ).not.toBeNull();
+    });
+
+    it('sets the allowed file types on the file input', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />
+      );
+      expect(container.querySelector('input[type="file"]')).toHaveAttribute(
+        'accept',
+        '.gif,.jpeg,.jpg,.pdf,.png'
+      );
+    });
+
+    it('sets the htmx attributes on the form', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />
+      );
+      const form = container.querySelector('form');
+      expect(form).toHaveAttribute(
+        'hx-post',
+        '/mijn-aanvragen/gesprekken/reply/'
+      );
+      expect(form).toHaveAttribute('hx-target', '#gesprek-detail');
+      expect(form).toHaveAttribute('hx-encoding', 'multipart/form-data');
+    });
+
+    it('uses a custom hx-target', () => {
+      const { container } = render(
+        <ChatDialog
+          gesprek={MOCK_GESPREK}
+          {...MOCK_FORM_PROPS}
+          formTarget="#other-target"
+        />
+      );
+      expect(container.querySelector('form')).toHaveAttribute(
+        'hx-target',
+        '#other-target'
+      );
+    });
+
+    it('sends the CSRF token as header', () => {
+      const { container } = render(
+        <ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />
+      );
+      const headers = container
+        .querySelector('form')
+        ?.getAttribute('hx-headers');
+      expect(JSON.parse(headers ?? '{}')).toEqual({
+        'X-CSRFToken': 'mock-csrf-token',
+      });
+    });
+
+    it('shows the error from the Django form', () => {
+      render(
+        <ChatDialog
+          gesprek={MOCK_GESPREK}
+          {...MOCK_FORM_PROPS}
+          formError="Het bestand is te groot."
+        />
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Het bestand is te groot.'
+      );
+    });
+
+    it('shows no error when formError is only whitespace', () => {
+      render(
+        <ChatDialog
+          gesprek={MOCK_GESPREK}
+          {...MOCK_FORM_PROPS}
+          formError="  "
+        />
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent('');
+    });
+
+    it('keeps the typed text after a failed post', () => {
+      const { container } = render(
+        <ChatDialog
+          gesprek={MOCK_GESPREK}
+          {...MOCK_FORM_PROPS}
+          formValue="Mijn getypte tekst"
+        />
+      );
+      expect(
+        container.querySelector<HTMLTextAreaElement>('textarea[name="text"]')
+          ?.value
+      ).toBe('Mijn getypte tekst');
+    });
+
+    it('lets htmx process the form after rendering', () => {
+      const process = vi.fn();
+      (window as HtmxWindow).htmx = { process };
+
+      render(<ChatDialog gesprek={MOCK_GESPREK} {...MOCK_FORM_PROPS} />);
+      expect(process).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call htmx without a form', () => {
+      const process = vi.fn();
+      (window as HtmxWindow).htmx = { process };
+
+      render(<ChatDialog gesprek={MOCK_GESPREK_CLOSED} {...MOCK_FORM_PROPS} />);
+      expect(process).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Web Component', () => {
     beforeAll(async () => {
       await WebComponentLoader.importWebComponent(
@@ -187,11 +338,17 @@ describe('ChatDialog', () => {
         expect(CHATDIALOG_DEFINITION.tagName).toBe('oip-chat-dialog');
       });
 
-      it('has gesprek, jsonScriptId and headingLevel props', () => {
+      it('has all props', () => {
         expect(CHATDIALOG_DEFINITION.propNames).toEqual([
           'gesprek',
           'jsonScriptId',
           'headingLevel',
+          'formAction',
+          'formTarget',
+          'csrfToken',
+          'accept',
+          'formError',
+          'formValue',
         ]);
       });
 

@@ -1,8 +1,8 @@
-{% load i18n grid_tags form_tags button_tags gesprekken_tags %}
+{% load i18n grid_tags gesprekken_tags %}
 {% comment %}
     The gesprek, swapped into #gesprek-detail after a reply (htmx).
     Data: a GesprekWeergave (open_inwoner/gesprekken/view_models.py) in #gesprek-data,
-    rendered by <oip-chat-dialog>.
+    rendered by <oip-chat-dialog>, including the reply form.
 {% endcomment %}
 {% render_grid %}
     {% render_column span=12 %}
@@ -12,21 +12,17 @@
     {% render_column start=1 span=8 %}
         {# The script tag must come before the component: it reads the data on connect. #}
         {{ gesprek|msgspec_json_script:"gesprek-data" }}
-        <oip-chat-dialog json-script-id="gesprek-data"></oip-chat-dialog>
+        <oip-chat-dialog
+            json-script-id="gesprek-data"
+            form-action="{{ hxpost_gesprek_reply_action }}"
+            form-target="#gesprek-detail"
+            csrf-token="{{ csrf_token }}"
+            accept=".gif,.jpeg,.jpg,.pdf,.png"
+            form-error="{{ form.text.errors|join:' ' }} {{ form.file.errors|join:' ' }}"
+            form-value="{{ form.text.value|default:'' }}"
+        ></oip-chat-dialog>
 
         {# TODO: move status and awaiting into ChatDialog #}
         <nl-paragraph>{% include "pages/cases/gesprekken/status.html" with gesprek=gesprek only %}</nl-paragraph>
-
-        {# TODO: replace with ChatMessageForm inside ChatDialog #}
-        {% if gesprek.status == "open" %}
-            {% render_form form=form method="POST" id="gesprek-reply" enctype="multipart/form-data" hxencoding="multipart/form-data" hxpost=hxpost_gesprek_reply_action hxtarget="#gesprek-detail" %}
-                {% csrf_token %}
-                {% textarea form.text %}
-                {% file_input form.file primary_text=_("Bijlage toevoegen") max_upload_size=50 allowed_file_extensions="gif,jpeg,jpg,pdf,png" %}
-                {% button_row %}
-                    {% button text=_("Versturen") type="submit" primary=True %}
-                {% endbutton_row %}
-            {% endrender_form %}
-        {% endif %}
     {% endrender_column %}
 {% endrender_grid %}
