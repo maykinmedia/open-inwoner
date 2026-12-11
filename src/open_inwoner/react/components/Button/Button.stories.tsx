@@ -10,7 +10,6 @@ const meta: Meta<typeof Button> = {
   component: Button,
   args: {
     label: 'Opslaan',
-    purpose: 'primary',
     type: 'button',
     disabled: false,
     iconOnly: false,
@@ -25,16 +24,18 @@ const meta: Meta<typeof Button> = {
       table: { type: { summary: 'string' } },
     },
     purpose: {
-      description: 'Visual style of the button.',
+      description:
+        'Visual style of the button. Without purpose the default style is used.',
       control: 'radio',
-      options: ['primary', 'secondary', 'subtle'],
+      options: [undefined, 'primary', 'secondary', 'subtle'],
       table: {
         type: { summary: "'primary' | 'secondary' | 'subtle'" },
-        defaultValue: { summary: 'primary' },
+        defaultValue: { summary: 'undefined (default)' },
       },
     },
     hint: {
-      description: 'Positive or negative variant of the purpose.',
+      description:
+        'Positive or negative variant of the purpose. Only works together with a purpose.',
       control: 'radio',
       options: [undefined, 'positive', 'negative'],
       table: { type: { summary: "'positive' | 'negative'" } },
@@ -91,15 +92,15 @@ const meta: Meta<typeof Button> = {
 Button is a Preact component built on the NL Design System Button (@nl-design-system-candidate/button-react).
 
 **Features:**
-- Primary, secondary and subtle purpose
+- Default, primary, secondary and subtle purpose
 - Positive and negative hint
 - Icon before or after the label, or icon-only
 - Disabled state with \`aria-disabled\`, so the button stays focusable. With \`type="submit"\` the real \`disabled\` attribute is used.
 
 **Props:**
 - \`label\`: Text of the button. Can also be passed as children.
-- \`purpose\`: \`primary\`, \`secondary\` or \`subtle\` (default: primary).
-- \`hint\`: \`positive\` or \`negative\` (optional).
+- \`purpose\`: \`primary\`, \`secondary\` or \`subtle\` (optional). Without purpose the default style is used.
+- \`hint\`: \`positive\` or \`negative\` (optional, only together with a purpose).
 - \`type\`: \`button\`, \`submit\` or \`reset\` (default: button).
 - \`disabled\`: Disables the button (default: false).
 - \`iconOnly\`: Shows only the icon, label stays accessible (default: false).
@@ -116,7 +117,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {};
+export const Default: Story = {};
+
+export const Primary: Story = {
+  args: { purpose: 'primary' },
+};
 
 export const Secondary: Story = {
   args: { purpose: 'secondary' },
@@ -135,11 +140,11 @@ export const DisabledSubtle: Story = {
 };
 
 export const Positive: Story = {
-  args: { hint: 'positive' },
+  args: { purpose: 'primary', hint: 'positive' },
 };
 
 export const Negative: Story = {
-  args: { hint: 'negative' },
+  args: { purpose: 'primary', hint: 'negative' },
 };
 
 export const SubtleNegative: Story = {
@@ -160,11 +165,12 @@ export const SubtlePositive: Story = {
 };
 
 export const FullWidth: Story = {
-  args: { fullWidth: true },
+  args: { purpose: 'primary', fullWidth: true },
 };
 
 export const WithIconStart: Story = {
   args: {
+    purpose: 'primary',
     label: 'Zoeken',
     iconStart: <MaterialIcon name="search" />,
   },
@@ -172,6 +178,7 @@ export const WithIconStart: Story = {
 
 export const WithIconEnd: Story = {
   args: {
+    purpose: 'primary',
     label: 'Volgende',
     iconEnd: <MaterialIcon name="arrow_forward" />,
   },
@@ -179,6 +186,7 @@ export const WithIconEnd: Story = {
 
 export const IconOnly: Story = {
   args: {
+    purpose: 'primary',
     label: 'Sluiten',
     iconOnly: true,
     iconStart: <MaterialIcon name="close" />,
@@ -192,10 +200,6 @@ export const IconOnlySubtle: Story = {
     iconOnly: true,
     iconStart: 'close',
   },
-};
-
-export const UnderlineHover: Story = {
-  args: { purpose: 'subtle', underline: 'hover', label: 'Meer informatie' },
 };
 
 export const AsWebComponent: Story = {

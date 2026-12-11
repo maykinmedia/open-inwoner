@@ -85,7 +85,7 @@ export type ButtonProps = {
   className?: string;
   iconSize?: 'md' | 'lg';
   underline?: 'none' | 'hover';
-  fullWidth?: boolean;
+  fullWidth?: boolean | string;
 } & ButtonHTMLAttributes;
 
 const toIcon = (icon?: ComponentChildren) =>
@@ -97,7 +97,7 @@ const toBoolean = (value?: boolean | string) =>
 const NLButton: AC<ButtonProps> = ({
   label,
   handleClick,
-  purpose = 'primary',
+  purpose,
   hint,
   children,
   type = 'button',
@@ -118,7 +118,7 @@ const NLButton: AC<ButtonProps> = ({
     <Button
       {...props}
       type={type}
-      purpose={purpose}
+      purpose={purpose!}
       hint={hint}
       {...(isSubmit ? { htmlDisabled: isDisabled } : { disabled: isDisabled })}
       iconOnly={toBoolean(iconOnly)}
@@ -127,7 +127,7 @@ const NLButton: AC<ButtonProps> = ({
       onClick={isDisabled ? undefined : handleClick}
       className={clsx(
         {
-          ['nl-button--fullwidth']: fullWidth,
+          ['nl-button--fullwidth']: toBoolean(fullWidth),
           ['nl-button--icon-lg']: iconSize === 'lg',
           ['nl-button--underline-hover']: underline === 'hover',
         },
