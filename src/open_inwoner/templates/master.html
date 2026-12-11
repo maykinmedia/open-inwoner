@@ -190,6 +190,13 @@
         {% render_block "js" %}
         {% block extra_js %}{% endblock %}
 
+        {% if settings.FRONTEND_STRICT_VALIDATION %}
+        {# Makes the frontend fail hard on invalid web component props (dev and CI only) #}
+        <script nonce="{{ request.csp_nonce }}">
+            window.STRICT_VALIDATION = true;
+        </script>
+        {% endif %}
+
         {% if debug %}
         {# Enables Dev only console logs, like for Siteimprove testing #}
         <script nonce="{{ request.csp_nonce }}">

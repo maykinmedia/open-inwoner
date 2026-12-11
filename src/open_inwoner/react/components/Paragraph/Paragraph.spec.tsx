@@ -1,6 +1,6 @@
 import { render } from '@testing-library/preact';
 import { describe, expect, it, beforeAll, afterEach } from 'vitest';
-import { Paragraph, PARAGRAPH_DEFINITION } from '.';
+import { Paragraph, PARAGRAPH_DEFINITION, ParagraphPropsSchema } from '.';
 import { WebComponentLoader } from '@react/lib/web-component';
 
 describe('Paragraph', () => {
@@ -8,6 +8,29 @@ describe('Paragraph', () => {
     it('has the expected definition', () => {
       expect(PARAGRAPH_DEFINITION.tagName).toBe('nl-paragraph');
       expect(PARAGRAPH_DEFINITION.options?.shadow).toBe(true);
+    });
+
+    it('derives the prop names from the schema', () => {
+      expect(PARAGRAPH_DEFINITION.schema).toBe(ParagraphPropsSchema);
+      expect(PARAGRAPH_DEFINITION.propNames).toEqual(['purpose', 'className']);
+    });
+  });
+
+  describe('schema', () => {
+    it('accepts valid props', () => {
+      expect(
+        ParagraphPropsSchema.safeParse({
+          purpose: 'lead',
+          className: 'nl-paragraph--oip-muted',
+        }).success
+      ).toBe(true);
+      expect(ParagraphPropsSchema.safeParse({}).success).toBe(true);
+    });
+
+    it('rejects an unknown purpose', () => {
+      expect(ParagraphPropsSchema.safeParse({ purpose: 'intro' }).success).toBe(
+        false
+      );
     });
   });
 
