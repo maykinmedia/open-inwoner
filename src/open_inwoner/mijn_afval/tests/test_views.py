@@ -1,7 +1,12 @@
 from datetime import datetime
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 
+from django_webtest import WebTest
+
+from open_inwoner.accounts.tests.factories import DigidUserFactory
+from open_inwoner.cms.tests import cms_tools
 from open_inwoner.mijn_afval.api_models import (
     AfvalContainer,
     AfvalContainerLocatie,
@@ -9,6 +14,7 @@ from open_inwoner.mijn_afval.api_models import (
     AfvalProfiel,
     Klant,
 )
+from open_inwoner.mijn_afval.cms.cms_apps import MijnAfvalApphook
 from open_inwoner.mijn_afval.views import (
     _convert_period_to_dates,
     _extract_filter_options,
@@ -298,3 +304,15 @@ class FormatAddressTest(TestCase):
         # Should have single spaces only
         self.assertEqual(formatted, "Kerkweg 45 B, 5678 CD, Utrecht")
         self.assertNotIn("  ", formatted)  # No double spaces
+
+
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class AfvalProfielViewTest(WebTest):
+    def test_heading_follows_cms_page_title(self):
+        cms_tools.create_apphook_page(MijnAfvalApphook, title="Mijn containers")
+        user = DigidUserFactory()
+
+        response = self.app.get(reverse("mijn_afval:afval-profiel"), user=user)
+
+        self.assertEqual(response.pyquery("h1#title").text(), "Mijn containers")
+        self.assertTrue(response.pyquery("title").text().startswith("Mijn containers"))
