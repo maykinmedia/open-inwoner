@@ -26,6 +26,12 @@
 @use '@nl-design-system-candidate/button-css/button.scss';
 
 .nl-button {
+  &:focus,
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: none;
+  }
+
   &.nl-button--small {
     --nl-button-padding-block-start: var(--spacing-medium);
     --nl-button-padding-block-end: var(--spacing-medium);
@@ -111,12 +117,6 @@
     --nl-button-subtle-negative-hover-color: var(--color-red-notification);
     --nl-button-subtle-negative-active-color: var(--color-red-notification);
   }
-
-  &.nl-button--subtle:hover,
-  &.nl-button--subtle:focus-visible,
-  &.nl-button--underline-hover:hover {
-    text-decoration: underline;
-  }
 }
 
 .utrecht-heading-2,
@@ -130,4 +130,8 @@
   + nl-button {
     display: inline-block;
   }
+}
+
+nl-button[hidden] {
+  display: none !important;
 }
