@@ -11,6 +11,7 @@ const meta: Meta<typeof Button> = {
   args: {
     label: 'Opslaan',
     purpose: 'primary',
+    type: 'button',
     disabled: false,
     iconOnly: false,
     fullWidth: false,
@@ -32,9 +33,25 @@ const meta: Meta<typeof Button> = {
         defaultValue: { summary: 'primary' },
       },
     },
+    hint: {
+      description: 'Positive or negative variant of the purpose.',
+      control: 'radio',
+      options: [undefined, 'positive', 'negative'],
+      table: { type: { summary: "'positive' | 'negative'" } },
+    },
+    type: {
+      description:
+        'Button type. With submit, disabled uses the real disabled attribute.',
+      control: 'radio',
+      options: ['button', 'submit', 'reset'],
+      table: {
+        type: { summary: "'button' | 'submit' | 'reset'" },
+        defaultValue: { summary: 'button' },
+      },
+    },
     disabled: {
       description:
-        'Disables the button with aria-disabled. The button stays focusable.',
+        'Disables the button. Uses aria-disabled (stays focusable), or the real disabled attribute when type is submit.',
       control: 'boolean',
       table: {
         type: { summary: 'boolean' },
@@ -77,15 +94,16 @@ Button is a Preact component built on the NL Design System Button (@nl-design-sy
 - Primary, secondary and subtle purpose
 - Positive and negative hint
 - Icon before or after the label, or icon-only
-- Disabled state with \`aria-disabled\`, so the button stays focusable
+- Disabled state with \`aria-disabled\`, so the button stays focusable. With \`type="submit"\` the real \`disabled\` attribute is used.
 
 **Props:**
 - \`label\`: Text of the button. Can also be passed as children.
 - \`purpose\`: \`primary\`, \`secondary\` or \`subtle\` (default: primary).
 - \`hint\`: \`positive\` or \`negative\` (optional).
+- \`type\`: \`button\`, \`submit\` or \`reset\` (default: button).
 - \`disabled\`: Disables the button (default: false).
 - \`iconOnly\`: Shows only the icon, label stays accessible (default: false).
-- \`iconStart\` / \`iconEnd\`: Icon before or after the label (optional).
+- \`iconStart\` / \`iconEnd\`: Icon before or after the label. A string is rendered as a Material icon (optional).
 - \`fullWidth\`: Takes the full width of its container (default: false).
 - \`handleClick\`: Called when the button is clicked.
         `,
@@ -124,6 +142,23 @@ export const Negative: Story = {
   args: { hint: 'negative' },
 };
 
+export const SubtleNegative: Story = {
+  args: {
+    purpose: 'subtle',
+    hint: 'negative',
+    label: 'Profiel verwijderen',
+    iconStart: 'delete',
+  },
+};
+
+export const SubtlePositive: Story = {
+  args: {
+    purpose: 'subtle',
+    hint: 'positive',
+    label: 'Opslaan',
+  },
+};
+
 export const FullWidth: Story = {
   args: { fullWidth: true },
 };
@@ -148,6 +183,19 @@ export const IconOnly: Story = {
     iconOnly: true,
     iconStart: <MaterialIcon name="close" />,
   },
+};
+
+export const IconOnlySubtle: Story = {
+  args: {
+    purpose: 'subtle',
+    label: 'Sluiten',
+    iconOnly: true,
+    iconStart: 'close',
+  },
+};
+
+export const UnderlineHover: Story = {
+  args: { purpose: 'subtle', underline: 'hover', label: 'Meer informatie' },
 };
 
 export const AsWebComponent: Story = {
