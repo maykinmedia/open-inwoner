@@ -1,0 +1,1 @@
+De openstaande acties op de homepagina zijn vernieuwd. Hier zie je de taken die nog op jou wachten, bijvoorbeeld documenten die je nog moet toevoegen. Elke melding heeft nu een kleur die past bij de status van de actie, zoals een waarschuwing, informatie, een fout of een succes.
