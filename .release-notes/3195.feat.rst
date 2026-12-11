@@ -1,5 +1,5 @@
 De pagina Veelgestelde vragen is nu een CMS-pagina. Beheerders stellen de
-titel, het icoon en de plaats in het menu voortaan zelf in via de Pagina opties,
+titel, het icoon en de plaats in het menu voortaan zelf in via de Pagina instellingen,
 net als bij de andere onderdelen.
 
 Hetzelfde geldt voor de Sitemap. De link in de footer verschijnt zodra deze
@@ -9,6 +9,59 @@ update automatisch, al gepubliceerd.
 De sitemap toont nu alleen de pagina's uit de menu's en de footer die voor de
 gebruiker beschikbaar zijn, zonder een link naar zichzelf.
 
-In het menu blijft het onderdeel nu ook gemarkeerd op de onderliggende pagina's,
-zoals een zaak bij Mijn zaken, een vraag bij Mijn vragen, een gesprek bij Mijn
-berichten en een plan bij Samenwerken.
+In het menu blijft het onderdeel nu ook gemarkeerd op alle onderliggende
+pagina's, zoals een zaak bij Mijn zaken, een vraag bij Mijn vragen, een gesprek
+bij Mijn berichten en een plan bij Samenwerken. Tijdens stappen die een
+gebruiker moet afronden, zoals inloggen, registreren of een wachtwoord wijzigen,
+wordt het zijmenu niet getoond.
+
+In de Pagina instellingen stellen beheerders nu per pagina één toegangsniveau in:
+iedereen, ingelogd, ingelogd met DigiD of eHerkenning, of beheerders. Wie de
+pagina niet mag openen, ziet haar niet in de menu's, de footer en de sitemap, en
+wordt bij het openen doorgestuurd naar de inlogpagina (niet ingelogd) of de
+homepage (ingelogd). Bij een app-pagina geldt dit voor alle pagina's van die
+app. Voorheen verborg de instelling een pagina alleen uit de
+menu's. Bestaande instellingen worden bij de update omgezet.
+
+Onderdelen die afhangen van een functie die niet aanstaat, staan niet meer in de
+menu's en de footer: Veelgestelde vragen zonder algemene vragen, Mijn
+uitkeringen zonder gekoppelde SSD-dienst, het contactformulier zonder
+contactregistratie, en Mijn vragen en Mijn afspraken als deze onderdelen in de
+configuratie van de profielpagina uitstaan.
+
+Waar een pagina in de menu's staat, stellen beheerders nu in op de pagina zelf,
+onder 'Tonen in' in de Pagina instellingen: 'Hoofdmenu' (de bestaande instelling
+'In navigatie', die het hoofdmenu en het zijmenu nu volgen, ook voor de
+homepage) en 'Accountmenu', zoals bij Mijn profiel. Deze instellingen horen bij
+een versie van de pagina en gaan live bij publicatie. Tijdens stappen die een
+gebruiker moet afronden, is het hoofdmenu op mobiel nu ook verborgen.
+
+De Pagina opties (toegang, icoon en indicator) staan nu in de Pagina
+instellingen, onder 'Toegang en menu'. Deze gelden voor alle versies en gaan
+direct in bij opslaan.
+
+In welke footerkolom een pagina staat, stellen beheerders nu in op de pagina
+zelf, onder 'Tonen in' > 'Footer' in de Pagina instellingen. De plugin 'Pages
+List' in een footerkolom toont de pagina's van die kolom, in de volgorde van de
+paginaboom. De lijst 'CMS pagina's in de footer' in de Algemene configuratie is
+vervallen, en het contactformulier en de sitemap staan niet meer vanzelf in de
+footer. De kop van een footerpagina (plugin 'CMS Flatpage') is nu de titel van
+de pagina.
+
+Een pagina kan nu voor een onderdeel van een applicatie staan, zoals Mijn
+vragen of Mijn afspraken: kies het onder 'Onderdeel' in de Pagina instellingen.
+De pagina leidt dan naar het onderdeel, staat alleen in de menu's als het
+onderdeel beschikbaar is, en de toegang van de pagina geldt ook voor het
+onderdeel. Dit vervangt de pagina's die alleen doorstuurden naar Mijn vragen of
+Mijn afspraken.
+
+De sitemap toont de pagina's nu als de paginaboom, in plaats van als één
+alfabetische lijst van de pagina's in de menu's en de footer. Of een pagina in
+de sitemap staat, stellen beheerders in onder 'Tonen in' > 'Sitemap' in de
+Pagina instellingen; voor nieuwe pagina's staat dit aan.
+
+Een pagina die een applicatie krijgt, krijgt nu ook de standaardinstellingen van
+die applicatie: menu, toegang, icoon en indicator. Mijn Profiel komt zo in het
+accountmenu, Mijn Zaken en Mijn uitkeringen vragen om DigiD of eHerkenning, en de
+productenpagina staat niet in het hoofdmenu. Dit geldt voor nieuwe pagina's,
+ook die van de setup-configuratie; bestaande pagina's houden hun instellingen.

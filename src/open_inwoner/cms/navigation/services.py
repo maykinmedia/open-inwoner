@@ -5,14 +5,16 @@ menu, URL resolving, logging) lives here.
 """
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
-from typing import Any, Self
+from dataclasses import dataclass, replace
+from typing import Any, Self, cast
+from urllib.parse import urlparse
 
 from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
+from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Q
 from django.http import HttpRequest
 from django.template import Context
-from django.urls import Resolver404, ResolverMatch, resolve, reverse
+from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils.functional import cached_property
 from django.utils.translation import get_language
 
@@ -22,29 +24,38 @@ from djangocms_versioning.constants import DRAFT, PUBLISHED
 from menus.base import NavigationNode
 from menus.menu_pool import MenuRenderer, menu_pool
 
-from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.accounts.models import User
 from open_inwoner.cms.extensions.models import CommonExtension
-from open_inwoner.cms.extensions.services import page_hidden_for_user
-from open_inwoner.cms.footer.utils import get_footer_cms_pages
-from open_inwoner.cms.utils.page_display import products_page_is_published
+from open_inwoner.cms.extensions.services import (
+    get_common_extension,
+    may_access,
+    user_access_level,
+)
 from open_inwoner.configurations.models import SiteConfiguration
-from open_inwoner.openklant.models import KlantenSysteemConfig
 from open_inwoner.pdc.models import Category
 
 from . import builders
-from .constants import HOME_REVERSE_ID
+from .conditions import UserConditions
+from .constants import CMS_RENDER_VIEW_NAMES, HOME_REVERSE_ID
+from .manifest import (
+    ACCOUNT_ACTIONS,
+    classify,
+    find_section,
+    qualified_url_name,
+    required_for,
+    user_conditions_for,
+)
+from .requirements import Requirements
 from .types import (
-    AccountUrls,
+    ActionEntry,
     CMSPageEntry,
     FooterEntry,
     Location,
-    NavigationSettings,
     NavItem,
     TopicEntry,
 )
 
-__all__ = ["CONTEXT_NAME", "RequestNavigation"]
+__all__ = ["CONTEXT_NAME", "RequestNavigation", "section_href"]
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -63,6 +74,8 @@ class RequestNavigation:
 
     def __init__(self, request: HttpRequest):
         self.request = request
+        self.requirements = Requirements()
+        self.conditions = UserConditions(request)
 
     @classmethod
     def from_context(cls, context: Context | Mapping[str, Any]) -> Self:
@@ -91,37 +104,32 @@ class RequestNavigation:
         return self.request.user.is_authenticated
 
     @cached_property
-    def can_switch_branch(self) -> bool:
-        """Whether the user is an eHerkenning user not restricted to one branch."""
-        user = self.request.user
-        return (
-            user.is_authenticated
-            and user.is_eherkenning_user
-            and not EHerkenningSessionContext(self.request).is_branch_restricted()
-        )
-
-    @cached_property
     def location(self) -> Location:
+        path = self.request.path
         match = getattr(self.request, "resolver_match", None)
+        view_name = qualified_url_name(match) if match else None
+        page_id = None
+        if view_name in CMS_RENDER_VIEW_NAMES and (
+            page := getattr(self.request, "current_page", None)
+        ):
+            path, view_name = _page_location(page)
+            page_id = page.pk
+        route = classify(view_name)
         return Location(
-            path=self.request.path,
-            view_name=_qualified_url_name(match) if match else None,
-        )
-
-    @cached_property
-    def settings(self) -> NavigationSettings:
-        config = SiteConfiguration.get_solo()
-        return NavigationSettings(
-            hide_categories_from_anonymous_users=(
-                config.hide_categories_from_anonymous_users
-            ),
-            products_published=products_page_is_published(),
+            path=path,
+            page_id=page_id,
+            view_name=view_name,
+            app=route.app,
+            section=route.section,
+            is_flow=route.is_flow,
         )
 
     @cached_property
     def _cms_page_tree(self) -> tuple[CMSPageEntry, list[CMSPageEntry]] | None:
         try:
-            return _collect_cms_page_tree(self.request)
+            return _collect_cms_page_tree(
+                self.request, self.requirements, self.conditions
+            )
         except Exception:
             logger.exception("Error loading the CMS page tree")
             return None
@@ -135,14 +143,39 @@ class RequestNavigation:
         return builders.build_main_menu(home, children, self.location)
 
     @cached_property
+    def show_main_menu(self) -> bool:
+        """Whether the main menu is shown at all: not on flows, on any layout."""
+        return not self.location.is_flow
+
+    @cached_property
     def show_desktop_sidebar(self) -> bool:
         """
         Whether the main menu is shown as the desktop sidebar. The view is
         checked first, so views that never show it don't build the menu.
         """
-        return builders.desktop_sidebar_allowed(
+        if not builders.desktop_sidebar_allowed(
             self.location, is_authenticated=self.is_authenticated
-        ) and builders.fills_desktop_sidebar(self.main_menu)
+        ):
+            return False
+        if self._cms_page_tree is None:
+            return False
+        home, _children = self._cms_page_tree
+        return builders.lists_more_than_home(self.main_menu, home)
+
+    @cached_property
+    def has_mobile_menu(self) -> bool:
+        """
+        Whether the mobile menu (and its button) is shown: not on flows, and
+        only with pages besides the homepage, or topics, to offer.
+        """
+        if not self.show_main_menu:
+            return False
+        if self.topics:
+            return True
+        if self._cms_page_tree is None:
+            return False
+        home, _children = self._cms_page_tree
+        return builders.lists_more_than_home(self.main_menu, home)
 
     @cached_property
     def has_counters(self) -> bool:
@@ -159,28 +192,41 @@ class RequestNavigation:
 
     @cached_property
     def account_actions(self) -> tuple[NavItem, ...]:
-        urls = AccountUrls(
-            logout=reverse("logout_confirm"),
-            switch_branch=(reverse("kvk:branches") if self.can_switch_branch else None),
-        )
+        """The account actions for the user, e.g. logging in or out."""
         return builders.build_account_actions(
-            urls, is_authenticated=self.is_authenticated
+            _collect_account_actions(
+                self.request.user, self.requirements, self.conditions
+            )
+        )
+
+    @cached_property
+    def _footer_entries(self) -> list[FooterEntry]:
+        return _collect_footer_entries(
+            self.request.user, self.requirements, self.conditions
         )
 
     @cached_property
     def footer(self) -> tuple[NavItem, ...]:
-        return builders.build_footer(_collect_footer_entries(self.request.user))
+        """The footer links of all columns."""
+        return builders.build_footer(self._footer_entries)
+
+    def footer_column(self, column: str) -> tuple[NavItem, ...]:
+        """The footer links of one column (a `FooterColumn` value)."""
+        return builders.build_footer(self._footer_entries, column)
 
     @cached_property
     def sitemap(self) -> tuple[NavItem, ...]:
-        return builders.build_sitemap(
-            self.main_menu, self.account_links, self.footer, self.location
-        )
+        if self._cms_page_tree is None:
+            return ()
+        home, children = self._cms_page_tree
+        return builders.build_sitemap(home, children, self.footer, self.location)
 
     @cached_property
     def topics(self) -> tuple[NavItem, ...]:
-        if not builders.show_topics(
-            self.settings, is_authenticated=self.is_authenticated
+        if not self.requirements.met("products_published"):
+            return ()
+        if not self.is_authenticated and (
+            SiteConfiguration.get_solo().hide_categories_from_anonymous_users
         ):
             return ()
         return builders.build_topics(_collect_topics(self.request.user), self.location)
@@ -195,17 +241,18 @@ class RequestNavigation:
 
 
 def _collect_cms_page_tree(
-    request: HttpRequest,
+    request: HttpRequest, requirements: Requirements, conditions: UserConditions
 ) -> tuple[CMSPageEntry, list[CMSPageEntry]]:
     """
     The homepage and the pages below it that the user may see: a partial CMS
     page tree, read from the CMS menu.
 
     Left out are the pages outside the homepage's subtree, the pages
-    ``MenuModifier`` hides for the user (it also sets the counters), and the
-    pages without content for the user in the current language. Pages that are
-    not set to be in navigation stay in (with ``in_main_menu=False``): they can
-    still be in another menu, such as the account menu.
+    ``MenuModifier`` hides for the user (it also sets the counters), the pages
+    without content for the user in the current language, and the pages not
+    listed for the user (see `_is_listed`). Pages that are not set to be in
+    navigation stay in (with ``in_main_menu=False``): they can still be in
+    another menu, such as the account menu.
     """
     # NOTE: this follows the basic processing steps of the ShowMenuBelowId class
     # in menus
@@ -223,21 +270,27 @@ def _collect_cms_page_tree(
         )
 
     home_node = id_nodes[0]
-    child_nodes = home_node.children
+    child_nodes = _home_children(home_node, nodes)
     # flatten the list to avoid recursion
     for child_node in child_nodes:
         child_node.parent = None
 
     # `nodes` holds every node of the tree, so one query per lookup covers all
     page_ids = [node.id for node in nodes]
+    sections, condition_off = _page_options()
     pages = _PageData(
         apphooks=_apphooks_by_page_id(),
         icons=_menu_icons(page_ids),
         visible=_visible_page_ids(page_ids, request),
+        account_menu=_placed_page_ids(request, in_account_menu=True),
+        not_in_sitemap=_placed_page_ids(request, in_sitemap=False),
+        sections=sections,
+        condition_off=condition_off,
     )
     return (
-        _page_entry(home_node, pages),
-        _page_entries(child_nodes, menu_renderer, pages),
+        # the homepage is itself, whatever its section
+        cast(CMSPageEntry, _page_entry(home_node, replace(pages, sections={}))),
+        _page_entries(child_nodes, menu_renderer, pages, requirements, conditions),
     )
 
 
@@ -251,6 +304,90 @@ class _PageData:
     icons: dict[int, str]
     # the ids of the pages with content the user may see (see `_visible_page_ids`)
     visible: frozenset[int]
+    # the ids of the pages set to be in the account menu
+    account_menu: frozenset[int]
+    # the ids of the pages set not to be in the sitemap
+    not_in_sitemap: frozenset[int]
+    # the section of every page that stands for one, by page id
+    sections: dict[int, str]
+    # the ids of the pages listed whatever their user condition
+    condition_off: frozenset[int]
+
+
+def _home_children(
+    home_node: NavigationNode, nodes: list[NavigationNode]
+) -> list[NavigationNode]:
+    """
+    The nodes of the pages directly below the homepage. When the site's root
+    page is not in the navigation, the CMS detaches them from it (they become
+    top-level nodes), so they are then found by their page instead.
+    """
+    if home_node.children:
+        return home_node.children
+    child_ids = set(
+        Page.objects.filter(parent_id=home_node.id).values_list("pk", flat=True)
+    )
+    return [node for node in nodes if node.id in child_ids]
+
+
+def _placed_page_ids(request: HttpRequest, **placement: bool) -> frozenset[int]:
+    """
+    The pages whose placement (`PagePlacement` fields) matches in their content
+    for the current language: the published content, or (for staff, e.g. in
+    edit mode) the draft.
+    """
+    states = [PUBLISHED, DRAFT] if request.user.is_staff else [PUBLISHED]
+    return frozenset(
+        PageContent._original_manager.filter(
+            language=get_language(),
+            versions__state__in=states,
+            **{f"pageplacement__{field}": value for field, value in placement.items()},
+        ).values_list("page_id", flat=True)
+    )
+
+
+def _page_options() -> tuple[dict[int, str], frozenset[int]]:
+    """
+    The section of every page that stands for one, keyed by page id, and the ids
+    of the pages whose user condition is switched off.
+    """
+    options = CommonExtension.objects.filter(
+        ~Q(section="") | Q(user_specific_visibility_condition=False)
+    ).values_list("extended_object_id", "section", "user_specific_visibility_condition")
+    sections = {page_id: section for page_id, section, _on in options if section}
+    condition_off = frozenset(page_id for page_id, _section, on in options if not on)
+    return sections, condition_off
+
+
+def _is_listed(
+    apphook: str | None,
+    section: str | None,
+    *,
+    condition_on: bool,
+    requirements: Requirements,
+    conditions: UserConditions,
+) -> bool:
+    """
+    Whether a page with `apphook` (class name), or standing for `section`, is
+    listed for the user: the requirements of its app and section are met, and
+    (unless switched off for the page) so are their user conditions.
+    """
+    if not requirements.all_met(required_for(apphook, section)):
+        return False
+    return not condition_on or conditions.all_met(user_conditions_for(apphook, section))
+
+
+def section_href(name: str) -> str | None:
+    """
+    Where a page standing for the section `name` leads: the section's entry
+    view, or None if it has none (e.g. its app has no published page).
+    """
+    if (section := find_section(name)) is None:
+        return None
+    try:
+        return reverse(section.route)
+    except NoReverseMatch:
+        return None
 
 
 def _apphooks_by_page_id() -> dict[int, str]:
@@ -264,7 +401,11 @@ def _apphooks_by_page_id() -> dict[int, str]:
 
 
 def _page_entries(
-    nodes: list[NavigationNode], menu_renderer: MenuRenderer, pages: _PageData
+    nodes: list[NavigationNode],
+    menu_renderer: MenuRenderer,
+    pages: _PageData,
+    requirements: Requirements,
+    conditions: UserConditions,
 ) -> list[CMSPageEntry]:
     # the same steps as the `show_menu` tag per level, so `MenuModifier` hides
     # pages and sets counters on every level
@@ -278,8 +419,21 @@ def _page_entries(
         if node.id not in pages.visible:
             logger.debug("Skipping menu node without content for user", page_id=node.id)
             continue
-        children = _page_entries(node.children, menu_renderer, pages)
-        entries.append(_page_entry(node, pages, children=children))
+        entry = _page_entry(node, pages)
+        if entry is None:
+            continue
+        if not _is_listed(
+            entry.apphook,
+            entry.section,
+            condition_on=entry.id not in pages.condition_off,
+            requirements=requirements,
+            conditions=conditions,
+        ):
+            continue
+        children = _page_entries(
+            node.children, menu_renderer, pages, requirements, conditions
+        )
+        entries.append(replace(entry, children=tuple(children)))
     return entries
 
 
@@ -295,51 +449,87 @@ def _collect_topics(user: User | AnonymousUser) -> list[TopicEntry]:
     ]
 
 
-def _collect_footer_entries(user: User | AnonymousUser) -> list[FooterEntry]:
+def _collect_footer_entries(
+    user: User | AnonymousUser,
+    requirements: Requirements,
+    conditions: UserConditions,
+) -> list[FooterEntry]:
     """
-    The footer pages (Algemene configuratie > CMS pages, then the sitemap page),
-    preceded by the contact form page when contact registration is enabled.
-    Pages without published content in the current language are left out, and
-    so are pages the user may not see (the same check as the main menu).
+    The pages whose published content in the current language is set to be in
+    a footer column, in page-tree order. Left out are pages the user may not
+    open, and pages not listed for the user (see `_is_listed`), e.g. the contact
+    form while contact registration is disabled.
     """
-    pages = get_footer_cms_pages()
-    if KlantenSysteemConfig.get_solo().contact_registration_enabled:
-        if contact_form_page := _get_contact_form_page():
-            pages.insert(0, contact_form_page)
+    contents = (
+        PageContent._original_manager.filter(
+            language=get_language(), versions__state=PUBLISHED
+        )
+        .exclude(pageplacement__footer_column="")
+        .exclude(pageplacement__isnull=True)
+        .select_related("page__commonextension", "pageplacement")
+        .order_by("page__path")
+    )
 
-    language = get_language()
     entries = []
-    for page in pages:
-        if page_hidden_for_user(_get_extension(page), user):
+    for content in contents:
+        page = content.page
+        extension = get_common_extension(page)
+        if not may_access(extension, user):
             continue
-        content = PageContent._original_manager.filter(
-            page=page, language=language, versions__state=PUBLISHED
-        ).first()
-        if content is None:
+        section = extension.section if extension else ""
+        if not _is_listed(
+            page.application_urls,
+            section or None,
+            condition_on=(
+                extension is None or extension.user_specific_visibility_condition
+            ),
+            requirements=requirements,
+            conditions=conditions,
+        ):
+            continue
+        href = section_href(section) if section else page.get_absolute_url()
+        if href is None:
             continue
         entries.append(
             FooterEntry(
                 page_id=page.pk,
                 title=content.title,
-                href=page.get_absolute_url(),
+                href=href,
+                column=content.pageplacement.footer_column,
             )
         )
     return entries
 
 
-def _get_contact_form_page() -> Page | None:
-    page_ids = PageContent._original_manager.filter(
-        template="cms/contactform/form_outer.html",
-        versions__state=PUBLISHED,
-    ).values_list("page_id", flat=True)
-    return Page.objects.filter(id__in=page_ids).first()
-
-
-def _get_extension(page: Page) -> CommonExtension | None:
-    try:
-        return page.commonextension
-    except ObjectDoesNotExist:
-        return None
+def _collect_account_actions(
+    user: User | AnonymousUser,
+    requirements: Requirements,
+    conditions: UserConditions,
+) -> list[ActionEntry]:
+    """
+    The account actions (`manifest.ACCOUNT_ACTIONS`) for the user: those at or
+    below their access level, whose requirement and user condition are met.
+    """
+    level = user_access_level(user)
+    entries = []
+    for action in ACCOUNT_ACTIONS:
+        if level < action.access_level:
+            continue
+        if action.anonymous_only and user.is_authenticated:
+            continue
+        if action.requires and not requirements.met(action.requires):
+            continue
+        if action.user_condition and not conditions.met(action.user_condition):
+            continue
+        entries.append(
+            ActionEntry(
+                name=action.name,
+                label=str(action.label),
+                href=reverse(action.route),
+                icon=action.icon,
+            )
+        )
+    return entries
 
 
 def _visible_page_ids(
@@ -367,25 +557,27 @@ def _menu_icons(page_ids: Collection[int]) -> dict[int, str]:
     return {page_id: icon for page_id, icon in extensions}
 
 
-def _page_entry(
-    node: NavigationNode,
-    pages: _PageData,
-    children: list[CMSPageEntry] | None = None,
-) -> CMSPageEntry:
-    href = node.get_absolute_url()
-    redirect_url = node.attr.get("redirect_url")
+def _page_entry(node: NavigationNode, pages: _PageData) -> CMSPageEntry | None:
+    """The entry of the page of `node`; None for a section page that leads nowhere."""
+    section = pages.sections.get(node.id)
+    if section is None:
+        href = node.get_absolute_url()
+    elif (href := section_href(section)) is None:
+        return None
     return CMSPageEntry(
         id=node.id,
         title=node.get_menu_title(),
         href=href,
         icon=pages.icons.get(node.id),
-        # "in navigation" of the content the menu shows
-        in_main_menu=node.visible,
         counter=_extract_counter(node),
         apphook=pages.apphooks.get(node.id),
         url_name=_resolve_url_name(href),
-        redirect_url_name=_resolve_url_name(redirect_url) if redirect_url else None,
-        children=tuple(children or ()),
+        section=section,
+        redirect_path=_site_path(node.attr.get("redirect_url")),
+        # "in navigation" of the content the menu shows
+        in_main_menu=node.visible,
+        in_account_menu=node.id in pages.account_menu,
+        in_sitemap=node.id not in pages.not_in_sitemap,
     )
 
 
@@ -404,21 +596,32 @@ def _extract_counter(node: NavigationNode) -> int | None:
         return None
 
 
+def _page_location(page: Page) -> tuple[str, str | None]:
+    """
+    The path and view name of `page`, for a CMS toolbar view rendering it (see
+    `CMS_RENDER_VIEW_NAMES`), so the menus show as on the page itself.
+    """
+    path = page.get_absolute_url()
+    try:
+        match = resolve(path)
+    except Resolver404:
+        return path, None
+    return path, qualified_url_name(match)
+
+
+def _site_path(url: str | None) -> str | None:
+    """The path of `url` if it leads to a page of this site, else None."""
+    if not url:
+        return None
+    parsed = urlparse(url)
+    if parsed.netloc or not parsed.path.startswith("/"):
+        return None
+    return parsed.path
+
+
 def _resolve_url_name(url: str) -> str | None:
     try:
-        return _qualified_url_name(resolve(url))
+        return qualified_url_name(resolve(url))
     except Resolver404:
         logger.debug("Could not resolve menu URL", url=url)
         return None
-
-
-def _qualified_url_name(match: ResolverMatch) -> str | None:
-    """
-    The URL name including its namespaces, e.g. "cases:index"; None for a URL
-    pattern without a name.
-    """
-    if match.url_name is None:
-        return None
-    if match.namespaces:
-        return f"{':'.join(match.namespaces)}:{match.url_name}"
-    return match.url_name

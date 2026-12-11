@@ -556,6 +556,7 @@ MIDDLEWARE = [
     "cms.middleware.toolbar.ToolbarMiddleware",
     "cms.middleware.language.LanguageCookieMiddleware",
     "open_inwoner.cms.utils.middleware.DropToolbarMiddleware",
+    "open_inwoner.cms.extensions.middleware.PageAccessMiddleware",
     "django.contrib.flatpages.middleware.FlatpageFallbackMiddleware",
     "open_inwoner.extended_sessions.middleware.SessionTimeoutMiddleware",
     "open_inwoner.kvk.middleware.KvKLoginMiddleware",

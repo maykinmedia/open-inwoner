@@ -52,7 +52,8 @@ class TestCategoriesLimit(TestCase):
     def setUp(self):
         home = cms_tools.create_homepage()
         # a page below the homepage, so logged-in users get the desktop sidebar
-        cms_tools.create_apphook_page(ProductsApphook, parent_page=home)
+        products = cms_tools.create_apphook_page(ProductsApphook, parent_page=home)
+        cms_tools.show_in_main_menu(products)
         for number in range(5):
             CategoryFactory(
                 name=f"Categorie {number}",
@@ -362,7 +363,7 @@ class TestCategoriesCaseFiltering(ClearCachesMixin, TransactionWebTest):
     def setUp(self):
         super().setUp()
 
-        cms_tools.create_apphook_page(ProductsApphook)
+        cms_tools.show_in_main_menu(cms_tools.create_apphook_page(ProductsApphook))
         cms_tools.create_apphook_page(ProfileApphook)
 
         self.category1 = CategoryFactory(

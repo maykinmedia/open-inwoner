@@ -5,3 +5,43 @@ productenpagina, met de titel en het icoon van die pagina. Veelgestelde vragen
 staat niet meer vast onderaan het menu: maak hiervoor een CMS-pagina aan
 (bijvoorbeeld via de ``faq``-stap van de setup-configuratie) en plaats deze op
 de gewenste plek.
+
+Controleer het toegangsniveau van gewone CMS-pagina's met 'Vereist een account':
+deze pagina's zijn nu ook echt afgeschermd, niet alleen verborgen uit de menu's.
+
+Controleer in de configuratie van de profielpagina of 'Mijn vragen' en 'Mijn
+afspraken' aanstaan als deze onderdelen in het menu horen te staan: staat het
+onderdeel uit, dan verdwijnt het menu-item. 'Mijn afspraken' staat standaard
+uit.
+
+Het hoofdmenu volgt nu de instelling 'In navigatie' van elke pagina. Bij de
+update zijn de pagina's die nu in het menu staan op 'In navigatie' gezet en
+staat Mijn profiel in het accountmenu, zodat de menu's gelijk blijven.
+Controleer daarna welke pagina's in het menu horen: pagina's die alleen via de
+footer bereikbaar horen te zijn, haalt u uit de navigatie.
+
+De footer volgt nu de instelling 'Footer' van elke pagina. Bij de update hebben
+de pagina's uit 'CMS pagina's in de footer', het contactformulier en de sitemap
+de kolom gekregen waarin de plugin 'Pages List' staat. Controleer daarna:
+
+- de volgorde: de footer volgt nu de volgorde van de paginaboom in plaats van
+  de volgorde in de Algemene configuratie;
+- stond de plugin 'Pages List' in meer dan één kolom, dan staan de pagina's nu
+  alleen in de eerste (links, midden, rechts). Kies per pagina de juiste kolom;
+- footerpagina's waarvan de kop afweek van de paginatitel: de kop is nu de
+  titel van de pagina. Pas zo nodig de titel van de pagina aan.
+
+Pagina's die alleen doorstuurden naar Mijn vragen of Mijn afspraken zijn bij de
+update omgezet: ze staan nu voor dat onderdeel en sturen niet meer door via
+'Doorsturen'. Controleer of er nog andere pagina's zijn die naar een onderdeel
+van een applicatie doorsturen, en stel bij die pagina's het onderdeel in.
+
+De sitemap volgt nu de paginaboom en de instelling 'Sitemap' van elke pagina.
+Bij de update zijn de pagina's die niet in een menu of de footer stonden uit de
+sitemap gehaald, zodat dezelfde pagina's in de sitemap blijven staan. Nieuwe
+pagina's staan standaard in de sitemap: zet dit uit voor pagina's die daar niet
+horen, zoals bedankpagina's.
+
+De setup-configuratie (``cms_pages_config``) past de toegang, het icoon en de
+indicator van een pagina nu alleen aan als deze in de configuratie staan. Liet u
+ze weg om ze leeg te maken of op 'iedereen' te zetten, neem ze dan expliciet op.

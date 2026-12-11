@@ -11,6 +11,13 @@ class Location:
     # qualified URL name of the current view (e.g. "cases:index"); None if the
     # path did not resolve
     view_name: str | None
+    # where the view belongs, see `manifest.Route`
+    app: str | None = None
+    section: str | None = None
+    is_flow: bool = False
+    # the CMS page rendered in edit or preview mode, whose menu links then point
+    # to its admin URL instead of the page itself; None outside these modes
+    page_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -29,10 +36,14 @@ class CMSPageEntry:
     apphook: str | None = None
     # qualified URL name the page's href resolves to; None if it does not resolve
     url_name: str | None = None
-    # for redirect pages: qualified URL name of the redirect target
-    redirect_url_name: str | None = None
-    # the page's "in navigation" setting: whether it is in the main menu
+    # the app section the page stands for, if any: its href leads there
+    section: str | None = None
+    # for a page redirecting elsewhere on the site: the path it redirects to
+    redirect_path: str | None = None
+    # placement, as set on the page: "in navigation" puts it in the main menu
     in_main_menu: bool = True
+    in_account_menu: bool = False
+    in_sitemap: bool = True
     # pages below this one that the user may see
     children: tuple["CMSPageEntry", ...] = ()
 
@@ -53,23 +64,19 @@ class FooterEntry:
     page_id: int
     title: str
     href: str
+    # the footer column the page is in (a `FooterColumn` value)
+    column: str
 
 
 @dataclass(frozen=True)
-class AccountUrls:
-    """Where the account actions lead."""
+class ActionEntry:
+    """An account action the user may take, e.g. logging out."""
 
-    logout: str
-    # only set when the user can switch branch
-    switch_branch: str | None = None
-
-
-@dataclass(frozen=True)
-class NavigationSettings:
-    """Site-wide settings that affect the navigation."""
-
-    hide_categories_from_anonymous_users: bool
-    products_published: bool
+    # the `manifest.AccountAction` name, e.g. "logout"
+    name: str
+    label: str
+    href: str
+    icon: str
 
 
 # Output: built by the builders, rendered by templates and template tags

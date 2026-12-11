@@ -369,25 +369,22 @@ cms_pages_config:
   ssd:
     enabled: true
     title: Mijn uitkeringen
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: euro
   cases:
     enabled: true
     title: Mijn zaken
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: inventory_2
   collaborate:
     enabled: true
     title: Samenwerken
-    requires_auth: true
+    access_level: logged_in
     menu_icon: group
   inbox:
     enabled: true
     title: Berichten
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_indicator: inbox_new_messages
     menu_icon: inbox
   products:
@@ -397,8 +394,7 @@ cms_pages_config:
   profile:
     enabled: true
     title: Mijn profiel
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: person
     # needed for the Samenwerken views (see PlanActionsEnabledMixin)
     actions: true
@@ -407,13 +403,12 @@ cms_pages_config:
   openklant:
     enabled: true
     title: Contact
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: help_outline
   mijn_afval:
     enabled: true
     title: Mijn afval
-    requires_auth: true
+    access_level: logged_in
     menu_icon: delete
   faq:
     enabled: true
@@ -423,25 +418,19 @@ cms_pages_config:
   sitemap:
     enabled: true
     title: Sitemap
-  # "Mijn vragen" has no apphook of its own -- its views live inside the `cases`
-  # app (`cases:contactmoment_list`), reachable so far only from a card on the
-  # profile page. This adds it as its own page-tree node purely so the sidenav
-  # (built from the page tree, see `SideNavMenuData`) gets an entry for it too.
+  # "Mijn vragen" has no apphook of its own: it is a section of the `cases` app.
+  # This page stands for that section, so it gets a place in the menus.
   mijn_vragen:
     enabled: true
     title: Mijn vragen
-    redirect_url_name: cases:contactmoment_list
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: help_outline
-  # Same for "Mijn afspraken" (`profile:appointments`, backed by the Qmatic
-  # mock), which otherwise only has a card on the profile page.
+  # Same for "Mijn afspraken", a section of the `profile` app (backed by the
+  # Qmatic mock).
   mijn_afspraken:
     enabled: true
     title: Mijn afspraken
-    redirect_url_name: profile:appointments
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: calendar_today
   # The footer's 'Pages List' plugin, which is also where the sitemap page is
   # listed -- the footer is empty otherwise.

@@ -556,58 +556,7 @@ Hier kunt u selecteren of u de mogelijkheid wilt bieden producten te delen op so
 20.1.17. CMS pagina's in de footer
 ----------------------------------
 
-Hier kunt u de volgorde van de CMS pagina's in de footer veranderen, een CMS pagina toevoegen aan de footer of een CMS pagina uit de footer verwijderen.
-
-.. image:: images/site-config-footer-pages.png
-   :alt: De pagina's in de footer in de algemene configuratie
-   :width: 700px
-
-**CMS pagina aan footer toevoegen**
-Klik op :guilabel:`Nog een CMS pagina in footer toevoegen` om een extra CMS pagina aan de footer toe te voegen. Klik bij **Footer CMS pagina** op het vergrootglas om de gewenste pagina te selecteren. Hoe u een CMS pagina aanmaakt, leest u in :ref:`hoofdstuk 19 <hoofdstuk-19>`.
-
-
-**Volgorde CMS pagina's veranderen**
-U kunt de volgorde van de CMS pagina's in de footer veranderen. Onder ‘Order’ ziet u de huidige volgorde, waarbij 0 de bovenste link is en het hoogste getal de onderste. Om de volgorde te veranderen gebruikt u de pijltjes knoppen achter de CMS pagina's, onder ‘Verplaatsen’.
-
-
-.. image:: images/image117.png
-   :alt: Helemaal naar boven
-   :width: 15px
-   :align: left
-
-helemaal naar boven
-
-
-.. image:: images/image118.png
-   :alt: Eén plaats naar boven
-   :width: 15px
-   :align: left
-
-één plaats naar boven
-
-
-.. image:: images/image119.png
-   :alt: Eén plaats naar beneden
-   :width: 15px
-   :align: left
-
-één plaats naar beneden
-
-
-.. image:: images/image120.png
-   :alt: Helemaal naar beneden
-   :width: 15px
-   :align: left
-
-helemaal naar beneden
-
-
-**CMS pagina's uit footer verwijderen**
-Selecteer de gewenste CMS pagina door het vierkantje onder ‘Verwijderen?’ aan te klikken. Wanneer u nu op :guilabel:`Opslaan` klikt wordt de geselecteerde CMS pagina uit de footer verwijderd.
-
-
-**Opslaan**
-| Als u uw wijzigingen tussentijds wilt opslaan, klikt u op :guilabel:`Opslaan en opnieuw bewerken`. Wanneer u tevreden bent met uw wijzigingen klikt u op :guilabel:`Opslaan` om terug te keren naar het overzicht.
+Welke pagina's in de footer staan, stelt u niet meer hier in, maar op de pagina zelf: onder **Tonen in** > **Footer** in de pagina instellingen kiest u de kolom van de footer (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). De pagina's staan in de volgorde van de paginaboom.
 
 
 20.1.18. Fonts

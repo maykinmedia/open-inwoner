@@ -8,7 +8,7 @@ from django.db import connection
 from django.template import Context
 from django.test import RequestFactory, override_settings
 from django.test.utils import CaptureQueriesContext
-from django.urls import Resolver404, resolve
+from django.urls import Resolver404, resolve, reverse
 from django.utils import translation
 
 from cms import api
@@ -23,10 +23,15 @@ from open_inwoner.cms.context_processors import site_navigation
 from open_inwoner.cms.extensions.constants import IndicatorChoices
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
-from open_inwoner.cms.navigation import services
-from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
+from open_inwoner.cms.navigation import conditions, services
+from open_inwoner.cms.navigation.conditions import UserCondition, UserConditions
+from open_inwoner.cms.navigation.manifest import AppNavigation
+from open_inwoner.cms.navigation.requirements import Requirements
+from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
 from open_inwoner.components.templatetags.menu import react_sidenav_data
+from open_inwoner.pdc.tests.factories import QuestionFactory
 
 
 @override_settings(
@@ -78,7 +83,7 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         return {
             "href": self.home_page.get_absolute_url(),
             "label": "Home",
-            "icon": None,
+            "icon": "home",
             "current": current,
             "counter": None,
         }
@@ -128,6 +133,8 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             extension_args={"menu_icon": "quiz"},
             parent_page=self.home_page,
         )
+        # listed once there are general questions
+        QuestionFactory()
 
         menu_data = self._get_menu_data(self.regular_user)
 
@@ -145,12 +152,15 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             ],
         )
 
-    def test_sitemap_page_is_never_a_menu_item(self):
-        sitemap_page = create_apphook_page(SitemapApphook, parent_page=self.home_page)
-        # even if an editor puts it in the navigation
-        PageContent._original_manager.filter(page=sitemap_page).update(
-            in_navigation=True
+    def test_menu_follows_in_navigation(self):
+        hidden_page = api.create_page(
+            "Hidden Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=False,
         )
+        publish_page(hidden_page, "nl")
         child_page = api.create_page(
             "Child Page",
             "cms/fullwidth.html",
@@ -163,6 +173,146 @@ class TestSideNavigationMenuFactory(CMSTestCase):
         menu_data = self._get_menu_data(self.regular_user)
 
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
+    def test_menu_without_homepage_when_it_is_not_in_navigation(self):
+        PageContent._original_manager.filter(page=self.home_page).update(
+            in_navigation=False
+        )
+        for title in ("First Page", "Second Page"):
+            page = api.create_page(
+                title,
+                "cms/fullwidth.html",
+                "nl",
+                parent=self.home_page,
+                in_navigation=True,
+            )
+            publish_page(page, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual(
+            [item["label"] for item in menu_data], ["First Page", "Second Page"]
+        )
+
+    def test_menu_when_site_root_is_not_in_navigation(self):
+        # the CMS then detaches the pages below the site root from it
+        self.home_page.set_as_homepage()
+        PageContent._original_manager.filter(page=self.home_page).update(
+            in_navigation=False
+        )
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        menu_data = self._get_menu_data(self.regular_user)
+
+        self.assertEqual([item["label"] for item in menu_data], ["Child Page"])
+
+    def test_app_page_listed_only_when_its_requirement_is_met(self):
+        create_apphook_page(FAQApphook, title="FAQ", parent_page=self.home_page)
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        # the FAQ page requires general questions
+        menu_data = self._get_menu_data(self.regular_user)
+        self.assertEqual([item["label"] for item in menu_data], ["Home", "Child Page"])
+
+        QuestionFactory()
+        menu_data = self._get_menu_data(self.regular_user)
+        self.assertEqual(
+            [item["label"] for item in menu_data], ["Home", "FAQ", "Child Page"]
+        )
+
+    def test_app_page_hidden_when_its_user_condition_fails(self):
+        faq_page = create_apphook_page(
+            FAQApphook, title="FAQ", parent_page=self.home_page
+        )
+        QuestionFactory()
+        child_page = api.create_page(
+            "Child Page",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(child_page, "nl")
+
+        # the FAQ app with a condition that fails for every user
+        apps = {
+            FAQApphook.app_name: (
+                FAQApphook.__name__,
+                AppNavigation(requires="faq_questions_exist", user_condition="test"),
+            )
+        }
+        with (
+            patch(
+                "open_inwoner.cms.navigation.manifest.app_navigations",
+                return_value=apps,
+            ),
+            patch.dict(
+                conditions.USER_CONDITIONS,
+                {"test": UserCondition("test", lambda request: False)},
+            ),
+        ):
+            menu_data = self._get_menu_data(self.regular_user)
+            self.assertEqual(
+                [item["label"] for item in menu_data], ["Home", "Child Page"]
+            )
+
+            # switched off for the page
+            CommonExtension.objects.filter(extended_object=faq_page).update(
+                user_specific_visibility_condition=False
+            )
+            menu_data = self._get_menu_data(self.regular_user)
+            self.assertEqual(
+                [item["label"] for item in menu_data], ["Home", "FAQ", "Child Page"]
+            )
+
+    # with the views of the apps at fixed paths
+    @override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+    def test_section_page_leads_to_its_section_when_available(self):
+        # not in the main menu itself
+        create_apphook_page(ProfileApphook, parent_page=self.home_page)
+        section_page = api.create_page(
+            "Mijn afspraken",
+            "cms/fullwidth.html",
+            "nl",
+            parent=self.home_page,
+            in_navigation=True,
+        )
+        publish_page(section_page, "nl")
+        CommonExtension.objects.create(
+            extended_object=section_page, section="afspraken"
+        )
+
+        # the appointments section of the profile is switched off by default (and
+        # with only the homepage left, there is no menu)
+        self.assertEqual(self._get_menu_data(self.regular_user), [])
+
+        ProfileConfig.objects.update(appointments=True)
+        appointments = reverse("profile:appointments")
+        menu_data = self._get_menu_data(self.regular_user, path=appointments)
+        self.assertEqual(
+            menu_data[1],
+            {
+                "href": appointments,
+                "label": "Mijn afspraken",
+                "icon": None,
+                "current": True,
+                "counter": None,
+            },
+        )
 
     def test_menu_is_empty_when_homepage_has_no_children(self):
         menu_data = self._get_menu_data(self.regular_user)
@@ -571,7 +721,9 @@ class TestSideNavigationMenuFactory(CMSTestCase):
             ImproperlyConfigured,
             "You must define a root CMS page with reverse_id='home'",
         ):
-            services._collect_cms_page_tree(request)
+            services._collect_cms_page_tree(
+                request, Requirements(), UserConditions(request)
+            )
 
     def test_page_not_in_navigation_left_out_of_menu(self):
         shown = api.create_page(
@@ -595,12 +747,18 @@ class TestSideNavigationMenuFactory(CMSTestCase):
 
         self.assertEqual([item["label"] for item in menu_data], ["Home", "Shown"])
 
+    @staticmethod
+    def _collect(request):
+        return services._collect_cms_page_tree(
+            request, Requirements(), UserConditions(request)
+        )
+
     def _count_collect_queries(self) -> int:
         with translation.override("nl"):
             # the first run fills the CMS menu cache, which new pages clear
-            services._collect_cms_page_tree(self._get_request())
+            self._collect(self._get_request())
             with CaptureQueriesContext(connection) as queries:
-                services._collect_cms_page_tree(self._get_request())
+                self._collect(self._get_request())
         return len(queries)
 
     def _create_menu_page(self, title, parent):

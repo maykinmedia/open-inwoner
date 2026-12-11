@@ -2,6 +2,18 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class AccessLevel(models.IntegerChoices):
+    """
+    Who may open a page, and so who sees it listed. Ordered: each level includes
+    the ones below it.
+    """
+
+    ANONYMOUS = 0, _("Iedereen")
+    LOGGED_IN = 10, _("Ingelogd")
+    VERIFIED = 20, _("Ingelogd met DigiD of eHerkenning")
+    STAFF = 30, _("Beheerders")
+
+
 class IndicatorChoices(models.TextChoices):
     plan_new_contacts = "plan_new_contacts", _("Plans > new contacts")
     inbox_new_messages = "inbox_new_messages", _("Inbox > new messages")
@@ -85,3 +97,22 @@ class Icons(models.TextChoices):
     settings = "settings", _("Settings")
     favorite = "favorite", _("Favorites")
     build = "build", _("Maintenance")
+
+
+class FooterColumn(models.TextChoices):
+    """The footer columns, each a static alias named ``footer_<value>``."""
+
+    LEFT = "left", _("Links")
+    CENTER = "center", _("Midden")
+    RIGHT = "right", _("Rechts")
+
+    @property
+    def static_code(self) -> str:
+        return f"footer_{self.value}"
+
+    @classmethod
+    def for_static_code(cls, static_code: str) -> "FooterColumn | None":
+        for column in cls:
+            if column.static_code == static_code:
+                return column
+        return None

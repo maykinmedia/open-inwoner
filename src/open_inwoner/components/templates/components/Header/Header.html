@@ -7,7 +7,7 @@
 <header class="header" aria-label="Navigatie header">
     <div class="header__container">
         <div class="header__menu">
-        {% if request.user.is_authenticated or not config.hide_categories_from_anonymous_users %}
+        {% if site_navigation.has_mobile_menu %}
             <button class="header__button" aria-expanded="false">
                 <span class="header__menu-icon">
                     <span class="closed">{% trans "Menu" %}</span>
@@ -18,7 +18,7 @@
         {% firstof config.logo.default_alt_text config.name as logo_alt_text %}
         {% include "components/Logo/Logo.html" with src=config.logo.file.url alt=logo_alt_text svg_height=75 only %}
 
-        {% if request.user.is_authenticated %}
+        {% if site_navigation.is_authenticated %}
         <span class="nav-login__icon nav-login__icon--authenticated">
             {% button text="" title=_("Accountmenu") icon="how_to_reg" icon_position="before" transparent=True icon_outlined=True id="openMobileSettings" %}
         <span class="sr-only">{% trans "U bent ingelogd." %}</span>
@@ -26,7 +26,7 @@
         {% else %}
         {# The account panel also holds the mobile accessibility controls, so anonymous users need it too #}
         <span class="nav-login__icon">
-            {% if config.login_show %}
+            {% if site_navigation.account_actions %}
                 {% button text="" title=_("Inloggen") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
             {% else %}
                 {% button text="" title=_("Toegankelijkheid") icon="person" icon_position="before" primary=True icon_outlined=True id="openMobileSettings" %}
@@ -41,9 +41,11 @@
                 {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True id="closeMobileNav" %}
             </div>
 
+            {# no main menu on flows, as on desktop, nor without anything to offer #}
+            {% if site_navigation.has_mobile_menu %}
             <nav class="primary-navigation primary-navigation--mobile" aria-label="Hoofd navigatie">
                 <ul class="primary-navigation__list">
-                    {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu top=True %}
+                    {% include "components/Header/MainMenuItems.html" with items=site_navigation.main_menu %}
 
                     {# topics without a products page in the menu to list them under #}
                     {% if site_navigation.topics and not site_navigation.topics_key %}
@@ -52,6 +54,7 @@
                     {% endif %}
                 </ul>
             </nav>
+            {% endif %}
         </div>
         {# end of submenu items #}
 
@@ -84,15 +87,6 @@
                             {% endfor %}
                         </ul>
                     {% endif %}
-                    {# logging in isn't an account action yet #}
-                    {% if not request.user.is_authenticated and config.login_show %}
-                        <ul class="header__list">
-                            <li class="header__list-item">
-                                {% trans "Log in" as loginmobile %}
-                                {% link text=loginmobile title=loginmobile href="login" icon="account_circle" icon_position="before" primary=True icon_outlined=True %}
-                            </li>
-                        </ul>
-                    {% endif %}
                 </div>
             </section>
 
@@ -117,7 +111,9 @@
             </nav>
         {% endif %}
 
-        {% include "components/Header/PrimaryNavigation.html" %}
+        {% if site_navigation.show_main_menu %}
+            {% include "components/Header/PrimaryNavigation.html" %}
+        {% endif %}
 
         {% include "components/Header/NavigationAuthenticated.html" %}
     </div>
