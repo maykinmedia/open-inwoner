@@ -117,6 +117,23 @@
     --nl-button-subtle-negative-hover-color: var(--color-red-notification);
     --nl-button-subtle-negative-active-color: var(--color-red-notification);
   }
+
+  &.nl-button--bordered {
+    --nl-button-primary-background-color: var(--oip-color-white, #ffffff);
+    --nl-button-primary-border-color: var(--oip-color-primary);
+    --nl-button-primary-color: var(--oip-color-primary);
+
+    --nl-button-primary-hover-background-color: var(--oip-color-white, #ffffff);
+    --nl-button-primary-hover-border-color: var(--oip-color-primary-darker);
+    --nl-button-primary-hover-color: var(--oip-color-primary-darker);
+
+    --nl-button-primary-active-background-color: var(
+      --oip-color-white,
+      #ffffff
+    );
+    --nl-button-primary-active-border-color: var(--oip-color-primary-darker);
+    --nl-button-primary-active-color: var(--oip-color-primary-darker);
+  }
 }
 
 .utrecht-heading-2,

@@ -65,6 +65,7 @@
     "@utrecht/select-css": "^1.8.1",
     "@utrecht/skip-link-css": "^1.5.1",
     "@utrecht/table-css": "^2.0.1",
+    "@utrecht/textarea-css": "^4.1.0",
     "@utrecht/textbox-css": "^2.0.0",
     "@utrecht/unordered-list-css": "^1.5.1",
     "bem.js": "^1.0.10",

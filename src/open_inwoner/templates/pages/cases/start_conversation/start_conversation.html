@@ -1,0 +1,17 @@
+{% load i18n %}
+
+<section class="start-conversation" id="start-conversation" data-conversation>
+    <div class="start-conversation__intro">
+        <nl-heading level="2">{% trans "Wilt u een gesprek starten?" %}</nl-heading>
+        <nl-paragraph>
+            {% trans "Heeft u een vraag over een zaak of wilt u hier verder over praten? Start dan een gesprek met een van onze medwerkers. We streven ernaar binnen 24 uur antwoord te geven." %}
+        </nl-paragraph>
+    </div>
+
+<nl-button label="{% trans 'Gesprek starten' %}" purpose="primary" class-name="nl-button--bordered start-conversation__toggle"></nl-button>
+
+<div class="start-conversation__form" data-start-conversation-panel>
+    {% comment %} {% include "pages/cases/start_conversation/start_conversation_form.html" %} {% endcomment %}
+</div>
+
+</section>
