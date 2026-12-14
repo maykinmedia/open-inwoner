@@ -65,3 +65,8 @@ die applicatie: menu, toegang, icoon en indicator. Mijn Profiel komt zo in het
 accountmenu, Mijn Zaken en Mijn uitkeringen vragen om DigiD of eHerkenning, en de
 productenpagina staat niet in het hoofdmenu. Dit geldt voor nieuwe pagina's,
 ook die van de setup-configuratie; bestaande pagina's houden hun instellingen.
+
+Mijn uitkeringen staat nu alleen in de menu's voor gebruikers met een
+maandspecificatie of jaaropgave in de aangeboden periode. Dit wordt bij het
+inloggen opgezocht. Beheerders zetten dit per pagina uit met 'Alleen tonen als
+…' in de Pagina instellingen.

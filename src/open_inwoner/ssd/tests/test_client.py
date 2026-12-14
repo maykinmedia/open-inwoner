@@ -9,7 +9,11 @@ import requests_mock
 from lxml import etree
 from requests.exceptions import ConnectionError
 
-from open_inwoner.ssd.client import JaaropgaveClient, UitkeringClient
+from open_inwoner.ssd.client import (
+    REQUEST_TIMEOUT,
+    JaaropgaveClient,
+    UitkeringClient,
+)
 from open_inwoner.ssd.exceptions import SSDClientException
 
 from .factories import ConcreteSSDClient, SSDConfigFactory
@@ -260,3 +264,60 @@ class JaaropgaveClientTest(TestCase):
         )
         self.assertEqual(root.findtext(".//BurgerServiceNr"), "12345")
         self.assertEqual(root.findtext(".//Dienstjaar"), "1985")
+
+
+class HasReportsTest(TestCase):
+    @requests_mock.Mocker()
+    def test_reports_found_or_not(self, mock_request):
+        for client_class, endpoint, files in (
+            (
+                UitkeringClient,
+                "maandspecificatie/",
+                ("uitkering_response_basic.xml", "uitkering_empty_body.xml"),
+            ),
+            (
+                JaaropgaveClient,
+                "jaaropgave/",
+                ("jaaropgave_response.xml", "jaaropgave_empty_body.xml"),
+            ),
+        ):
+            ssd_client = client_class()
+            ssd_client.config = SSDConfigFactory.build(
+                service__url="https://example.com/soap-service/"
+            )
+            for file_name, expected in zip(files, (True, False), strict=True):
+                with self.subTest(client=client_class.__name__, file=file_name):
+                    mock_request.post(
+                        f"https://example.com/soap-service/{endpoint}",
+                        content=(FILES_DIR / file_name).read_bytes(),
+                    )
+
+                    self.assertIs(ssd_client.has_reports("12345", "2023"), expected)
+
+    @requests_mock.Mocker()
+    def test_failure_raises(self, mock_request):
+        ssd_client = UitkeringClient()
+        ssd_client.config = SSDConfigFactory.build(
+            service__url="https://example.com/soap-service/"
+        )
+        mock_request.post(
+            "https://example.com/soap-service/maandspecificatie/", status_code=500
+        )
+
+        with self.assertRaises(SSDClientException):
+            ssd_client.has_reports("12345", "202301")
+
+    @requests_mock.Mocker()
+    def test_request_has_timeout(self, mock_request):
+        ssd_client = UitkeringClient()
+        ssd_client.config = SSDConfigFactory.build(
+            service__url="https://example.com/soap-service/"
+        )
+        mock_request.post(
+            "https://example.com/soap-service/maandspecificatie/",
+            content=(FILES_DIR / "uitkering_empty_body.xml").read_bytes(),
+        )
+
+        ssd_client.has_reports("12345", "202301")
+
+        self.assertEqual(mock_request.last_request.timeout, REQUEST_TIMEOUT)

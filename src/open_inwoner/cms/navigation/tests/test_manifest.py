@@ -152,6 +152,11 @@ class UserConditionsForTests(SimpleTestCase):
         self.assertEqual(user_conditions_for("OtherApphook", None), ())
 
 
+class DeclaredUserConditionsTests(SimpleTestCase):
+    def test_benefits_only_for_users_with_benefits(self):
+        self.assertEqual(user_conditions_for("SSDApphook", None), ("has_benefits",))
+
+
 class HelpTextFieldTests(SimpleTestCase):
     def test_route_of_an_app(self):
         self.assertEqual(help_text_field("profile:detail"), "account_help_text")

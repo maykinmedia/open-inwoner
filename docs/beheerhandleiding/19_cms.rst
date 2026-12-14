@@ -1086,6 +1086,8 @@ Een bezoeker die niet is ingelogd en de pagina niet mag openen, wordt naar de in
 | **Alleen tonen als …**
 | Dit veld verschijnt alleen bij pagina's van een applicatie of onderdeel dat alleen voor sommige gebruikers zinvol is; het veld noemt dan voor wie. Staat het aan (de standaard), dan staat de pagina alleen in de menu's, de footer en de sitemap voor gebruikers voor wie dit geldt. Anderen kunnen de pagina nog wel openen, als de toegang dat toestaat. Zet het uit om de pagina aan iedereen te tonen die haar mag openen.
 
+Dit geldt voor **Mijn uitkeringen**: de pagina staat dan alleen in de menu's voor gebruikers die een maandspecificatie of jaaropgave hebben in de periode die de pagina aanbiedt. Dit wordt bij het inloggen opgezocht en onthouden tot de volgende maandspecificatie of jaaropgave beschikbaar komt. Zolang het niet bekend is, staat de pagina in de menu's.
+
 | **Indicator**
 | Toont een teller naast de titel van de pagina in het menu. U kunt kiezen uit het aantal nieuwe contacten bij Samenwerken en het aantal nieuwe berichten.
 
