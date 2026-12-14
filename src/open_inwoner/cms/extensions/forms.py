@@ -26,6 +26,21 @@ def _model_field(model, name, **kwargs):
     return model._meta.get_field(name).formfield(**kwargs)
 
 
+def condition_label(page) -> str | None:
+    """
+    The label of the 'Alleen tonen als ...' setting of `page`, naming the user
+    condition of its app or section; None if they have none.
+    """
+    page_options = CommonExtension.objects.filter(extended_object=page).first()
+    section = page_options.section if page_options else None
+    names = user_conditions_for(page.application_urls, section)
+    if not names:
+        return None
+    return _("Alleen tonen als {condition}").format(
+        condition=_(" en ").join(str(USER_CONDITIONS[n].label) for n in names)
+    )
+
+
 class PageSettingsForm(ChangePageForm):
     """
     The CMS's "Page settings", with where the page is listed and its common
@@ -90,7 +105,7 @@ class PageSettingsForm(ChangePageForm):
                 for name in names:
                     self.fields[name].initial = getattr(obj, name)
 
-        self._set_up_condition(page_options)
+        self._set_up_condition()
 
         self.fields["menu_icon"].help_text = format_html(
             '{} <a href="{}" target="_blank">{}</a>',
@@ -99,21 +114,17 @@ class PageSettingsForm(ChangePageForm):
             _("click here to view all available icons"),
         )
 
-    def _set_up_condition(self, page_options: CommonExtension | None):
+    def _set_up_condition(self):
         """
         Name the user condition of the page's app or section in the label, or
         hide the field when they have none (the CMS takes the fieldsets from the
         form class, so it stays in the form).
         """
         field = self.fields["user_specific_visibility_condition"]
-        section = page_options.section if page_options else None
-        names = user_conditions_for(self.instance.page.application_urls, section)
-        if not names:
+        if label := condition_label(self.instance.page):
+            field.label = label
+        else:
             field.widget = forms.HiddenInput()
-            return
-        field.label = _("Alleen tonen als {condition}").format(
-            condition=_(" en ").join(str(USER_CONDITIONS[n].label) for n in names)
-        )
 
     def clean_section(self):
         section = self.cleaned_data["section"]
