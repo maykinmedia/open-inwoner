@@ -22,6 +22,9 @@ logger = structlog.stdlib.get_logger(__name__)
 
 BASE_DIR = Path(__file__).absolute().parent.parent
 
+# seconds to wait for the SOAP service to connect and to answer
+REQUEST_TIMEOUT = 10
+
 
 class SSDBaseClient(ABC):
     """Base class for SSD SOAP client"""
@@ -82,6 +85,7 @@ class SSDBaseClient(ABC):
                 url=self.config.service.url + self.endpoint,
                 data=body.encode("utf-8"),
                 headers=headers,
+                timeout=REQUEST_TIMEOUT,
                 **auth_kwargs,
             )
             response.raise_for_status()
@@ -101,6 +105,17 @@ class SSDBaseClient(ABC):
         """
         :returns: formatted string for PDF name
         """
+
+    @abstractmethod
+    def _fetch_reports(self, bsn: str, report_date: str) -> list:
+        """
+        The report data of the client for `report_date`, empty if they have none;
+        raises `SSDClientException` if the request or its response fails
+        """
+
+    def has_reports(self, bsn: str, report_date: str) -> bool:
+        """Whether the client has a report for `report_date`."""
+        return bool(self._fetch_reports(bsn, report_date))
 
     @abstractmethod
     def get_reports(self, bsn: str, report_date: str) -> bytes | None:
@@ -139,10 +154,12 @@ class JaaropgaveClient(SSDBaseClient):
         """
         return f"Jaaropgave {report_date}"
 
-    def get_reports(self, bsn: str, report_date: str) -> bytes | None:
+    def _fetch_reports(self, bsn: str, report_date: str) -> list:
         response = self.templated_request(bsn=bsn, dienstjaar=report_date)
+        return get_jaaropgaven(response) or []
 
-        jaaropgaven = get_jaaropgaven(response)
+    def get_reports(self, bsn: str, report_date: str) -> bytes | None:
+        jaaropgaven = self._fetch_reports(bsn, report_date)
 
         if not jaaropgaven:
             return None
@@ -188,10 +205,12 @@ class UitkeringClient(SSDBaseClient):
         dt_formatted = django_date(dt, "F Y").lower()
         return f"Maandspecificatie {dt_formatted}"
 
-    def get_reports(self, bsn: str, report_date: str) -> bytes | None:
+    def _fetch_reports(self, bsn: str, report_date: str) -> list:
         response = self.templated_request(bsn=bsn, period=report_date)
+        return get_uitkeringen(response) or []
 
-        uitkeringen = get_uitkeringen(response)
+    def get_reports(self, bsn: str, report_date: str) -> bytes | None:
+        uitkeringen = self._fetch_reports(bsn, report_date)
 
         if not uitkeringen:
             return None

@@ -14,6 +14,7 @@ class SSDApphook(CMSApp):
 
     navigation = AppNavigation(
         requires="ssd_configured",
+        user_condition="has_benefits",
         defaults=PageDefaults(access_level=AccessLevel.VERIFIED, menu_icon="euro"),
     )
 
