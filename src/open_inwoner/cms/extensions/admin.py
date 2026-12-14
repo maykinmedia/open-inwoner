@@ -17,7 +17,12 @@ from djangocms_versioning.models import Version
 from open_inwoner.cms.navigation.manifest import section_choices
 
 from .constants import Icons
-from .forms import PAGE_OPTION_FIELDS, PLACEMENT_FIELDS, PageSettingsForm
+from .forms import (
+    PAGE_OPTION_FIELDS,
+    PLACEMENT_FIELDS,
+    PageSettingsForm,
+    condition_label,
+)
 from .models import CommonExtension, PagePlacement
 
 # States that djangocms-versioning refuses to delete, see the `forbidden` check in
@@ -225,3 +230,45 @@ for _name in PAGE_OPTION_FIELDS:
             ).first(),
         ),
     )
+
+
+# The 'Alleen tonen als ...' setting is labelled and shown per page: the form does
+# that when it's editable, these when it's read-only (the CMS then takes the
+# label from the form's Meta and the rows from the fieldsets).
+_CONDITION_FIELD = "user_specific_visibility_condition"
+_cms_get_form = PageContentAdmin.get_form
+_cms_get_fieldsets = PageContentAdmin.get_fieldsets
+
+
+def _get_form(self, request, obj=None, **kwargs):
+    form = _cms_get_form(self, request, obj, **kwargs)
+    # a new form class for each call, so this doesn't leak into other requests
+    if obj is not None and (label := condition_label(obj.page)):
+        form._meta.labels = {**(form._meta.labels or {}), _CONDITION_FIELD: label}
+    return form
+
+
+def _get_fieldsets(self, request, obj=None):
+    fieldsets = _cms_get_fieldsets(self, request, obj)
+    if (
+        obj is None
+        or _CONDITION_FIELD not in self.get_readonly_fields(request, obj)
+        or condition_label(obj.page)
+    ):
+        # editable, the form hides the field itself: it must stay in the
+        # fieldsets, or saving would reset it
+        return fieldsets
+    return [
+        (
+            name,
+            {
+                **options,
+                "fields": [f for f in options["fields"] if f != _CONDITION_FIELD],
+            },
+        )
+        for name, options in fieldsets
+    ]
+
+
+PageContentAdmin.get_form = _get_form
+PageContentAdmin.get_fieldsets = _get_fieldsets
