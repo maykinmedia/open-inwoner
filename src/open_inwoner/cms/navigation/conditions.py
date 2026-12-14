@@ -19,6 +19,7 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
+from open_inwoner.ssd.services import user_has_benefits
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,8 @@ class UserCondition:
     # completes "Alleen tonen als ...", e.g. "de gebruiker van vestiging kan wisselen"
     label: str | Promise
     check: Callable[[HttpRequest], bool]
+    # met for staff without checking, so they can reach the page, e.g. to edit it
+    staff_override: bool = False
 
 
 def can_switch_branch(request: HttpRequest) -> bool:
@@ -38,10 +41,27 @@ def can_switch_branch(request: HttpRequest) -> bool:
     )
 
 
+def has_benefits(request: HttpRequest) -> bool:
+    """
+    Whether the user has an uitkering report to download; users without BSN
+    never do. When that's not known (yet), they are assumed to have: see
+    `ssd.services.user_has_benefits`.
+    """
+    user = request.user
+    if not user.is_authenticated or not user.bsn:
+        return False
+    return user_has_benefits(user) is not False
+
+
 USER_CONDITIONS: dict[str, UserCondition] = {
     "can_switch_branch": UserCondition(
         label=_("de gebruiker van vestiging kan wisselen"),
         check=can_switch_branch,
+    ),
+    "has_benefits": UserCondition(
+        label=_("de gebruiker een uitkering heeft"),
+        check=has_benefits,
+        staff_override=True,
     ),
 }
 
@@ -55,7 +75,10 @@ class UserConditions:
 
     def met(self, name: str) -> bool:
         if name not in self._met:
-            self._met[name] = USER_CONDITIONS[name].check(self.request)
+            condition = USER_CONDITIONS[name]
+            self._met[name] = (
+                condition.staff_override and self.request.user.is_staff
+            ) or condition.check(self.request)
         return self._met[name]
 
     def all_met(self, names) -> bool:

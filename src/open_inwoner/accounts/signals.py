@@ -27,6 +27,9 @@ from open_inwoner.openklant.models import KlantenSysteemConfig
 from open_inwoner.openklant.services import OpenKlant2Service, eSuiteKlantenService
 from open_inwoner.openklant.tasks import warm_klantcontactmomenten_cache_for_user
 from open_inwoner.openzaak.tasks import warm_cache_for_user
+from open_inwoner.ssd.models import SSDConfig
+from open_inwoner.ssd.services import user_has_benefits
+from open_inwoner.ssd.tasks import check_benefits_for_user
 from open_inwoner.utils.logentry import system_action, user_action
 
 from .metrics import login_failures, logins, logouts, user_lockouts
@@ -316,3 +319,21 @@ def increment_user_locked_out_counter(
             "username": username,
         },
     )
+
+
+@receiver(user_logged_in, dispatch_uid="user_logged_in.check_benefits")
+def check_benefits_on_login(
+    sender: type[User], request: HttpRequest | None, user: User, **kwargs
+) -> None:
+    # an answer still known holds (see `ssd.services.user_has_benefits`)
+    if not user.bsn or user_has_benefits(user) is not None:
+        return
+    try:
+        if SSDConfig.get_solo().service_id is None:
+            return
+
+        check_benefits_for_user.apply_async(
+            kwargs={"user_id": user.pk}, queue=settings.CACHE_SEEDING_QUEUE
+        )
+    except Exception:
+        logger.warning("Failed to dispatch benefits check task", exc_info=True)

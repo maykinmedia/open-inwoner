@@ -1,7 +1,7 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from cms.models import PageContent
+from cms.models import Page, PageContent
 from cms.utils.permissions import set_current_user
 from django_webtest import WebTest
 from maykin_2fa.test import disable_admin_mfa
@@ -101,13 +101,12 @@ class ReadOnlyPageSettingsTests(TestCase):
         self.assertEqual(settings["Onderdeel"], section_label)
 
     def test_user_condition_named(self):
-        CommonExtension.objects.create(
-            extended_object=self.home, section="contactmomenten"
-        )
+        # the page's app has a user condition
+        Page.objects.filter(pk=self.home.pk).update(application_urls="SSDApphook")
 
         settings = self._settings()
 
-        self.assertIn("Alleen tonen als de gebruiker vragen heeft gesteld", settings)
+        self.assertIn("Alleen tonen als de gebruiker een uitkering heeft", settings)
 
     def test_user_condition_hidden_without_one(self):
         settings = self._settings()
