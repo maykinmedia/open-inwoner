@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { Action, ACTION_DEFINITION, factoryAction, type IActionProps } from '.';
 
 const meta: Meta<typeof Action> = {
-  title: 'Web Components / Action',
+  title: 'Components / Action',
   component: Action,
   decorators: [withLoader(ACTION_DEFINITION.tagName)],
   tags: ['Shadow DOM'],
@@ -110,5 +110,18 @@ export const NoLabel: Story = {
   args: factoryAction({ label: undefined }),
   render: (args) => (
     <oip-action action-url={args.actionUrl} message={args.message} />
+  ),
+};
+
+export const AsWebComponent: Story = {
+  name: 'As Web Component',
+  args: factoryAction(),
+  render: (args) => (
+    <oip-action
+      action-url={args.actionUrl}
+      message={args.message}
+      label={args.label}
+      status={args.status}
+    />
   ),
 };
