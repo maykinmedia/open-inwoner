@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - 'release/**'
     tags:
       - '**'
   pull_request:
@@ -399,7 +400,10 @@ jobs:
   #
   docker:
     needs: [tests, full-app-stack-test]
-    if: github.event_name == 'push'
+    # Release branches only run CI; their images are pushed from the tag.
+    if:
+      github.event_name == 'push' && !startsWith(github.ref,
+      'refs/heads/release/')
 
     name: Push Docker image
     runs-on: ubuntu-26.04
