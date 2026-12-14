@@ -19,6 +19,7 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
+from open_inwoner.ssd.services import user_has_benefits
 
 
 @dataclass(frozen=True)
@@ -38,10 +39,23 @@ def can_switch_branch(request: HttpRequest) -> bool:
     )
 
 
+def has_benefits(request: HttpRequest) -> bool:
+    """
+    Whether the user has an uitkering report to download. When that's not known
+    (yet), they are assumed to have: see `ssd.services.user_has_benefits`.
+    """
+    user = request.user
+    return user.is_authenticated and user_has_benefits(user) is not False
+
+
 USER_CONDITIONS: dict[str, UserCondition] = {
     "can_switch_branch": UserCondition(
         label=_("de gebruiker van vestiging kan wisselen"),
         check=can_switch_branch,
+    ),
+    "has_benefits": UserCondition(
+        label=_("de gebruiker een uitkering heeft"),
+        check=has_benefits,
     ),
 }
 

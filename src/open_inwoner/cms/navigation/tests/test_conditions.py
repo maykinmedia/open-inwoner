@@ -1,6 +1,7 @@
 from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser
+from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
@@ -14,6 +15,8 @@ from open_inwoner.cms.navigation.conditions import (
     UserCondition,
     UserConditions,
 )
+from open_inwoner.ssd.services import _has_benefits_cache_key
+from open_inwoner.utils.test import ClearCachesMixin
 
 
 class CanSwitchBranchTests(TestCase):
@@ -39,6 +42,28 @@ class CanSwitchBranchTests(TestCase):
     def test_other_users(self):
         self.assertFalse(self._check(self._request(UserFactory())))
         self.assertFalse(self._check(self._request(AnonymousUser())))
+
+
+class HasBenefitsTests(ClearCachesMixin, TestCase):
+    def _check(self, user) -> bool:
+        request = RequestFactory().get("/")
+        request.user = user
+        return USER_CONDITIONS["has_benefits"].check(request)
+
+    def test_anonymous(self):
+        self.assertFalse(self._check(AnonymousUser()))
+
+    def test_unknown_assumes_benefits(self):
+        self.assertTrue(self._check(UserFactory()))
+
+    def test_remembered(self):
+        user = UserFactory()
+
+        for has_benefits in (True, False):
+            with self.subTest(has_benefits=has_benefits):
+                cache.set(_has_benefits_cache_key(user), has_benefits)
+
+                self.assertIs(self._check(user), has_benefits)
 
 
 class UserConditionsTests(SimpleTestCase):

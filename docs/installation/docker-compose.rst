@@ -120,9 +120,9 @@ shared acceptance environments:
   CMS page (see ``docker/objects-apis/README.md``)
 - ``docker/docker-compose.hc-brp-mock.yml`` -- the Haal Centraal BRP
   ``personen-mock``
-- ``docker/docker-compose.ssd-mock.yml`` -- an nginx-based mock of the SSD
+- ``docker/docker-compose.ssd-mock.yml`` -- a small Python mock of the SSD
   SOAP service backing the "Mijn uitkeringen" pages (see
-  ``open_inwoner.ssd``)
+  ``open_inwoner.ssd``), with reports for every BSN except ``458702390``
 - ``docker/docker-compose.qmatic-mock.yml`` -- a small Flask-based mock of the
   Qmatic Orchestra Calendar API backing the "Mijn afspraken" profile page
   (see ``open_inwoner.qmatic``), with upcoming appointments for the DigiD
