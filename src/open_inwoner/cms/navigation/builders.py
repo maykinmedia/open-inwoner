@@ -32,6 +32,11 @@ def is_current_page(
     if location.view_name is None:
         return False
 
+    # in edit or preview mode the page being edited is current: the links point
+    # to admin URLs, and a section page's own path isn't one of its section's
+    if location.page_id is not None:
+        return page.id == location.page_id
+
     if page.section is not None:
         return page.section == location.route.section
 
@@ -46,10 +51,6 @@ def is_current_page(
             not location.route.is_flow
             and location.route.section not in claimed_sections
         )
-
-    # in edit or preview mode the links point to admin URLs, so match the page
-    if location.page_id is not None:
-        return page.id == location.page_id
 
     # CMS pages share a catch-all URL name, so the paths must match too
     return page.url_name == location.view_name and page.href == location.path

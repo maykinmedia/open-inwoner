@@ -164,6 +164,15 @@ class IsCurrentPageTests(SimpleTestCase):
         self.assertTrue(is_current_page(in_edit_mode, location))
         self.assertFalse(is_current_page(replace(in_edit_mode, id=7), location))
 
+    def test_section_page_in_edit_mode(self):
+        # its own path is a CMS page's, not one of its section's views
+        location = Location(
+            path="/mijn-vragen/", view_name="pages-details-by-slug", page_id=5
+        )
+
+        self.assertTrue(is_current_page(MIJN_VRAGEN, location))
+        self.assertFalse(is_current_page(CASES, location))
+
     def test_unresolved_location(self):
         location = Location(path="/cases/", view_name=None)
 

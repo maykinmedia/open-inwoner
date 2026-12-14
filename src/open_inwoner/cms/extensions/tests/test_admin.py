@@ -100,6 +100,22 @@ class ReadOnlyPageSettingsTests(TestCase):
         self.assertEqual(settings["Toegang"], "Ingelogd met DigiD of eHerkenning")
         self.assertEqual(settings["Onderdeel"], section_label)
 
+    def test_user_condition_named(self):
+        CommonExtension.objects.create(
+            extended_object=self.home, section="contactmomenten"
+        )
+
+        settings = self._settings()
+
+        self.assertIn("Alleen tonen als de gebruiker vragen heeft gesteld", settings)
+
+    def test_user_condition_hidden_without_one(self):
+        settings = self._settings()
+
+        self.assertFalse(
+            [label for label in settings if label.startswith("Alleen tonen als")]
+        )
+
     def test_defaults_shown_without_settings(self):
         settings = self._settings()
 
