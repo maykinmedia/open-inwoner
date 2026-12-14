@@ -1,7 +1,10 @@
+from unittest import mock
+
 from django.template import RequestContext, Template
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import translation
 
+from cms import api
 from cms.api import add_plugin
 from cms.models import PageContent, Placeholder
 from cms.toolbar.utils import get_object_edit_url, get_object_structure_url
@@ -11,6 +14,9 @@ from maykin_2fa.test import disable_admin_mfa
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import UserFactory
+from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.extensions.cms_toolbars import PageContentObjectToolbar
+from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.tests import cms_tools
 
@@ -55,6 +61,53 @@ class PageContentObjectToolbarTests(TestCase):
             [link.attrib["href"] for link in mode_switcher],
         )
         self.assertEqual(len(doc(".cms-versioning-js-publish-btn")), 1)
+
+
+class SectionPageToolbarTests(TestCase):
+    """On a section's views, the toolbar edits the page standing for the section."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cms_tools.reset_versionables_content_type_cache()
+        cms_tools.create_homepage()
+        cls.cases_page = cms_tools.create_apphook_page(CasesApphook)
+        cls.questions_page = api.create_page(
+            "Mijn vragen", "cms/fullwidth.html", "nl", slug="mijn-vragen"
+        )
+        cms_tools.publish_page(cls.questions_page, "nl")
+        CommonExtension.objects.update_or_create(
+            extended_object=cls.questions_page,
+            defaults={"section": "contactmomenten"},
+        )
+
+    def _edited(self, view_name: str):
+        namespace, url_name = view_name.split(":")
+        request = RequestFactory().get("/")
+        request.resolver_match = mock.Mock(
+            url_name=url_name, app_names=[namespace], namespaces=[namespace]
+        )
+        request.current_page = self.cases_page
+        toolbar = PageContentObjectToolbar(request, mock.Mock(), True, "")
+        toolbar.current_lang = "nl"
+        return toolbar.get_rendered_page_content()
+
+    def test_view_of_a_section(self):
+        self.assertEqual(
+            self._edited("cases:contactmoment_detail").page, self.questions_page
+        )
+
+    def test_view_of_the_app(self):
+        self.assertEqual(self._edited("cases:case_detail").page, self.cases_page)
+
+    def test_section_without_page(self):
+        CommonExtension.objects.filter(extended_object=self.questions_page).update(
+            section=""
+        )
+
+        self.assertEqual(
+            self._edited("cases:contactmoment_detail").page, self.cases_page
+        )
 
 
 class ApphookPagePlaceholderTests(TestCase):

@@ -4,6 +4,10 @@ from cms.models import PageContent
 from cms.toolbar_base import CMSToolbar
 from cms.toolbar_pool import toolbar_pool
 
+from open_inwoner.cms.navigation.manifest import classify, qualified_url_name
+
+from .models import CommonExtension
+
 # the CMS endpoints that render an object in edit or preview mode
 CMS_RENDER_OBJECT_ENDPOINTS = (
     "cms_placeholder_render_object_edit",
@@ -23,7 +27,10 @@ class PageContentObjectToolbar(CMSToolbar):
 
     Which content is set depends on how the page is rendered:
 
-    - on the live page, the published content, as the CMS sets for regular pages
+    - on the live page, the published content, as the CMS sets for regular pages.
+      On a view of a section, that's the page standing for the section (e.g.
+      'Mijn vragen'), not the page of the section's app ('Mijn zaken'): the
+      section page's own path leads here, so it has no other page to edit from.
     - on the CMS edit and preview endpoints, the version being edited or
       previewed, which needn't be the latest. For an apphook page, these
       endpoints replace the toolbar before rendering the apphook's view, so the
@@ -50,6 +57,21 @@ class PageContentObjectToolbar(CMSToolbar):
             if content_type.model_class() is not PageContent:
                 return None
             return PageContent.admin_manager.filter(pk=object_id).first()
+
+        if match is not None and (
+            section := classify(qualified_url_name(match)).section
+        ):
+            extension = (
+                CommonExtension.objects.filter(section=section)
+                .select_related("extended_object")
+                .first()
+            )
+            if extension and (
+                content := extension.extended_object.get_content_obj(
+                    self.current_lang, fallback=False
+                )
+            ):
+                return content
 
         # page is a lazy object, so `is None` doesn't work
         page = self.request.current_page
