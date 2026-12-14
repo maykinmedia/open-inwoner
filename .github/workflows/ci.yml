@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - 'release/**'
     tags:
       - '**'
   pull_request:
@@ -322,13 +323,19 @@ jobs:
         run: docker build . --tag $IMAGE_NAME:$RELEASE_VERSION
 
       - name: Log into registry
-        if: github.event_name == 'push' # exclude PRs
+        # Exclude PRs; release branches only run CI, images are pushed from the tag.
+        if:
+          github.event_name == 'push' && !startsWith(github.ref,
+          'refs/heads/release/')
         run:
           echo "${{ secrets.DOCKER_TOKEN }}" | docker login -u ${{
           secrets.DOCKER_USERNAME }} --password-stdin
 
       - name: Push the Docker image
-        if: github.event_name == 'push' # exclude PRs
+        # Exclude PRs; release branches only run CI, images are pushed from the tag.
+        if:
+          github.event_name == 'push' && !startsWith(github.ref,
+          'refs/heads/release/')
         env:
           RELEASE_VERSION: ${{ steps.vars.outputs.tag }}
         run: docker push $IMAGE_NAME:$RELEASE_VERSION
