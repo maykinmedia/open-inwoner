@@ -1,0 +1,3 @@
+Geüploade SVG-bestanden worden niet meer geweigerd als ze scripts bevatten, maar
+automatisch opgeschoond; ingesloten afbeeldingen in een SVG worden daarbij
+verwijderd. XML-bestanden kunnen niet meer worden geüpload.

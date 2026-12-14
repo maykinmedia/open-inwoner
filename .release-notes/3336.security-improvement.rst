@@ -1,0 +1,7 @@
+CMS-afhankelijkheden bijgewerkt vanwege meerdere beveiligingsadviezen (gemiddeld
+tot hoog):
+
+* ``django-cms`` ``5.0.11`` naar ``5.0.13``
+* ``django-filer`` ``3.4.4`` naar ``3.5.0``
+* ``djangocms-versioning`` ``2.5.1`` naar ``2.6.1``
+* ``svglib`` ``1.5.1`` naar ``2.5.0`` en ``reportlab`` ``4.4.2`` naar ``5.1.3``
