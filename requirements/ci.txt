@@ -309,7 +309,7 @@ django-classy-tags==4.0.0
     #   -r requirements/base.txt
     #   django-cms
     #   django-sekizai
-django-cms==5.0.11
+django-cms==5.0.13
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
@@ -350,7 +350,7 @@ django-extra-fields==3.0.2
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
-django-filer==3.4.4
+django-filer==3.5.0
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
@@ -573,7 +573,7 @@ djangocms-picture==4.1.1
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
-djangocms-versioning==2.5.1
+djangocms-versioning==2.6.1
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
@@ -1021,6 +1021,7 @@ pillow==13.0.0
     #   -r requirements/base.txt
     #   easy-thumbnails
     #   reportlab
+    #   svglib
     #   weasyprint
 playwright==1.64.0
     # via
@@ -1050,6 +1051,11 @@ psycopg2==2.9.12
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
+py-svg-hush==0.3.0
+    # via
+    #   -c requirements/base.txt
+    #   -r requirements/base.txt
+    #   django-filer
 pycparser==2.20
     # via
     #   -c requirements/base.txt
@@ -1182,7 +1188,7 @@ redis==5.0.3
     #   -r requirements/base.txt
     #   celery-once
     #   django-redis
-reportlab==4.4.2
+reportlab==5.1.3
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
@@ -1331,11 +1337,10 @@ structlog==25.4.0
     #   -c requirements/base.txt
     #   -r requirements/base.txt
     #   django-structlog
-svglib==1.5.1
+svglib==2.5.0
     # via
     #   -c requirements/base.txt
     #   -r requirements/base.txt
-    #   django-filer
     #   easy-thumbnails
 tablib[html, ods, xls, xlsx, yaml]==3.10.0
     # via
