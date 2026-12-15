@@ -123,7 +123,11 @@ describe('Button', () => {
     });
 
     it('renders a positive button', () => {
-      const { container } = render(<Button hint="positive">Opslaan</Button>);
+      const { container } = render(
+        <Button purpose="primary" hint="positive">
+          Opslaan
+        </Button>
+      );
       const button = container.querySelector('button')!;
       expect(button.classList.contains('nl-button--positive')).toBe(true);
     });
