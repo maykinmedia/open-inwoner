@@ -34,7 +34,9 @@ onder 'Tonen in' in de Pagina instellingen: 'Hoofdmenu' (de bestaande instelling
 'In navigatie', die het hoofdmenu en het zijmenu nu volgen, ook voor de
 homepage) en 'Accountmenu', zoals bij Mijn profiel. Deze instellingen horen bij
 een versie van de pagina en gaan live bij publicatie. Tijdens stappen die een
-gebruiker moet afronden, is het hoofdmenu op mobiel nu ook verborgen.
+gebruiker moet afronden, is het hoofdmenu op mobiel nu ook verborgen. De
+menuknop op mobiel volgt de inhoud van het menu: bezoekers die niet zijn
+ingelogd krijgen hem als er openbare pagina's in het hoofdmenu staan.
 
 De Pagina opties (toegang, icoon en indicator) staan nu in de Pagina
 instellingen, onder 'Toegang en menu'. Deze gelden voor alle versies en gaan

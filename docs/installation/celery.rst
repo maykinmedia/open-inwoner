@@ -8,6 +8,11 @@ Open Inwoner uses `Celery <https://docs.celeryq.dev/>`_ for background processin
 handling ZGW notifications, importing data, sending digest emails and seeding the
 cache for the case list.
 
+At login, a task on the cache seeding queue also checks whether a DigiD user has
+uitkering reports, which decides whether 'Mijn uitkeringen' is shown in the
+menus. Without a worker consuming that queue the answer stays unknown, and the
+page is shown to everyone who may open it.
+
 
 Worker topology
 ===============

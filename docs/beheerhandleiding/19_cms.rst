@@ -215,6 +215,8 @@ Wanneer u op het potlood-icoontje klikt komt u op het scherm met de pagina inste
 - Alleen deze website: De pagina kan enkel worden ingevoegd in deze website
 - Toestaan: De pagina kan worden ingevoegd in andere pagina's of websites
 
+Let op! De pagina instellingen kunt u alleen wijzigen als de pagina een conceptversie heeft. Bij een gepubliceerde pagina zonder concept worden alle instellingen alleen ter informatie getoond, ook die onder 'Tonen in' en 'Toegang en menu'. Maak dan eerst een nieuw concept aan (zie :ref:`hoofdstuk 19.1.4 <hoofdstuk-19-1-4>`), bijvoorbeeld met :guilabel:`Bewerken` in de CMS-werkbalk.
+
 Let op! Zodra een pagina gepubliceerd is, kunnen de slug en Overschrijf URL niet meer worden gewijzigd. Deze velden worden dan alleen ter informatie getoond. Wilt u de URL van een gepubliceerde pagina toch wijzigen, maak dan eerst de publicatie ongedaan (zie :ref:`hoofdstuk 19.1.4 <hoofdstuk-19-1-4>`).
 
 
@@ -1011,6 +1013,8 @@ Een onderdeel van Open Inwoner is voor inwoners pas bereikbaar als er een **gepu
 - bestaat het adres van het onderdeel niet, en verwijzen andere pagina's (zoals de sitemap en Mijn Profiel) er niet naar;
 - worden plugins die bij het onderdeel horen niet getoond (zie :ref:`hoofdstuk 19.3 <hoofdstuk-19-3>`).
 
+Ook met een gepubliceerde pagina staat een onderdeel niet in de menu's, de footer en de sitemap zolang de functie erachter niet aanstaat: Mijn uitkeringen zonder gekoppelde SSD-dienst, het contactformulier zonder contactregistratie, Veelgestelde vragen zonder algemene vragen, en Mijn vragen en Mijn afspraken als deze in de configuratie van Mijn Profiel uitstaan.
+
 U maakt een onderdeel beschikbaar door een pagina aan te maken, onder Geavanceerde instellingen de applicatie te kiezen (zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`) en de pagina te publiceren. Zodra u de applicatie kiest, krijgt de pagina de standaardinstellingen van die applicatie: in welk menu ze staat, wie haar mag openen, en het icoon en de indicator. Zo komt Mijn Profiel in het accountmenu en niet in het hoofdmenu, vragen Mijn Zaken en Mijn uitkeringen om in te loggen met DigiD of eHerkenning, en staat de pagina met producten niet in het hoofdmenu (de onderwerpen staan daar zelf al). Kiest u later een andere applicatie, dan blijven de instellingen van de pagina zoals ze zijn. In de pagina instellingen past u ze daarna naar wens aan (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Daarnaast controleert het onderdeel zelf of iemand het mag gebruiken: zo vraagt Mijn Zaken altijd om in te loggen met DigiD of eHerkenning, ook als de pagina voor iedereen toegankelijk is. Zie :ref:`hoofdstuk 14.1 <hoofdstuk-14-1>` voor een volledig voorbeeld met Mijn Zaken.
 
 .. list-table::
@@ -1059,19 +1063,21 @@ Deze instellingen horen bij de versie van de pagina die u bewerkt. Bezoekers zie
 | De pagina staat in het menu onder de naam van de ingelogde gebruiker, boven Uitloggen. Standaard staat Mijn profiel hier.
 
 | **Footer**
-| De kolom van de footer waarin de pagina staat: links, midden of rechts. De pagina staat op de plaats van de plugin Pagina lijst in die kolom (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`), in de volgorde van de paginaboom. Laat u het veld leeg, dan staat de pagina niet in de footer.
+| De kolom van de footer waarin de pagina staat: links, midden of rechts. De pagina staat op de plaats van de plugin Pagina lijst in die kolom (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`), in de volgorde van de paginaboom. Laat u het veld leeg, dan staat de pagina niet in de footer. Let op! Staat er in de gekozen kolom geen gepubliceerde plugin Pagina lijst, dan wordt de pagina daar niet getoond. Een nieuwe installatie plaatst deze plugin via setup-configuration in één kolom; voeg hem zo nodig toe aan de andere kolommen.
 
 | **Sitemap**
 | De pagina staat in de sitemap. Standaard staat dit aan. De sitemap toont de pagina's als de paginaboom, met de homepage voorop; zet u het uit, dan nemen de pagina's eronder haar plaats in. Pagina's in de footer die niet onder de homepage staan, volgen onderaan.
 
-Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, wordt het hoofdmenu niet getoond. Het accountmenu blijft zichtbaar.
+Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, worden het hoofdmenu en het zijmenu niet getoond. Het accountmenu blijft zichtbaar.
+
+Het zijmenu en de menuknop op mobiel verschijnen alleen als het hoofdmenu meer bevat dan de homepage; op mobiel verschijnt de knop ook als er onderwerpen te tonen zijn. Bezoekers die niet zijn ingelogd krijgen de menuknop dus te zien zodra er pagina's in het hoofdmenu staan die voor iedereen toegankelijk zijn. Het zijmenu is alleen voor ingelogde gebruikers.
 
 **Toegang en menu**
 
-Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct in wanneer u op :guilabel:`Opslaan` klikt, ook voor de gepubliceerde versie: publiceren is niet nodig.
+Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct in wanneer u op :guilabel:`Opslaan` klikt, ook voor de gepubliceerde versie: publiceren is niet nodig. Om ze te kunnen wijzigen moet de pagina wel een conceptversie hebben (zie :ref:`hoofdstuk 19.1.9 <hoofdstuk-19-1-9>`).
 
 | **Onderdeel**
-| Een deel van een applicatie waar de pagina voor staat, zoals Mijn vragen (een onderdeel van Mijn Zaken) of Mijn afspraken (een onderdeel van Mijn Profiel). Zo krijgt het onderdeel een eigen plaats in de menu's. De pagina leidt naar het onderdeel: wie de pagina opent, komt op het onderdeel terecht, en in het menu is de pagina actief zolang de gebruiker in het onderdeel is. De pagina staat alleen in de menu's als het onderdeel beschikbaar is, bijvoorbeeld als Mijn afspraken aanstaat in de configuratie van Mijn Profiel en de pagina van Mijn Profiel gepubliceerd is. Een pagina met een gekoppelde applicatie kan niet voor een onderdeel staan. De toegang van de pagina geldt ook voor het onderdeel zelf.
+| Een deel van een applicatie waar de pagina voor staat, zoals Mijn vragen (een onderdeel van Mijn Zaken) of Mijn afspraken (een onderdeel van Mijn Profiel). Zo krijgt het onderdeel een eigen plaats in de menu's. De pagina leidt naar het onderdeel: wie de pagina opent, komt op het onderdeel terecht, en in het menu is de pagina actief zolang de gebruiker in het onderdeel is. De pagina staat alleen in de menu's als het onderdeel beschikbaar is, bijvoorbeeld als Mijn afspraken aanstaat in de configuratie van Mijn Profiel en de pagina van Mijn Profiel gepubliceerd is. Een pagina met een gekoppelde applicatie kan niet voor een onderdeel staan. De toegang van de pagina geldt ook voor het onderdeel zelf. Klikt u op een scherm van het onderdeel (bijvoorbeeld een vraag in Mijn vragen) op :guilabel:`Bewerken` in de CMS-werkbalk, dan opent u de pagina die voor het onderdeel staat.
 
 | **Toegang**
 | Wie de pagina mag openen. U kiest uit:
@@ -1092,7 +1098,7 @@ Dit geldt voor **Mijn uitkeringen**: de pagina staat dan alleen in de menu's voo
 | Toont een teller naast de titel van de pagina in het menu. U kunt kiezen uit het aantal nieuwe contacten bij Samenwerken en het aantal nieuwe berichten.
 
 | **Icoon**
-| Het icoon dat in het menu naast de titel van de pagina wordt getoond. U kiest het icoon uit een vaste lijst van ruim 50 iconen, gegroepeerd per thema. Via de link "click here to view all available icons" in de helptekst opent u een overzicht van alle beschikbare iconen met hun naam.
+| Het icoon dat in het menu naast de titel van de pagina wordt getoond. U kiest het icoon uit een vaste lijst van ruim 50 iconen, gegroepeerd per thema. Via de link "click here to view all available icons" in de helptekst opent u een overzicht van alle beschikbare iconen met hun naam. Heeft de homepage geen eigen icoon, dan krijgt ze in het menu het huisje.
 
 .. note::
 

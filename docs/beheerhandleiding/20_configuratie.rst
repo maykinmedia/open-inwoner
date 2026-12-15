@@ -493,7 +493,7 @@ Hier vult u de URL in naar het formulier waar gebruikers feedback kunnen geven.
 20.1.14. Weergaveopties voor anonieme gebruikers
 ------------------------------------------------
 
-Hier kunt u selecteren of u het onderwerpen-menu voor anonieme gebruikers wilt verbergen. Wanneer u het vakje heeft aangevinkt zal de betreffende optie alleen zichtbaar zijn voor ingelogde gebruikers.
+Hier kunt u selecteren of u het onderwerpen-menu voor anonieme gebruikers wilt verbergen. Wanneer u het vakje heeft aangevinkt zal de betreffende optie alleen zichtbaar zijn voor ingelogde gebruikers. Deze instelling verbergt alleen de onderwerpen: of de menuknop op mobiel verschijnt, hangt af van de inhoud van het menu (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`).
 
 .. image:: images/site-config-anonieme-gebruikers.png
    :alt: Weergaveopties voor anonieme gebruikers in de algemene configuratie

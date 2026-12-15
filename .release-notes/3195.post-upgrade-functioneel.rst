@@ -45,3 +45,7 @@ horen, zoals bedankpagina's.
 De setup-configuratie (``cms_pages_config``) past de toegang, het icoon en de
 indicator van een pagina nu alleen aan als deze in de configuratie staan. Liet u
 ze weg om ze leeg te maken of op 'iedereen' te zetten, neem ze dan expliciet op.
+
+Een pagina staat alleen in een footerkolom als die kolom een gepubliceerde
+plugin 'Pagina lijst' bevat. Controleer dit voor elke kolom die u bij een
+pagina kiest.
