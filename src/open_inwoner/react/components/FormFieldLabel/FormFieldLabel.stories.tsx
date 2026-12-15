@@ -12,22 +12,31 @@ const meta: Meta<IFormFieldLabelProps> = {
     docs: {
       description: {
         component: `
-FormFieldLabel is a web component (\`<oip-form-field-label>\`) that renders a form label using the Utrecht component library. It labels a form field, such as a text input.
+FormFieldLabel is a web component (\`<oip-form-field-label>\`) that renders a form label using the Utrecht component library.
 
 **Features:**
 - Consistent label styling via Utrecht design tokens
-- Rendered without shadow DOM, so the label can be linked to an input elsewhere on the page
+
+**Props:**
+- \`label\`: Text of the label. Can also be passed as children.
 
 **Usage:**
 \`\`\`html
-<oip-form-field-label>Vraag of opmerking</oip-form-field-label>
+<oip-form-field-label label="Vraag of opmerking"></oip-form-field-label>
 \`\`\`
         `,
       },
     },
   },
   args: {
-    children: 'Vraag of opmerking',
+    label: 'Vraag of opmerking',
+  },
+  argTypes: {
+    label: {
+      description: 'Text of the label. Can also be passed as children.',
+      control: 'text',
+      table: { type: { summary: 'string' } },
+    },
   },
 };
 
@@ -38,7 +47,5 @@ type Story = StoryObj<IFormFieldLabelProps>;
 export const Default: Story = {};
 
 export const AsWebComponent: Story = {
-  render: ({ children }) => (
-    <oip-form-field-label>{children}</oip-form-field-label>
-  ),
+  render: ({ label }) => <oip-form-field-label label={label} />,
 };

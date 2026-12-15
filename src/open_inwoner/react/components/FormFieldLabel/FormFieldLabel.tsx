@@ -4,10 +4,14 @@ import {
 } from '@utrecht/component-library-react/css-module';
 import type { AnyComponent as AC } from 'preact';
 
-export type IFormFieldLabelProps = FormLabelProps;
-
-const FormFieldLabel: AC<IFormFieldLabelProps> = ({ children, ...props }) => {
-  return <FormLabel {...props}>{children}</FormLabel>;
+export type IFormFieldLabelProps = FormLabelProps & {
+  label?: string;
 };
+
+const FormFieldLabel: AC<IFormFieldLabelProps> = ({
+  label,
+  children,
+  ...props
+}) => <FormLabel {...props}>{label ?? children}</FormLabel>;
 
 export default FormFieldLabel;
