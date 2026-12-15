@@ -1,6 +1,7 @@
 import { Textarea } from '@utrecht/component-library-react/dist';
 import { AnyComponent as AC } from 'preact';
 import '@utrecht/textarea-css/dist/index.css';
+import './TextArea.scss';
 
 export interface ITextareaProps {
   id?: string;
@@ -12,6 +13,7 @@ export interface ITextareaProps {
   invalid?: boolean;
   spellcheck?: boolean;
   placeholder?: string;
+  readOnly?: boolean;
 }
 
 const TextareaField: AC<ITextareaProps> = ({
@@ -24,6 +26,7 @@ const TextareaField: AC<ITextareaProps> = ({
   invalid,
   spellcheck,
   placeholder,
+  readOnly,
 }) => (
   <Textarea
     id={id}
@@ -35,6 +38,7 @@ const TextareaField: AC<ITextareaProps> = ({
     invalid={invalid}
     spellcheck={spellcheck}
     placeholder={placeholder}
+    readOnly={readOnly}
   />
 );
 

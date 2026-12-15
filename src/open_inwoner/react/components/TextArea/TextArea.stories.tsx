@@ -90,11 +90,11 @@ export const maxLength: Story = {
   render: (args) => <TextArea {...args} />,
 };
 
-export const rows6: Story = {
+export const rows10: Story = {
   args: {
-    id: 'rows-6',
-    name: 'rows6',
-    rows: 6,
+    id: 'rows-10',
+    name: 'rows10',
+    rows: 10,
   },
   render: (args) => <TextArea {...args} />,
 };
@@ -115,6 +115,16 @@ export const required: Story = {
     name: 'required',
     rows: 4,
     required: true,
+  },
+  render: (args) => <TextArea {...args} />,
+};
+
+export const readOnly: Story = {
+  args: {
+    id: 'readonly',
+    name: 'readonly',
+    rows: 4,
+    readonly: true,
   },
   render: (args) => <TextArea {...args} />,
 };
