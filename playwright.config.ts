@@ -21,8 +21,15 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  /* Opt out of parallel tests on CI. Locally, limit the number of workers:
+   * every test logs in via Keycloak, and too many simultaneous logins
+   * overload the docker stack (Keycloak then rejects codes with
+   * "invalid_grant: Code not valid", and the case list loads slowly). */
+  workers: process.env.CI ? 1 : 4,
+  /* Login via Keycloak + loading cases makes these tests slower than the
+   * default 30s / 5s. */
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
