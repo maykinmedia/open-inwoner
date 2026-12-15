@@ -306,6 +306,7 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     mijn_vragen: CMSSectionPageConfig | None = Field(default=None)
     mijn_afspraken: CMSSectionPageConfig | None = Field(default=None)
     meldingsvoorkeuren: CMSSectionPageConfig | None = Field(default=None)
+    zelftest: CMSSectionPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
 
 
@@ -345,6 +346,7 @@ _SECTION_PAGES: dict[str, SectionPage] = {
     "meldingsvoorkeuren": SectionPage(
         "meldingsvoorkeuren", "meldingsvoorkeuren", parent_apphook=ProfileApphook
     ),
+    "zelftest": SectionPage("zelftest", "zelftest"),
 }
 
 # the ProfileConfig fields, i.e. everything CMSProfilePageConfig adds on top of

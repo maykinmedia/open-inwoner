@@ -438,6 +438,11 @@ cms_pages_config:
     enabled: true
     title: Meldingsvoorkeuren
     access_level: logged_in
+  # "Zelftest", a section of the `products` app: listed with the other
+  # services once a questionnaire is published.
+  zelftest:
+    enabled: true
+    title: Zelftest
   # The footer's 'Pages List' plugin, which is also where the sitemap page is
   # listed -- the footer is empty otherwise.
   footer:

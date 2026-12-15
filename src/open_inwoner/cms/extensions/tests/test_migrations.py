@@ -10,10 +10,12 @@ from cms.models import Page, PageContent
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
+from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.utils import page_setup
 from open_inwoner.configurations.models import SiteConfiguration, SiteConfigurationPage
+from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 from open_inwoner.utils.tests.test_migrations import TestSuccessfulMigrations
 
 
@@ -404,6 +406,81 @@ class CreateMeldingsvoorkeurenPageUrlTakenTests(CreateMeldingsvoorkeurenPageTest
             "nl",
             slug="meldingsvoorkeuren",
             parent=profile,
+        )
+
+    def test_nothing_is_created(self):
+        self.assertFalse(self._section_pages().exists())
+
+
+class CreateZelftestPageTestBase(TestSuccessfulMigrations):
+    """Migration 0023: a page for the self-diagnosis under the homepage."""
+
+    app = "extensions"
+    migrate_from = "0022_create_meldingsvoorkeuren_page"
+    migrate_to = "0023_create_zelftest_page"
+
+    # the other apps aren't migrated back, so the tests use their current models
+
+    def _section_pages(self):
+        return Page.objects.filter(commonextension__section="zelftest")
+
+
+@tag("migrations")
+class CreateZelftestPageTests(CreateZelftestPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        self.homepage = cms_tools.create_homepage()
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=self.homepage)
+        QuestionnaireStepFactory(published=True)
+
+    def test_page_is_created_and_published_under_homepage(self):
+        page = self._section_pages().get()
+
+        self.assertEqual(page.parent_id, self.homepage.pk)
+        self.assertEqual(page.get_absolute_url("nl"), "/zelftest/")
+        content = PageContent.objects.get(page=page, language="nl")
+        self.assertEqual(content.title, "Zelftest")
+        self.assertFalse(content.in_navigation)
+        self.assertEqual(page.commonextension.access_level, AccessLevel.ANONYMOUS)
+        self.assertEqual(Page.find_problems(), ([], [], [], [], []))
+
+    def test_page_leads_to_the_questionnaires(self):
+        response = self.client.get("/")
+        sitemap = response.context["site_navigation"].sitemap
+
+        self.assertIn(
+            ("Zelftest", reverse("products:questionnaire_list")),
+            [(item.label, item.href) for group in sitemap for item in group],
+        )
+
+
+@tag("migrations")
+class CreateZelftestPageWithoutQuestionnairesTests(CreateZelftestPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        homepage = cms_tools.create_homepage()
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=homepage)
+
+    def test_nothing_is_created(self):
+        self.assertFalse(self._section_pages().exists())
+
+
+@tag("migrations")
+class CreateZelftestPageWithoutProductsPageTests(CreateZelftestPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        cms_tools.create_homepage()
+        QuestionnaireStepFactory(published=True)
+
+    def test_nothing_is_created(self):
+        self.assertFalse(self._section_pages().exists())
+
+
+@tag("migrations")
+class CreateZelftestPageUrlTakenTests(CreateZelftestPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        homepage = cms_tools.create_homepage()
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=homepage)
+        QuestionnaireStepFactory(published=True)
+        api.create_page(
+            "Test", "cms/fullwidth.html", "nl", slug="zelftest", parent=homepage
         )
 
     def test_nothing_is_created(self):

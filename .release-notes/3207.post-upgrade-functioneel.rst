@@ -1,7 +1,9 @@
 Bij de update krijgt Mijn profiel een pagina 'Meldingsvoorkeuren' die naar de
-meldingsvoorkeuren leidt, zodat de sitemap ze onder Mijn profiel toont. Dit
-gebeurt alleen als er nog geen pagina voor dit onderdeel is. Controleer de
-plaats en de titel van de pagina in de CMS-paginaboom.
+meldingsvoorkeuren leidt, zodat de sitemap ze onder Mijn profiel toont. Gebruikt
+de site vragenlijsten, dan komt er onder de homepage ook een pagina 'Zelftest',
+die in de sitemap bij de andere diensten staat en niet in het hoofdmenu. Dit
+gebeurt alleen als er nog geen pagina voor het onderdeel is. Controleer de
+plaats en de titel van deze pagina's in de CMS-paginaboom.
 
 De sitemap toont de footerpagina's, zoals de privacyverklaring en de
 proclaimer, nu apart onderaan, maar alleen als ze naast de homepage staan in
