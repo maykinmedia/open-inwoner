@@ -22,6 +22,12 @@ class ProfileApphook(CMSConfigApp):
                 "profile:appointments",
                 requires="profile_section:appointments",
             ),
+            Section(
+                "meldingsvoorkeuren",
+                _("Meldingsvoorkeuren"),
+                "profile:notifications",
+                requires="profile_section:notifications",
+            ),
         ),
         flows=frozenset(
             {

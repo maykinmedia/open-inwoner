@@ -58,6 +58,24 @@ class RequirementTests(TestCase):
         self.assertFalse(REQUIREMENTS["profile_section:questions"]())
         self.assertTrue(REQUIREMENTS["profile_section:appointments"]())
 
+    def test_notifications_enabled_by_default(self):
+        self.assertTrue(REQUIREMENTS["profile_section:notifications"]())
+
+    def test_notifications_off_in_profile_config(self):
+        ProfileConfig.objects.create(namespace="profile", notifications=False)
+
+        self.assertFalse(REQUIREMENTS["profile_section:notifications"]())
+
+    def test_notifications_off_without_any_kind_of_notification(self):
+        config = SiteConfiguration.get_solo()
+        config.notifications_actions_enabled = False
+        config.notifications_messages_enabled = False
+        config.notifications_plans_enabled = False
+        config.notifications_cases_enabled = False
+        config.save()
+
+        self.assertFalse(REQUIREMENTS["profile_section:notifications"]())
+
 
 class RequirementsTests(SimpleTestCase):
     def test_each_requirement_checked_once(self):

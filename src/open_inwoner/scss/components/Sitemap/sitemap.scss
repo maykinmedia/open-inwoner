@@ -32,6 +32,11 @@
     }
   }
 
+  // space between the groups of pages, not within them
+  &__group + &__group {
+    margin-block-start: var(--spacing-extra-large);
+  }
+
   .utrecht-unordered-list {
     &__item {
       &::before {

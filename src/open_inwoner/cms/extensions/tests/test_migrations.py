@@ -7,8 +7,13 @@ from django.test import override_settings, tag
 from django.urls import reverse
 
 from cms import api
+from cms.models import Page, PageContent
 
+from open_inwoner.accounts.tests.factories import UserFactory
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.utils import page_setup
 from open_inwoner.configurations.models import SiteConfiguration, SiteConfigurationPage
 from open_inwoner.utils.tests.test_migrations import TestSuccessfulMigrations
@@ -440,3 +445,114 @@ class SitemapFromCurrentListsTests(TestSuccessfulMigrations):
             ),
             [False, False],
         )
+
+
+class CreateMeldingsvoorkeurenPageTestBase(TestSuccessfulMigrations):
+    """Migration 0022: a page for the notification preferences under Mijn profiel."""
+
+    app = "extensions"
+    migrate_from = "0021_commonextension_user_specific_visibility_condition"
+    migrate_to = "0022_create_meldingsvoorkeuren_page"
+
+    # the cms app isn't migrated back, so the tests use its current models
+
+    def _section_pages(self):
+        return Page.objects.filter(commonextension__section="meldingsvoorkeuren")
+
+
+@tag("migrations")
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class CreateMeldingsvoorkeurenPageTests(CreateMeldingsvoorkeurenPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        homepage = cms_tools.create_homepage()
+        self.profile = cms_tools.create_apphook_page(
+            ProfileApphook, title="Mijn profiel", parent_page=homepage
+        )
+        self.other_child = api.create_page(
+            "Other", "cms/fullwidth.html", "nl", parent=self.profile
+        )
+
+    def test_page_is_created_and_published_under_profile(self):
+        page = self._section_pages().get()
+
+        self.assertEqual(page.parent_id, self.profile.pk)
+        self.assertEqual(
+            page.get_absolute_url("nl"),
+            f"{self.profile.get_absolute_url('nl')}meldingsvoorkeuren/",
+        )
+        content = PageContent.objects.get(page=page, language="nl")
+        self.assertEqual(content.title, "Meldingsvoorkeuren")
+        self.assertEqual(page.commonextension.access_level, AccessLevel.LOGGED_IN)
+        self.assertTrue(page.commonextension.requires_auth)
+
+    def test_page_is_last_child_of_profile(self):
+        page = self._section_pages().get()
+
+        self.assertEqual(
+            list(Page.objects.get(pk=self.profile.pk).get_children()),
+            [self.other_child, page],
+        )
+        self.assertEqual(Page.find_problems(), ([], [], [], [], []))
+
+    def test_page_leads_to_notification_preferences(self):
+        self.client.force_login(UserFactory())
+
+        # the sitemap's groups, as the homepage's navigation has them
+        response = self.client.get("/")
+        sitemap = response.context["site_navigation"].sitemap
+
+        profile_item = next(
+            item
+            for group in sitemap
+            for item in group.items
+            if item.label == "Mijn profiel"
+        )
+        self.assertIn(
+            ("Meldingsvoorkeuren", reverse("profile:notifications")),
+            [(child.label, child.href) for child in profile_item.children],
+        )
+
+
+@tag("migrations")
+class CreateMeldingsvoorkeurenPageWithoutProfileTests(
+    CreateMeldingsvoorkeurenPageTestBase
+):
+    def setUpBeforeMigration(self, apps):
+        cms_tools.create_homepage()
+
+    def test_nothing_is_created(self):
+        self.assertFalse(self._section_pages().exists())
+
+
+@tag("migrations")
+class CreateMeldingsvoorkeurenPageAlreadyExistsTests(
+    CreateMeldingsvoorkeurenPageTestBase
+):
+    def setUpBeforeMigration(self, apps):
+        homepage = cms_tools.create_homepage()
+        cms_tools.create_apphook_page(ProfileApphook, parent_page=homepage)
+        self.existing = api.create_page("Meldingen", "cms/fullwidth.html", "nl")
+        CommonExtension = apps.get_model("extensions", "CommonExtension")
+        CommonExtension.objects.create(
+            extended_object_id=self.existing.pk, section="meldingsvoorkeuren"
+        )
+
+    def test_existing_page_is_left_alone(self):
+        self.assertEqual(list(self._section_pages()), [self.existing])
+
+
+@tag("migrations")
+class CreateMeldingsvoorkeurenPageUrlTakenTests(CreateMeldingsvoorkeurenPageTestBase):
+    def setUpBeforeMigration(self, apps):
+        homepage = cms_tools.create_homepage()
+        profile = cms_tools.create_apphook_page(ProfileApphook, parent_page=homepage)
+        api.create_page(
+            "Meldingen",
+            "cms/fullwidth.html",
+            "nl",
+            slug="meldingsvoorkeuren",
+            parent=profile,
+        )
+
+    def test_nothing_is_created(self):
+        self.assertFalse(self._section_pages().exists())

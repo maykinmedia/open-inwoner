@@ -286,9 +286,9 @@ class CMSPagesConfigurationStepTests(TestCase):
         self.assertEqual(cases_page.parent_page, homepage)
 
     def test_section_pages_stand_for_existing_sections(self):
-        for reverse_id, section in _SECTION_PAGES.values():
-            with self.subTest(reverse_id=reverse_id):
-                self.assertIsNotNone(find_section(section))
+        for section_page in _SECTION_PAGES.values():
+            with self.subTest(reverse_id=section_page.reverse_id):
+                self.assertIsNotNone(find_section(section_page.section))
 
     def test_section_page_created(self):
         execute_single_step(
@@ -363,6 +363,50 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         homepage = Page.objects.get(reverse_id="home")
         section_page = Page.objects.get(reverse_id="mijn-vragen")
+
+        self.assertEqual(section_page.parent_page, homepage)
+
+    def test_meldingsvoorkeuren_page_is_a_child_of_profile_page(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            object_source={
+                "cms_pages_config_enable": True,
+                "cms_pages_config": {
+                    "homepage": {"enabled": True},
+                    "profile": {"enabled": True},
+                    "meldingsvoorkeuren": {
+                        "enabled": True,
+                        "title": "Meldingsvoorkeuren",
+                    },
+                },
+            },
+        )
+
+        profile_page = Page.objects.get(application_urls=ProfileApphook.__name__)
+        section_page = Page.objects.get(reverse_id="meldingsvoorkeuren")
+
+        self.assertEqual(section_page.parent_page, profile_page)
+        self.assertEqual(section_page.commonextension.section, "meldingsvoorkeuren")
+
+    def test_meldingsvoorkeuren_page_is_a_child_of_homepage_without_profile_page(
+        self,
+    ):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            object_source={
+                "cms_pages_config_enable": True,
+                "cms_pages_config": {
+                    "homepage": {"enabled": True},
+                    "meldingsvoorkeuren": {
+                        "enabled": True,
+                        "title": "Meldingsvoorkeuren",
+                    },
+                },
+            },
+        )
+
+        homepage = Page.objects.get(reverse_id="home")
+        section_page = Page.objects.get(reverse_id="meldingsvoorkeuren")
 
         self.assertEqual(section_page.parent_page, homepage)
 

@@ -22,7 +22,7 @@ def _get_category_data_for_user(cat: Category, user: User) -> dict:
 
 def sitemap(request: HttpRequest) -> HttpResponse:
     """
-    The sitemap: the pages set to be in it as the page tree
+    The sitemap: the pages set to be in it as the page tree, in groups
     (`site_navigation.sitemap`, from the context processor), followed by the
     topics tree.
     """

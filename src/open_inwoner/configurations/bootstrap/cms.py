@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
 from django.utils.functional import SimpleLazyObject
 
@@ -305,6 +305,7 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     sitemap: CMSPageConfig | None = Field(default=None)
     mijn_vragen: CMSSectionPageConfig | None = Field(default=None)
     mijn_afspraken: CMSSectionPageConfig | None = Field(default=None)
+    meldingsvoorkeuren: CMSSectionPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
 
 
@@ -326,12 +327,24 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
 # the apphook pages put in the footer block of the 'Pages List' plugin
 _FOOTER_APPHOOKS: tuple[type[CMSApp], ...] = (OpenklantApphook, SitemapApphook)
 
-# maps the field name on CMSPagesConfigurationModel to the `reverse_id` its
-# section page is created and looked up under (see
-# `page_setup.get_or_create_section_page`), and to the section it stands for
-_SECTION_PAGES: dict[str, tuple[str, str]] = {
-    "mijn_vragen": ("mijn-vragen", "contactmomenten"),
-    "mijn_afspraken": ("mijn-afspraken", "afspraken"),
+
+class SectionPage(NamedTuple):
+    # the page's lookup key (see `page_setup.get_or_create_section_page`)
+    reverse_id: str
+    # the section the page stands for
+    section: str
+    # the apphook of the page it is created under; the homepage if None, or if
+    # there is no such page
+    parent_apphook: type[CMSApp] | None = None
+
+
+# maps the field name on CMSPagesConfigurationModel to its section page
+_SECTION_PAGES: dict[str, SectionPage] = {
+    "mijn_vragen": SectionPage("mijn-vragen", "contactmomenten"),
+    "mijn_afspraken": SectionPage("mijn-afspraken", "afspraken"),
+    "meldingsvoorkeuren": SectionPage(
+        "meldingsvoorkeuren", "meldingsvoorkeuren", parent_apphook=ProfileApphook
+    ),
 }
 
 # the ProfileConfig fields, i.e. everything CMSProfilePageConfig adds on top of
@@ -434,17 +447,25 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
         self, model: CMSPagesConfigurationModel, homepage: Page | None, *, user
     ) -> None:
         """Create or update every enabled section page (see `_SECTION_PAGES`)."""
-        for model_attr, (reverse_id, section) in _SECTION_PAGES.items():
+        for model_attr, section_page in _SECTION_PAGES.items():
             page_config: CMSSectionPageConfig | None = getattr(model, model_attr)
             if page_config is None or not page_config.enabled:
                 continue
+            parent_page = homepage
+            if section_page.parent_apphook is not None:
+                parent_page = (
+                    Page.objects.filter(
+                        application_urls=section_page.parent_apphook.__name__
+                    ).first()
+                    or homepage
+                )
             page_setup.get_or_create_section_page(
                 user=user,
-                reverse_id=reverse_id,
+                reverse_id=section_page.reverse_id,
                 title=page_config.title,
-                section=section,
+                section=section_page.section,
                 extension_args=page_config.extension_args(),
-                parent_page=homepage,
+                parent_page=parent_page,
             )
 
     def _get_or_create_homepage(
