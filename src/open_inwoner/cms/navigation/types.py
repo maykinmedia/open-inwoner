@@ -93,3 +93,12 @@ class NavItem:
     current: bool = False
     contains_current: bool = False
     children: tuple["NavItem", ...] = ()
+
+
+@dataclass(frozen=True)
+class SitemapGroup:
+    """A group of pages the sitemap shows apart, under its own label."""
+
+    # "home", "account", "services" or "about"
+    key: str
+    items: tuple[NavItem, ...]

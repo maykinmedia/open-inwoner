@@ -1,0 +1,4 @@
+De sitemap toont de pagina's nu in groepen: de homepage, de pagina's uit het
+accountmenu (zoals Mijn profiel, met daaronder Meldingsvoorkeuren), de overige
+pagina's, en de footerpagina's. Meldingsvoorkeuren is een nieuw onderdeel van
+Mijn Profiel waar een pagina voor kan staan, net als Mijn afspraken.

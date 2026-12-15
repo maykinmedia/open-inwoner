@@ -52,6 +52,7 @@ from .types import (
     FooterEntry,
     Location,
     NavItem,
+    SitemapGroup,
     TopicEntry,
 )
 
@@ -215,11 +216,31 @@ class RequestNavigation:
         return builders.build_footer(self._footer_entries, column)
 
     @cached_property
-    def sitemap(self) -> tuple[NavItem, ...]:
+    def sitemap(self) -> tuple[SitemapGroup, ...]:
+        """The sitemap's groups of pages, see `builders.build_sitemap`."""
         if self._cms_page_tree is None:
             return ()
         home, children = self._cms_page_tree
-        return builders.build_sitemap(home, children, self.footer, self.location)
+        return builders.build_sitemap(
+            home,
+            children,
+            self.footer,
+            self.location,
+            # the sitemap template lists the topics apart, under their own link
+            topics_apart=self.sitemap_lists_topics,
+        )
+
+    @cached_property
+    def sitemap_lists_topics(self) -> bool:
+        """
+        Whether the sitemap lists the topics (apart from the pages, see
+        `sitemap`): there are topics for the user, and the topics page is set to
+        be in the sitemap.
+        """
+        if not self.topics or self._cms_page_tree is None:
+            return False
+        _home, children = self._cms_page_tree
+        return builders.topics_page_in_sitemap(children)
 
     @cached_property
     def topics(self) -> tuple[NavItem, ...]:

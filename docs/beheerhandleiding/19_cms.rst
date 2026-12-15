@@ -649,7 +649,7 @@ Met de plugin Link voegt u een losse link toe. U kunt kiezen voor een interne li
    :width: 700px
 
 **Paginalijst invoegen**
-De plugin Pagina lijst toont de pagina's die bij **Footer** in hun pagina instellingen deze kolom hebben (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`), in de volgorde van de paginaboom. Dat kunnen gewone pagina's zijn, maar ook bijvoorbeeld het contactformulier (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`) en de sitemap. Zonder deze plugin in een kolom staan de pagina's van die kolom niet in de footer.
+De plugin Pagina lijst toont de pagina's die bij **Footer** in hun pagina instellingen deze kolom hebben (zie :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`), in de volgorde van de paginaboom. Dat kunnen gewone pagina's zijn, maar ook bijvoorbeeld het contactformulier (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`) en de sitemap. Zonder deze plugin in een kolom staan de pagina's van die kolom niet in de footer. Footerpagina's die naast de homepage staan in plaats van eronder, zoals de privacyverklaring, staan in de sitemap apart onderaan (zie **Sitemap** in :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`).
 
 Een pagina wordt alleen getoond aan wie de pagina mag openen (zie **Toegang** in :ref:`hoofdstuk 19.5 <hoofdstuk-19-5>`). Het contactformulier wordt alleen getoond als het is ingeschakeld.
 
@@ -1062,7 +1062,7 @@ Deze instellingen horen bij de versie van de pagina die u bewerkt. Bezoekers zie
 | De kolom van de footer waarin de pagina staat: links, midden of rechts. De pagina staat op de plaats van de plugin Pagina lijst in die kolom (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`), in de volgorde van de paginaboom. Laat u het veld leeg, dan staat de pagina niet in de footer.
 
 | **Sitemap**
-| De pagina staat in de sitemap. Standaard staat dit aan. De sitemap toont de pagina's als de paginaboom, met de homepage voorop; zet u het uit, dan nemen de pagina's eronder haar plaats in. Pagina's in de footer die niet onder de homepage staan, volgen onderaan.
+| De pagina staat in de sitemap. Standaard staat dit aan. De sitemap toont de pagina's als de paginaboom, in groepen met ruimte ertussen: eerst de homepage, dan de pagina's in het accountmenu (zoals Mijn Profiel) met de pagina's eronder, dan de overige pagina's onder de homepage, en onderaan de pagina's in de footer die niet onder de homepage staan. Wilt u een pagina zoals de privacyverklaring of de proclaimer onderaan de sitemap, apart van de andere pagina's? Plaats haar dan niet onder de homepage maar ernaast in de paginaboom, en kies bij **Footer** een kolom. Een pagina onder de homepage staat bij de overige pagina's, ook als ze in de footer staat. Zet u het uit, dan nemen de pagina's eronder haar plaats in.
 
 Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitloggen, wordt het hoofdmenu niet getoond. Het accountmenu blijft zichtbaar.
 
@@ -1071,7 +1071,7 @@ Tijdens stappen die een gebruiker eerst moet afronden, zoals inloggen of uitlogg
 Deze instellingen gelden voor de pagina in alle talen en versies. Ze gaan direct in wanneer u op :guilabel:`Opslaan` klikt, ook voor de gepubliceerde versie: publiceren is niet nodig.
 
 | **Onderdeel**
-| Een deel van een applicatie waar de pagina voor staat, zoals Mijn vragen (een onderdeel van Mijn Zaken) of Mijn afspraken (een onderdeel van Mijn Profiel). Zo krijgt het onderdeel een eigen plaats in de menu's. De pagina leidt naar het onderdeel: wie de pagina opent, komt op het onderdeel terecht, en in het menu is de pagina actief zolang de gebruiker in het onderdeel is. De pagina staat alleen in de menu's als het onderdeel beschikbaar is, bijvoorbeeld als Mijn afspraken aanstaat in de configuratie van Mijn Profiel en de pagina van Mijn Profiel gepubliceerd is. Een pagina met een gekoppelde applicatie kan niet voor een onderdeel staan. De toegang van de pagina geldt ook voor het onderdeel zelf.
+| Een deel van een applicatie waar de pagina voor staat, zoals Mijn vragen (een onderdeel van Mijn Zaken) of Mijn afspraken en Meldingsvoorkeuren (onderdelen van Mijn Profiel). Zo krijgt het onderdeel een eigen plaats in de menu's en de sitemap; plaats de pagina van Meldingsvoorkeuren onder Mijn Profiel om haar daar in de sitemap te tonen. Meldingsvoorkeuren is alleen beschikbaar als Mijn meldingen aanstaat in de configuratie van Mijn Profiel en er in de Algemene configuratie minstens één soort melding aanstaat. De pagina leidt naar het onderdeel: wie de pagina opent, komt op het onderdeel terecht, en in het menu is de pagina actief zolang de gebruiker in het onderdeel is. De pagina staat alleen in de menu's als het onderdeel beschikbaar is, bijvoorbeeld als Mijn afspraken aanstaat in de configuratie van Mijn Profiel en de pagina van Mijn Profiel gepubliceerd is. Een pagina met een gekoppelde applicatie kan niet voor een onderdeel staan. De toegang van de pagina geldt ook voor het onderdeel zelf.
 
 | **Toegang**
 | Wie de pagina mag openen. U kiest uit:
