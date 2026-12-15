@@ -1,3 +1,67 @@
+2.4.11 (2026-12-15)
+===================
+
+Voor een volledig overzicht van alle commits, zie :release:`v2.4.11`.
+
+Upgrade informatie
+------------------
+
+Post-upgrade aandachtspunten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Voor technisch beheerders
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+* [:gh:`3298`]: Er is een nieuwe, optionele omgevingsvariabele
+  ``ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM``. U hoeft hier niets mee te doen: als u
+  de variabele niet instelt, verandert er niets.
+
+  Als u merkt dat de pagina van een zaaktypeconfiguratie in de beheeromgeving
+  te traag laadt, kunt u de variabele op ``False`` zetten. De pagina haalt dan
+  niet langer elk resultaattype uit de Catalogi API op, en het veld "Externe
+  naam (eSuite)" toont "Niet van toepassing".
+
+Beveiligingsverbeteringen
+-------------------------
+
+* [:gh:`3295`]: Python package ``django`` is bijgewerkt van ``5.2.18`` naar
+  ``5.2.20`` vanwege meerdere beveiligingsproblemen (hoog tot laag). Voor Open
+  Inwoner is de impact laag: van toepassing zijn twee informatielekken in de
+  admin, die alleen door ingelogde beheerders misbruikt konden worden, en een
+  mogelijk overmatig geheugengebruik bij het uploaden van bestanden.
+
+Bugfixes
+--------
+
+* [:gh:`2915`]: Correcte detectie van het bestandstype bij uploads in
+  Samenwerkingen.
+* [:gh:`2992`]: Broodkruimelpad toegevoegd aan de inbox.
+* [:gh:`3147`]: De 'Mijn afspraken'-plugin op de homepage en de pagina 'Mijn
+  afspraken' tonen geen foutpagina meer als Qmatic niet bereikbaar is of een
+  fout teruggeeft.
+* [:gh:`3202`]: Persoonsgegevens uit de BRP (naam en adres) werden alleen bij
+  de eerste keer inloggen met DigiD opgehaald. Wijzigingen in de BRP, zoals een
+  verhuizing of naamswijziging, werden daarna niet meer overgenomen in het
+  profiel. Dit is nu aangepast, zodat deze gegevens bij elke keer inloggen
+  opnieuw uit de BRP worden opgehaald.
+* [:gh:`3298`]: De zaaktypeconfiguratie in de beheeromgeving kon erg traag
+  laden, omdat voor het veld "Externe naam (eSuite)" elk resultaattype uit de
+  Catalogi API wordt opgehaald. Dat veld is alleen nuttig bij gebruik van de
+  eSuite, maar de verzoeken werden voor elke ZGW-backend gedaan, wat vooral
+  merkbaar is als de Catalogi API traag is of een zaaktype veel resultaattypen
+  heeft. Met de nieuwe omgevingsvariabele
+  ``ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM=False`` worden deze verzoeken
+  overgeslagen en toont het veld "Niet van toepassing". Standaard verandert er
+  niets: de variabele staat aan, het uitzetten is opt-in.
+
+Onderhoud
+---------
+
+* [:gh:`3022`]: ``virtualenv`` (ontwikkelomgeving) bijgewerkt van ``21.4.1``
+  naar ``21.14.5``.
+* [:gh:`3061`]: ``werkzeug`` (ontwikkelomgeving) bijgewerkt van ``3.1.3`` naar
+  ``3.1.9`` en ``shell-quote`` (frontend build) van ``1.10.0`` naar ``1.12.0``.
+
 2.4.10 (2026-11-24)
 ===================
 
