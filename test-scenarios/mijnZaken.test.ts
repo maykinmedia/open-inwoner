@@ -116,6 +116,7 @@ for (const { name, user, vestiging } of scenarios) {
 }
 
 test('Mock 500 API request', async ({ page, isMobile }) => {
+  await loginWithDigiD(page, 'bsn', 'bsn');
   await page.route('**/content/**', async (route) => {
     await route.fulfill({
       status: 500,
@@ -124,7 +125,6 @@ test('Mock 500 API request', async ({ page, isMobile }) => {
     });
   });
   const responsePromise = page.waitForResponse('**/content/**');
-  await loginWithDigiD(page, 'bsn', 'bsn');
   await navigateMijnZaken(page, isMobile);
   const response = await responsePromise;
   expect(response.status()).toBe(500);
