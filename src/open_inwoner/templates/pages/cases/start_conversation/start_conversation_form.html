@@ -1,1 +1,24 @@
 {% load i18n %}
+
+<div>
+    <div>
+        <oip-form-field-label label={% trans "Onderwerp"%}></oip-form-field-label>
+        <oip-select name="conversation-subject" options-id="conversation-subject"></oip-select>
+    </div>
+    <div>
+        <oip-form-field-label label="{% trans "Vraag of opmerking" %}""></oip-form-field-label>
+        <oip-textarea id="conversation-question" name="question" rows="4" max-length="250"></oip-textarea>
+        <paragraph>{% trans "U kunt maximaal 250 karakers typen" %}</paragraph>
+    </div>
+
+    <div>
+        <oip-form-field-label label="{% trans "Document toevoegen (optioneel)" %}""></oip-form-field-label>
+        <paragraph>{% trans "Upload pdf, png, gif of jpg bestanden van maximaal 50 MB." %}</paragraph>
+        <oip-file-input></oip-file-input>
+    </div>
+</div>
+
+
+<script id="conversation-subject" type="application/json">
+  [{"value": "aanvraag", "label": "Aanvraag"}, {"value": "klacht", "label": "Klacht"}]
+</script>
