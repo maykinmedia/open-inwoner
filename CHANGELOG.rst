@@ -1,3 +1,68 @@
+2.5.2 (2026-12-15)
+==================
+
+Voor een volledig overzicht van alle commits, zie :release:`v2.5.2`.
+
+Upgrade informatie
+------------------
+
+Post-upgrade aandachtspunten
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Voor technisch beheerders
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+* [:gh:`3298`]: Er is een nieuwe, optionele omgevingsvariabele
+  ``ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM``. U hoeft hier niets mee te doen: als u
+  de variabele niet instelt, verandert er niets.
+
+  Als u merkt dat de pagina van een zaaktypeconfiguratie in de beheeromgeving
+  te traag laadt, kunt u de variabele op ``False`` zetten. De pagina haalt dan
+  niet langer elk resultaattype uit de Catalogi API op, en het veld "Externe
+  naam (eSuite)" toont "Niet van toepassing".
+
+Beveiligingsverbeteringen
+-------------------------
+
+* [:gh:`3295`]: Python package ``django`` is bijgewerkt van ``5.2.18`` naar
+  ``5.2.20`` vanwege meerdere beveiligingsproblemen (hoog tot laag). Voor Open
+  Inwoner is de impact laag: van toepassing zijn twee informatielekken in de
+  admin, die alleen door ingelogde beheerders misbruikt konden worden, en een
+  mogelijk overmatig geheugengebruik bij het uploaden van bestanden.
+
+Bugfixes
+--------
+
+* [:gh:`3202`]: Persoonsgegevens uit de BRP (naam en adres) werden alleen bij
+  de eerste keer inloggen met DigiD opgehaald. Wijzigingen in de BRP, zoals een
+  verhuizing of naamswijziging, werden daarna niet meer overgenomen in het
+  profiel. Dit is nu aangepast, zodat deze gegevens bij elke keer inloggen
+  opnieuw uit de BRP worden opgehaald.
+* [:gh:`3231`]: Op grotere schermen, zoals een laptop, is de inhoud op een
+  aantal pagina’s breder gemaakt, zodat er meer ruimte is om te lezen en te
+  typen. Het gaat om de detailpagina van Mijn zaken, het aanmaken van een
+  actie, het aanpassen van een doel en omschrijving, het maken en aanvullen van
+  een notitie, het starten van een nieuwe samenwerking en Mijn vragen,
+  inclusief de detailpagina van een vraag.
+* [:gh:`3237`]: Op de detailpagina van een samenwerking is het overzicht
+  aangepast. Hierin staat nu wie het plan heeft aangemaakt, wie er verder aan
+  deelnemen en tot wanneer de samenwerking loopt. De vormgeving komt nu overeen
+  met die van de detailpagina’s Mijn zaken en Mijn vragen.
+* [:gh:`3270`]: Als een ingelogde gebruiker een vraag stelt, wordt nu in Open
+  Klant vastgelegd wie de vraag heeft gesteld: de betrokkene krijgt de actuele
+  naam van de partij. Voor personen is dat de contactnaam (voorletters,
+  voornaam, voorvoegsel en achternaam), voor organisaties (eHerkenning) de
+  organisatienaam, in plaats van de vaste tekst "Open Inwoner Platform".
+* [:gh:`3298`]: De zaaktypeconfiguratie in de beheeromgeving kon erg traag
+  laden, omdat voor het veld "Externe naam (eSuite)" elk resultaattype uit de
+  Catalogi API wordt opgehaald. Dat veld is alleen nuttig bij gebruik van de
+  eSuite, maar de verzoeken werden voor elke ZGW-backend gedaan, wat vooral
+  merkbaar is als de Catalogi API traag is of een zaaktype veel resultaattypen
+  heeft. Met de nieuwe omgevingsvariabele
+  ``ZGW_ADMIN_SHOW_ESUITE_COMPAT_NAAM=False`` worden deze verzoeken
+  overgeslagen en toont het veld "Niet van toepassing". Standaard verandert er
+  niets: de variabele staat aan, het uitzetten is opt-in.
+
 2.5.1 (2026-11-24)
 ==================
 
