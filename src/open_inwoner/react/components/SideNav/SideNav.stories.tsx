@@ -7,6 +7,14 @@ import SideNav, { SideNavProps } from './SideNav';
 const meta: Meta<typeof SideNav> = {
   title: 'Components/SideNav',
   component: SideNav,
+  // Small decorator to make sure we always show the SideNav inside a story
+  decorators: (Story, args) => {
+    return (
+      <div style={{ '--denhaag-side-navigation-mobile-display': 'flex' }}>
+        <Story {...args} />
+      </div>
+    );
+  },
   parameters: {
     layout: 'padded',
     docs: {

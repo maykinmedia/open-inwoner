@@ -1,0 +1,3 @@
+De zijnavigatie (``SideNav``) wordt in Storybook nu ook op smalle schermen
+correct getoond. De design token die de navigatie op mobiel verbergt, wordt
+daarvoor in de story overschreven.
