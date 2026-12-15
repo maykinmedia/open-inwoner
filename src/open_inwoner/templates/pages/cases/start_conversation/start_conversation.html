@@ -8,10 +8,9 @@
         </nl-paragraph>
     </div>
 
-<nl-button label="{% trans 'Gesprek starten' %}" purpose="primary" class-name="nl-button--bordered start-conversation__toggle"></nl-button>
+    <div class="start-conversation__form" data-start-conversation-panel>
+        {% include "pages/cases/start_conversation/start_conversation_form.html" %}
+    </div>
 
-<div class="start-conversation__form" data-start-conversation-panel>
-    {% comment %} {% include "pages/cases/start_conversation/start_conversation_form.html" %} {% endcomment %}
-</div>
-
+    <nl-button label="{% trans 'Gesprek starten' %}" purpose="primary" class-name="nl-button--bordered start-conversation__toggle"></nl-button>
 </section>
