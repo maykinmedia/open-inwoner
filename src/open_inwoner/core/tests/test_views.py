@@ -18,6 +18,7 @@ from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
@@ -30,6 +31,7 @@ from open_inwoner.cms.tests.cms_tools import (
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.core.views import _get_category_data_for_user
 from open_inwoner.pdc.tests.factories import CategoryFactory, ProductFactory
+from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 
 
 class SitemapCategoryDataTest(TestCase):
@@ -427,6 +429,31 @@ class SitemapViewTest(TestCase):
         response = self.client.get(reverse("sitemap:index"))
 
         self.assertIn("Onderwerpen", self._links(response))
+
+    def _zelftest_page(self):
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=self.home)
+        page = api.create_page("Zelftest", "cms/fullwidth.html", "nl", parent=self.home)
+        publish_page(page, "nl")
+        CommonExtension.objects.create(extended_object=page, section="zelftest")
+
+    def test_zelftest_listed_with_the_services(self):
+        self._zelftest_page()
+        QuestionnaireStepFactory(published=True)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertEqual(
+            self._links(response)["Zelftest"], reverse("products:questionnaire_list")
+        )
+
+    def test_zelftest_left_out_while_switched_off(self):
+        self._zelftest_page()
+        QuestionnaireStepFactory(published=True)
+        ProfileConfig.objects.create(namespace="profile", selfdiagnose=False)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Zelftest", self._links(response))
 
     def test_sitemap_includes_homepage(self):
         response = self.client.get(reverse("sitemap:index"))

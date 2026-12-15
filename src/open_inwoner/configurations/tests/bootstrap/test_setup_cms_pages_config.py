@@ -410,6 +410,24 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertEqual(section_page.parent_page, homepage)
 
+    def test_zelftest_page_is_a_child_of_homepage(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            object_source={
+                "cms_pages_config_enable": True,
+                "cms_pages_config": {
+                    "homepage": {"enabled": True},
+                    "zelftest": {"enabled": True, "title": "Zelftest"},
+                },
+            },
+        )
+
+        homepage = Page.objects.get(reverse_id="home")
+        section_page = Page.objects.get(reverse_id="zelftest")
+
+        self.assertEqual(section_page.parent_page, homepage)
+        self.assertEqual(section_page.commonextension.section, "zelftest")
+
     def test_former_redirect_page_becomes_a_section_page(self):
         user = page_setup.get_cms_bootstrap_user()
         page = api.create_page(

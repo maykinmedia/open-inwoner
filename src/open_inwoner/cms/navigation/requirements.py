@@ -15,6 +15,7 @@ from open_inwoner.cms.utils.page_display import products_page_is_published
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openklant.models import KlantenSysteemConfig
 from open_inwoner.pdc.models import Question
+from open_inwoner.questionnaire.models import QuestionnaireStep
 from open_inwoner.ssd.models import SSDConfig
 
 
@@ -56,6 +57,17 @@ def notifications_enabled() -> bool:
     )
 
 
+def zelftest_available() -> bool:
+    """
+    The self-diagnosis questionnaires can be taken: switched on in the profile
+    config (which also shows them on the profile), and one is published.
+    """
+    return (
+        _profile_section("selfdiagnose")()
+        and QuestionnaireStep.objects.filter(published=True).exists()
+    )
+
+
 REQUIREMENTS: dict[str, Callable[[], bool]] = {
     "faq_questions_exist": faq_questions_exist,
     "contact_registration_enabled": contact_registration_enabled,
@@ -65,6 +77,7 @@ REQUIREMENTS: dict[str, Callable[[], bool]] = {
     "profile_section:questions": _profile_section("questions"),
     "profile_section:appointments": _profile_section("appointments"),
     "profile_section:notifications": notifications_enabled,
+    "zelftest_available": zelftest_available,
 }
 
 
