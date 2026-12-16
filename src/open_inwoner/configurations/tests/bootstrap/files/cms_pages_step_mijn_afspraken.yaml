@@ -6,7 +6,5 @@ cms_pages_config:
   mijn_afspraken:
     enabled: true
     title: Mijn afspraken
-    redirect_url_name: profile:appointments
-    requires_auth: true
-    requires_auth_bsn_or_kvk: true
+    access_level: verified
     menu_icon: calendar_today

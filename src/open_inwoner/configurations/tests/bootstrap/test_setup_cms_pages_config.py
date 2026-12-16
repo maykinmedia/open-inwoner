@@ -4,8 +4,9 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase, override_settings
-from django.urls import clear_url_caches, reverse
+from django.urls import clear_url_caches
 
+from cms import api
 from cms.api import add_plugin
 from cms.appresolver import clear_app_resolvers
 from cms.models import CMSPlugin, Page, PageContent, Placeholder
@@ -18,7 +19,10 @@ from PIL import Image as PILImage
 
 from open_inwoner.cms.banner.models import BannerImage, BannerText
 from open_inwoner.cms.cases.cms_apps import CasesApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
+from open_inwoner.cms.extensions.models import PagePlacement
 from open_inwoner.cms.faq.cms_apps import FAQApphook
+from open_inwoner.cms.navigation.manifest import find_section
 from open_inwoner.cms.plugins.models.appointments import UserAppointments
 from open_inwoner.cms.plugins.models.tasks import TasksConfig
 from open_inwoner.cms.plugins.models.userfeed import UserFeed
@@ -27,6 +31,7 @@ from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests.cms_tools import create_homepage
+from open_inwoner.cms.utils import page_setup
 from open_inwoner.cms.utils.page_display import (
     case_page_is_published,
     profile_page_is_published,
@@ -34,7 +39,7 @@ from open_inwoner.cms.utils.page_display import (
 from open_inwoner.cms.utils.page_setup import CMS_BOOTSTRAP_USER_EMAIL
 from open_inwoner.configurations.bootstrap.cms import (
     _APP_HOOKS,
-    _REDIRECT_PAGES,
+    _SECTION_PAGES,
     CMSPagesConfigurationModel,
     CMSPagesConfigurationStep,
 )
@@ -56,12 +61,8 @@ CMS_PAGES_STEP_NOTHING_ENABLED = str(BASE_DIR / "cms_pages_step_nothing_enabled.
 CMS_PAGES_STEP_HOMEPAGE_WITH_PLUGINS = str(
     BASE_DIR / "cms_pages_step_homepage_with_plugins.yaml"
 )
-CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT = str(
-    BASE_DIR / "cms_pages_step_mijn_vragen_redirect.yaml"
-)
-CMS_PAGES_STEP_MIJN_AFSPRAKEN_REDIRECT = str(
-    BASE_DIR / "cms_pages_step_mijn_afspraken_redirect.yaml"
-)
+CMS_PAGES_STEP_MIJN_VRAGEN = str(BASE_DIR / "cms_pages_step_mijn_vragen.yaml")
+CMS_PAGES_STEP_MIJN_AFSPRAKEN = str(BASE_DIR / "cms_pages_step_mijn_afspraken.yaml")
 CMS_PAGES_STEP_FAQ = str(BASE_DIR / "cms_pages_step_faq.yaml")
 CMS_PAGES_STEP_SITEMAP = str(BASE_DIR / "cms_pages_step_sitemap.yaml")
 
@@ -91,12 +92,12 @@ class AppHookMappingTests(TestCase):
         model_fields = set(CMSPagesConfigurationModel.model_fields)
 
         self.assertTrue(set(_APP_HOOKS).issubset(model_fields))
-        self.assertTrue(set(_REDIRECT_PAGES).issubset(model_fields))
+        self.assertTrue(set(_SECTION_PAGES).issubset(model_fields))
 
         # every configurable page is the homepage, backed by an apphook, or a
-        # redirect page (the footer configures plugins, not a page)
+        # section page (the footer configures plugins, not a page)
         self.assertEqual(
-            model_fields - set(_APP_HOOKS) - set(_REDIRECT_PAGES),
+            model_fields - set(_APP_HOOKS) - set(_SECTION_PAGES),
             {"homepage", "footer"},
         )
 
@@ -105,8 +106,8 @@ class AppHookMappingTests(TestCase):
 class CMSPagesConfigurationStepTests(TestCase):
     def setUp(self):
         super().setUp()
-        # reload_urlconf() (used by the redirect-page tests) leaves stale
-        # resolvers in this CMS-internal, non-test-aware global otherwise.
+        # apphook pages created by the step leave stale resolvers in this
+        # CMS-internal, non-test-aware global otherwise.
         self.addCleanup(clear_app_resolvers)
         self.addCleanup(clear_url_caches)
 
@@ -121,8 +122,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls=CasesApphook.__name__)
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_indicator, "inbox_new_messages")
         self.assertEqual(extension.menu_icon, "inventory_2")
 
@@ -157,8 +157,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls="ProfileApphook")
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
 
     def test_faq_page_created_at_faq_url(self):
         execute_single_step(
@@ -172,7 +171,7 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertEqual(page.get_title("nl"), "Veelgestelde vragen")
         self.assertEqual(page.get_absolute_url("nl"), "/faq/")
-        self.assertFalse(page.commonextension.requires_auth)
+        self.assertEqual(page.commonextension.access_level, AccessLevel.ANONYMOUS)
         self.assertEqual(page.commonextension.menu_icon, "quiz")
 
     def test_sitemap_page_created_outside_navigation(self):
@@ -204,7 +203,7 @@ class CMSPagesConfigurationStepTests(TestCase):
         self.assertFalse(profile_page_is_published())
         self.assertEqual(Page.objects.count(), 2)
 
-    def test_enabled_pages_have_default_extension_values(self):
+    def test_enabled_pages_have_defaults_of_their_app(self):
         execute_single_step(
             CMSPagesConfigurationStep,
             yaml_source=CMS_PAGES_STEP_MULTIPLE_PAGES,
@@ -213,10 +212,9 @@ class CMSPagesConfigurationStepTests(TestCase):
         page = Page.objects.get(application_urls=CasesApphook.__name__)
         extension = page.commonextension
 
-        self.assertFalse(extension.requires_auth)
-        self.assertFalse(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_indicator, "")
-        self.assertEqual(extension.menu_icon, "")
+        self.assertEqual(extension.menu_icon, "inventory_2")
 
     def test_homepage_created_and_set_as_site_root(self):
         execute_single_step(
@@ -287,10 +285,15 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         self.assertEqual(cases_page.parent_page, homepage)
 
-    def test_redirect_page_created_pointing_at_configured_url(self):
+    def test_section_pages_stand_for_existing_sections(self):
+        for reverse_id, section in _SECTION_PAGES.values():
+            with self.subTest(reverse_id=reverse_id):
+                self.assertIsNotNone(find_section(section))
+
+    def test_section_page_created(self):
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
 
         page = Page.objects.get(reverse_id="mijn-vragen")
@@ -299,12 +302,13 @@ class CMSPagesConfigurationStepTests(TestCase):
         )
 
         self.assertEqual(content.title, "Mijn vragen")
-        self.assertEqual(content.redirect, reverse("cases:contactmoment_list"))
+        self.assertFalse(content.redirect)
+        self.assertEqual(page.commonextension.section, "contactmomenten")
 
-    def test_mijn_afspraken_redirect_page_points_at_profile_appointments(self):
+    def test_mijn_afspraken_page_stands_for_appointments(self):
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_AFSPRAKEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_AFSPRAKEN,
         )
 
         page = Page.objects.get(reverse_id="mijn-afspraken")
@@ -313,35 +317,35 @@ class CMSPagesConfigurationStepTests(TestCase):
         )
 
         self.assertEqual(content.title, "Mijn afspraken")
-        self.assertEqual(content.redirect, reverse("profile:appointments"))
+        self.assertEqual(page.commonextension.section, "afspraken")
         self.assertEqual(page.commonextension.menu_icon, "calendar_today")
 
-    def test_redirect_page_extension_settings_applied(self):
+    def test_section_page_extension_settings_applied(self):
+        # this configuration still uses the deprecated requires_auth settings
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
 
         page = Page.objects.get(reverse_id="mijn-vragen")
         extension = page.commonextension
 
-        self.assertTrue(extension.requires_auth)
-        self.assertTrue(extension.requires_auth_bsn_or_kvk)
+        self.assertEqual(extension.access_level, AccessLevel.VERIFIED)
         self.assertEqual(extension.menu_icon, "help_outline")
 
-    def test_redirect_page_creation_is_idempotent(self):
+    def test_section_page_creation_is_idempotent(self):
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
 
         self.assertEqual(Page.objects.filter(reverse_id="mijn-vragen").count(), 1)
 
-    def test_redirect_page_is_a_child_of_homepage(self):
+    def test_section_page_is_a_child_of_homepage(self):
         execute_single_step(
             CMSPagesConfigurationStep,
             object_source={
@@ -352,26 +356,50 @@ class CMSPagesConfigurationStepTests(TestCase):
                     "mijn_vragen": {
                         "enabled": True,
                         "title": "Mijn vragen",
-                        "redirect_url_name": "cases:contactmoment_list",
                     },
                 },
             },
         )
 
         homepage = Page.objects.get(reverse_id="home")
-        redirect_page = Page.objects.get(reverse_id="mijn-vragen")
+        section_page = Page.objects.get(reverse_id="mijn-vragen")
 
-        self.assertEqual(redirect_page.parent_page, homepage)
+        self.assertEqual(section_page.parent_page, homepage)
 
-    def test_rerun_with_a_different_redirect_title_overwrites_the_admin_edit(self):
+    def test_former_redirect_page_becomes_a_section_page(self):
+        user = page_setup.get_cms_bootstrap_user()
+        page = api.create_page(
+            "Mijn vragen",
+            "cms/fullwidth.html",
+            "nl",
+            reverse_id="mijn-vragen",
+            redirect="/mijn-zaken/contactmomenten/",
+        )
+        page_setup.publish_page(page, "nl", user=user)
+
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
+        )
+
+        content = PageContent._original_manager.get(
+            page=page, language="nl", versions__state=PUBLISHED
+        )
+        self.assertFalse(content.redirect)
+        page.refresh_from_db()
+        self.assertEqual(page.commonextension.section, "contactmomenten")
+
+    def test_rerun_with_a_different_section_page_title_overwrites_the_admin_edit(
+        self,
+    ):
         """
-        The redirect-page equivalent of `test_rerun_with_a_different_title_overwrites_the_admin_edit`:
-        an admin edit to the title (or the target url, on a config change) does not
-        survive a re-run, and the page itself is reused rather than duplicated.
+        The section-page equivalent of `test_rerun_with_a_different_title_overwrites_the_admin_edit`:
+        an admin edit to the title does not survive a re-run, and the page itself
+        is reused rather than duplicated.
         """
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
         page = Page.objects.get(reverse_id="mijn-vragen")
         PageContent._original_manager.filter(page=page, language="nl").update(
@@ -380,7 +408,7 @@ class CMSPagesConfigurationStepTests(TestCase):
 
         execute_single_step(
             CMSPagesConfigurationStep,
-            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN_REDIRECT,
+            yaml_source=CMS_PAGES_STEP_MIJN_VRAGEN,
         )
 
         same_page = Page.objects.get(reverse_id="mijn-vragen")
@@ -697,6 +725,30 @@ class CMSPagesConfigurationStepTests(TestCase):
             1,
         )
         self.assertFalse(Alias.objects.filter(static_code="footer_left").exists())
+
+    def test_footer_pages_list_column_gets_contact_form_and_sitemap(self):
+        execute_single_step(
+            CMSPagesConfigurationStep,
+            object_source={
+                "cms_pages_config_enable": True,
+                "cms_pages_config": {
+                    "homepage": {"enabled": True},
+                    "openklant": {"enabled": True, "title": "Contact"},
+                    "sitemap": {"enabled": True, "title": "Sitemap"},
+                    "faq": {"enabled": True, "title": "Veelgestelde vragen"},
+                    "footer": {"pages_list": "right"},
+                },
+            },
+        )
+
+        columns = dict(
+            PagePlacement.objects.values_list(
+                "extended_object__page__application_urls", "footer_column"
+            )
+        )
+        self.assertEqual(columns.get("OpenklantApphook"), "right")
+        self.assertEqual(columns.get("SitemapApphook"), "right")
+        self.assertIn(columns.get("FAQApphook", ""), ("", None))
 
     def test_footer_pages_list_rerun_is_a_no_op(self):
         config = {

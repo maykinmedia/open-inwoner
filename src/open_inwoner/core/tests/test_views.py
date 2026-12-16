@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils.crypto import get_random_string
 
 from cms import api
+from cms.models import PageContent
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
@@ -12,9 +13,9 @@ from open_inwoner.accounts.tests.factories import (
     UserFactory,
     eHerkenningUserFactory,
 )
-from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
-from open_inwoner.cms.extensions.models import CommonExtension
+from open_inwoner.cms.extensions.constants import AccessLevel
+from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
@@ -23,6 +24,7 @@ from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.tests.cms_tools import (
     create_apphook_page,
     create_homepage,
+    place_in_footer,
     publish_page,
 )
 from open_inwoner.configurations.models import SiteConfiguration
@@ -320,6 +322,36 @@ class SitemapViewTest(TestCase):
             response, '<h1 class="utrecht-heading-1">Sitemap</h1>', html=True
         )
 
+    def test_sitemap_shows_page_tree(self):
+        about = api.create_page(
+            "Over ons", "cms/fullwidth.html", "nl", parent=self.home
+        )
+        publish_page(about, "nl")
+        team = api.create_page("Team", "cms/fullwidth.html", "nl", parent=about)
+        publish_page(team, "nl")
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        doc = PyQuery(response.content)
+        nested = doc.find(
+            ".sitemap__section:first-child .utrecht-unordered-list--nested"
+        )
+        self.assertEqual(nested.find(".link__text").text(), "Team")
+        # also pages outside the main menu
+        self.assertIn("Over ons", self._links(response))
+
+    def test_page_set_not_to_be_in_sitemap_left_out(self):
+        page = api.create_page("Bedankt", "cms/fullwidth.html", "nl", parent=self.home)
+        publish_page(page, "nl")
+        PagePlacement.objects.create(
+            extended_object=PageContent._original_manager.get(page=page),
+            in_sitemap=False,
+        )
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Bedankt", self._links(response))
+
     def test_sitemap_renders_for_authenticated_user(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("sitemap:index"))
@@ -370,30 +402,28 @@ class SitemapViewTest(TestCase):
 
     def test_sitemap_includes_menu_pages(self):
         page = create_apphook_page(
-            SSDApphook,
-            title="Mijn uitkeringen",
+            CasesApphook,
+            title="Mijn zaken",
             parent_page=self.home,
-            extension_args={"requires_auth": True},
+            extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("sitemap:index"))
 
-        self.assertEqual(
-            self._links(response)["Mijn uitkeringen"], page.get_absolute_url()
-        )
+        self.assertEqual(self._links(response)["Mijn zaken"], page.get_absolute_url())
 
     def test_sitemap_excludes_login_only_menu_pages_for_anonymous_user(self):
         create_apphook_page(
-            SSDApphook,
-            title="Mijn uitkeringen",
+            CasesApphook,
+            title="Mijn zaken",
             parent_page=self.home,
-            extension_args={"requires_auth": True},
+            extension_args={"access_level": AccessLevel.LOGGED_IN},
         )
 
         response = self.client.get(reverse("sitemap:index"))
 
-        self.assertNotIn("Mijn uitkeringen", self._links(response))
+        self.assertNotIn("Mijn zaken", self._links(response))
 
     def test_sitemap_excludes_unpublished_menu_pages(self):
         create_apphook_page(
@@ -421,7 +451,7 @@ class SitemapViewTest(TestCase):
         page = create_apphook_page(
             InboxApphook, title="Mijn berichten", parent_page=self.home
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("sitemap:index"))
@@ -434,7 +464,7 @@ class SitemapViewTest(TestCase):
             "Privacy Policy", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
 
         response = self.client.get(reverse("sitemap:index"))
 
@@ -445,8 +475,10 @@ class SitemapViewTest(TestCase):
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        CommonExtension.objects.create(extended_object=page, requires_auth=True)
-        self.config.cms_pages.add(page)
+        CommonExtension.objects.create(
+            extended_object=page, access_level=AccessLevel.LOGGED_IN
+        )
+        place_in_footer(page)
 
         response = self.client.get(reverse("sitemap:index"))
 
@@ -457,8 +489,10 @@ class SitemapViewTest(TestCase):
             "Members Only", "cms/fullwidth.html", "nl", in_navigation=True
         )
         publish_page(page, "nl")
-        CommonExtension.objects.create(extended_object=page, requires_auth=True)
-        self.config.cms_pages.add(page)
+        CommonExtension.objects.create(
+            extended_object=page, access_level=AccessLevel.LOGGED_IN
+        )
+        place_in_footer(page)
         self.client.force_login(self.user)
 
         response = self.client.get(reverse("sitemap:index"))
@@ -471,9 +505,9 @@ class SitemapViewTest(TestCase):
         )
         publish_page(page, "nl")
         CommonExtension.objects.create(
-            extended_object=page, requires_auth_bsn_or_kvk=True
+            extended_object=page, access_level=AccessLevel.VERIFIED
         )
-        self.config.cms_pages.add(page)
+        place_in_footer(page)
 
     def test_sitemap_excludes_bsn_or_kvk_footer_pages_for_user_without_bsn_or_kvk(
         self,

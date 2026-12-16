@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import translation
 
 from cms import api
+from cms.models import PageContent
 from pyquery import PyQuery
 
 from open_inwoner.accounts.tests.factories import (
@@ -16,11 +17,16 @@ from open_inwoner.accounts.tests.factories import (
     eHerkenningVestigingUserFactory,
 )
 from open_inwoner.cms.extensions.constants import IndicatorChoices
+from open_inwoner.cms.extensions.models import PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests import cms_tools
-from open_inwoner.cms.tests.cms_tools import create_apphook_page, publish_page
+from open_inwoner.cms.tests.cms_tools import (
+    create_apphook_page,
+    publish_page,
+    show_in_main_menu,
+)
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.pdc.tests.factories import CategoryFactory
 
@@ -383,7 +389,16 @@ class MobileMainMenuTest(TestCase):
         doc = PyQuery(self.client.get("/").content)
         return doc.find(".primary-navigation--mobile[aria-label='Hoofd navigatie']")
 
+    def _add_page(self, title="Over ons"):
+        page = api.create_page(
+            title, "cms/fullwidth.html", "nl", parent=self.home, in_navigation=True
+        )
+        publish_page(page, "nl")
+        return page
+
     def test_home_comes_first_with_home_icon(self):
+        self._add_page()
+
         menu = self._mobile_menu()
 
         first_link = menu.find("li a").eq(0)
@@ -407,8 +422,29 @@ class MobileMainMenuTest(TestCase):
             [link.attrib["href"] for link in nested], [team.get_absolute_url()]
         )
 
+    def test_menu_button_with_pages_besides_home(self):
+        # also for anonymous users from whom the topics are hidden
+        config = SiteConfiguration.get_solo()
+        config.hide_categories_from_anonymous_users = True
+        config.save()
+        self._add_page()
+
+        doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(len(doc.find(".header__button")), 1)
+        self.assertEqual(len(self._mobile_menu()), 1)
+
+    def test_no_menu_button_with_home_alone(self):
+        doc = PyQuery(self.client.get("/").content)
+
+        self.assertEqual(len(doc.find(".header__button")), 0)
+        self.assertEqual(len(self._mobile_menu()), 0)
+
     def test_topics_listed_under_products_page_with_its_title(self):
-        create_apphook_page(ProductsApphook, title="Thema's", parent_page=self.home)
+        products = create_apphook_page(
+            ProductsApphook, title="Thema's", parent_page=self.home
+        )
+        show_in_main_menu(products)
 
         menu = self._mobile_menu()
 
@@ -478,3 +514,41 @@ class AccountMenuTest(TestCase):
         self.assertEqual(
             len(doc.find(".primary-navigation__authenticated .indicator__dot")), 1
         )
+
+    def test_profile_page_not_in_main_menu(self):
+        doc = PyQuery(self.client.get("/").content)
+
+        main_menu = doc.find(
+            ".primary-navigation--mobile[aria-label='Hoofd navigatie']"
+        )
+        self.assertNotIn(
+            self.profile.get_absolute_url(),
+            [link.attrib["href"] for link in main_menu.find("a")],
+        )
+
+    def test_any_page_can_be_in_the_account_menu(self):
+        page = api.create_page(
+            "Instellingen", "cms/fullwidth.html", "nl", parent=self.home
+        )
+        PagePlacement.objects.create(
+            extended_object=PageContent._original_manager.get(page=page),
+            in_account_menu=True,
+        )
+        publish_page(page, "nl")
+
+        for menu in self._menus():
+            with self.subTest(menu=menu.attr("class") or menu.attr("id")):
+                hrefs = [link.attrib["href"] for link in menu.find("a")]
+
+                self.assertIn(page.get_absolute_url(), hrefs)
+
+    def test_no_main_menu_on_flows(self):
+        doc = PyQuery(self.client.get(reverse("logout_confirm")).content)
+
+        self.assertEqual(
+            len(doc.find(".primary-navigation--mobile[aria-label='Hoofd navigatie']")),
+            0,
+        )
+        self.assertEqual(len(doc.find(".primary-navigation__main")), 0)
+        # the account menu stays
+        self.assertEqual(len(doc.find("#authenticated-navigation-submenu")), 1)

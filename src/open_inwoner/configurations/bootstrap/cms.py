@@ -1,13 +1,11 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from django.urls import NoReverseMatch, reverse
 from django.utils.functional import SimpleLazyObject
 
 from cms.app_base import CMSApp
 from cms.models import Page
 from cms.plugin_base import CMSPluginBase
-from cms.utils.apphook_reload import reload_urlconf
 from django_setup_configuration import ConfigurationModel
 from django_setup_configuration.configuration import BaseConfigurationStep
 from django_setup_configuration.exceptions import ConfigurationRunFailed
@@ -18,6 +16,7 @@ from open_inwoner.cms.banner.models import BannerText
 from open_inwoner.cms.benefits.cms_apps import SSDApphook
 from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.collaborate.cms_apps import CollaborateApphook
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.footer.cms_plugins import FooterPagesPlugin
@@ -150,16 +149,22 @@ class CMSHomepageConfig(ConfigurationModel):
     ] = Field(default=None)
 
 
-class CMSPageConfig(ConfigurationModel):
-    """Configuration for a single CMS apphook-backed page."""
+AccessLevelName = Literal["anonymous", "logged_in", "verified", "staff"]
 
-    enabled: bool = False
-    title: Annotated[
-        str | None,
+
+class PageExtensionConfig(ConfigurationModel):
+    """The common extension settings of a page: access and menu presentation."""
+
+    access_level: Annotated[
+        AccessLevelName | None,
         Field(
             description=(
-                "Page title shown in navigation and the browser tab. "
-                "Defaults to the apphook's built-in name when not set."
+                "Who may open the page, and so who sees it listed: 'anonymous' "
+                "(everyone), 'logged_in', 'verified' (logged in with DigiD or "
+                "eHerkenning) or 'staff'. Defaults to the level the deprecated "
+                "'requires_auth' and 'requires_auth_bsn_or_kvk' settings "
+                "describe, else to the app's default for a new page, else "
+                "'anonymous'. Left out, an existing page keeps its level."
             )
         ),
     ] = None
@@ -173,38 +178,71 @@ class CMSPageConfig(ConfigurationModel):
                 "menu_icon",
             ]
         }
+        extra_kwargs = {
+            "requires_auth": {"description": "Deprecated: use 'access_level'."},
+            "requires_auth_bsn_or_kvk": {
+                "description": "Deprecated: use 'access_level'."
+            },
+        }
+
+    def extension_args(self) -> dict:
+        """
+        The settings given in the configuration: the others keep the value of
+        the page, which for a new page of an app is the app's default.
+        """
+        given = self.model_fields_set
+        args = {
+            name: getattr(self, name)
+            for name in ("menu_indicator", "menu_icon")
+            if name in given
+        }
+        if given & {"access_level", "requires_auth", "requires_auth_bsn_or_kvk"}:
+            args["access_level"] = self._access_level()
+        return args
+
+    def _access_level(self) -> AccessLevel:
+        if self.access_level is not None:
+            return AccessLevel[self.access_level.upper()]
+        if self.requires_auth_bsn_or_kvk:
+            return AccessLevel.VERIFIED
+        if self.requires_auth:
+            return AccessLevel.LOGGED_IN
+        return AccessLevel.ANONYMOUS
 
 
-class CMSRedirectPageConfig(ConfigurationModel):
+class CMSPageConfig(PageExtensionConfig):
+    """Configuration for a single CMS apphook-backed page."""
+
+    enabled: bool = False
+    title: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Page title shown in navigation and the browser tab. "
+                "Defaults to the apphook's built-in name when not set."
+            )
+        ),
+    ] = None
+
+
+class CMSSectionPageConfig(PageExtensionConfig):
     """
-    Configuration for a page-tree node that only redirects to another URL.
-
-    For a feature whose views live inside another app's apphook rather than one of
-    its own -- e.g. "Mijn vragen" (`cases:contactmoment_list`) -- this is what gets it
-    a page in the tree, and so a sidenav entry: see `page_setup.create_redirect_page`.
+    Configuration for a page standing for a section of an app, e.g. "Mijn
+    vragen" of the cases app: a page in the tree, and so in the menus, that
+    leads to the section. See `page_setup.create_section_page`.
     """
 
     enabled: bool = False
     title: Annotated[str, Field(description="Page title shown in navigation.")]
     redirect_url_name: Annotated[
-        str,
+        str | None,
         Field(
             description=(
-                "Django URL name this page redirects to, e.g. "
-                "'cases:contactmoment_list'."
+                "Deprecated and ignored: the page leads to its section. Will be "
+                "removed in a future release."
             )
         ),
-    ]
-
-    class Meta:
-        django_model_refs = {
-            CommonExtension: [
-                "requires_auth",
-                "requires_auth_bsn_or_kvk",
-                "menu_indicator",
-                "menu_icon",
-            ]
-        }
+    ] = None
 
 
 class CMSProfilePageConfig(CMSPageConfig):
@@ -235,8 +273,9 @@ class CMSFooterConfig(ConfigurationModel):
         Literal["left", "center", "right"] | None,
         Field(
             description=(
-                "Adds a 'Pages List' plugin (the footer pages and the sitemap "
-                "page, if published) to this footer block."
+                "Adds a 'Pages List' plugin to this footer block and puts the "
+                "contact form and sitemap pages, if configured, in it. Other "
+                "pages are put in a footer block in their page settings."
             )
         ),
     ] = None
@@ -245,8 +284,8 @@ class CMSFooterConfig(ConfigurationModel):
 class CMSPagesConfigurationModel(ConfigurationModel):
     """
     Groups per-page configuration for the homepage, every CMS apphook page, and
-    every redirect page (a page-tree node for a feature -- e.g. "Mijn vragen" --
-    whose views live inside another app's apphook rather than one of its own).
+    every section page (a page standing for a part of an app, e.g. "Mijn
+    vragen" of the cases app).
 
     Omitting a page is the same as disabling it, hence the ``None`` defaults. A
     model instance as default would be more direct, but the documentation
@@ -264,8 +303,8 @@ class CMSPagesConfigurationModel(ConfigurationModel):
     mijn_afval: CMSPageConfig | None = Field(default=None)
     faq: CMSPageConfig | None = Field(default=None)
     sitemap: CMSPageConfig | None = Field(default=None)
-    mijn_vragen: CMSRedirectPageConfig | None = Field(default=None)
-    mijn_afspraken: CMSRedirectPageConfig | None = Field(default=None)
+    mijn_vragen: CMSSectionPageConfig | None = Field(default=None)
+    mijn_afspraken: CMSSectionPageConfig | None = Field(default=None)
     footer: CMSFooterConfig | None = Field(default=None)
 
 
@@ -284,11 +323,15 @@ _APP_HOOKS: dict[str, type[CMSApp]] = {
     "sitemap": SitemapApphook,
 }
 
-# maps the field name on CMSPagesConfigurationModel to the `reverse_id` its redirect
-# page is created and looked up under (see `page_setup.get_or_create_redirect_page`)
-_REDIRECT_PAGES: dict[str, str] = {
-    "mijn_vragen": "mijn-vragen",
-    "mijn_afspraken": "mijn-afspraken",
+# the apphook pages put in the footer block of the 'Pages List' plugin
+_FOOTER_APPHOOKS: tuple[type[CMSApp], ...] = (OpenklantApphook, SitemapApphook)
+
+# maps the field name on CMSPagesConfigurationModel to the `reverse_id` its
+# section page is created and looked up under (see
+# `page_setup.get_or_create_section_page`), and to the section it stands for
+_SECTION_PAGES: dict[str, tuple[str, str]] = {
+    "mijn_vragen": ("mijn-vragen", "contactmomenten"),
+    "mijn_afspraken": ("mijn-afspraken", "afspraken"),
 }
 
 # the ProfileConfig fields, i.e. everything CMSProfilePageConfig adds on top of
@@ -320,14 +363,14 @@ _HOMEPAGE_PLUGINS: dict[str, dict[str, type[CMSPluginBase]]] = {
 class CMSPagesConfigurationStep(BaseConfigurationStep):
     """
     Creates or updates the site homepage and every individually enabled CMS
-    apphook or redirect page.
+    apphook or section page.
 
     The step reads nested configuration from ``CMSPagesConfigurationModel``.
     Each sub-model carries an ``enabled`` flag; entries whose flag is ``False``
     (the default) are skipped so deployments only create the pages they need.
 
     A page that already exists is not left untouched: its title, common
-    extension settings (``requires_auth`` and friends) and, for the profile
+    extension settings (``access_level`` and friends) and, for the profile
     page, its section toggles are all overwritten to match this configuration
     on every run, so changes made to them in the CMS admin do not survive a
     re-run. The homepage's ``mijn_zaken``/``mijn_taken`` plugins, if
@@ -355,13 +398,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
             if page_config is None or not page_config.enabled:
                 continue
 
-            extension_args = {
-                "requires_auth": page_config.requires_auth,
-                "requires_auth_bsn_or_kvk": page_config.requires_auth_bsn_or_kvk,
-                "menu_indicator": page_config.menu_indicator,
-                "menu_icon": page_config.menu_icon,
-            }
-
+            extension_args = page_config.extension_args()
             config_args = (
                 {field: getattr(page_config, field) for field in _PROFILE_CONFIG_FIELDS}
                 if isinstance(page_config, CMSProfilePageConfig)
@@ -377,7 +414,7 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                 parent_page=homepage,
             )
 
-        self._sync_redirect_pages(model, homepage, user=user)
+        self._sync_section_pages(model, homepage, user=user)
 
         if model.footer is not None and model.footer.pages_list is not None:
             page_setup.sync_static_alias_plugins(
@@ -385,65 +422,28 @@ class CMSPagesConfigurationStep(BaseConfigurationStep):
                 [(FooterPagesPlugin, {})],
                 user=user,
             )
+            for apphook in _FOOTER_APPHOOKS:
+                if page := Page.objects.filter(
+                    application_urls=apphook.__name__
+                ).first():
+                    page_setup.set_page_placement(
+                        page, footer_column=model.footer.pages_list
+                    )
 
-    def _sync_redirect_pages(
+    def _sync_section_pages(
         self, model: CMSPagesConfigurationModel, homepage: Page | None, *, user
     ) -> None:
-        """
-        Create or update every enabled redirect page (see `_REDIRECT_PAGES`).
-
-        Run after the apphook pages above, since a redirect page's target is
-        typically one of those apphooks' URLs (e.g. "Mijn vragen" points at
-        `cases:contactmoment_list`) and so needs that page to exist first.
-        """
-        enabled_configs = {
-            model_attr: page_config
-            for model_attr, reverse_id in _REDIRECT_PAGES.items()
-            if (page_config := getattr(model, model_attr)) is not None
-            and page_config.enabled
-        }
-        if not enabled_configs:
-            return
-
-        # The apphook pages these redirect to may have been created moments ago in
-        # the loop above. Django CMS only recomputes its apphook URL patterns on an
-        # actual HTTP request (via ApphookReloadMiddleware); in a management command
-        # there's no request, so if `cms.urls` was already imported earlier in this
-        # process (e.g. by a preceding setup_configuration step reversing an
-        # unrelated URL) it stays frozen without the apphook pages created here.
-        # `clear_url_caches()` alone can't fix that since it just rebuilds the
-        # resolver around the same stale, already-imported module; force a real
-        # reimport of the urlconf so the new apphook pages' namespaces are picked up.
-        # Once per run is enough: nothing invalidates it again between here and the
-        # end of the loop below.
-        reload_urlconf()
-
-        for model_attr, page_config in enabled_configs.items():
-            reverse_id = _REDIRECT_PAGES[model_attr]
-
-            try:
-                redirect_url = reverse(page_config.redirect_url_name)
-            except NoReverseMatch as exc:
-                raise ConfigurationRunFailed(
-                    f"Unable to reverse `{page_config.redirect_url_name}` for the "
-                    f"`{model_attr}` redirect page. If it belongs to an apphook, "
-                    "make sure that apphook's page is enabled in this same "
-                    "configuration."
-                ) from exc
-
-            extension_args = {
-                "requires_auth": page_config.requires_auth,
-                "requires_auth_bsn_or_kvk": page_config.requires_auth_bsn_or_kvk,
-                "menu_indicator": page_config.menu_indicator,
-                "menu_icon": page_config.menu_icon,
-            }
-
-            page_setup.get_or_create_redirect_page(
+        """Create or update every enabled section page (see `_SECTION_PAGES`)."""
+        for model_attr, (reverse_id, section) in _SECTION_PAGES.items():
+            page_config: CMSSectionPageConfig | None = getattr(model, model_attr)
+            if page_config is None or not page_config.enabled:
+                continue
+            page_setup.get_or_create_section_page(
                 user=user,
                 reverse_id=reverse_id,
                 title=page_config.title,
-                redirect_url=redirect_url,
-                extension_args=extension_args,
+                section=section,
+                extension_args=page_config.extension_args(),
                 parent_page=homepage,
             )
 
