@@ -20,7 +20,7 @@ from open_inwoner.utils.views import get_cms_page_title
 
 from .api_models import AfvalProfiel
 from .clients import OpenAfvalAPIClient
-from .exceptions import MijnAfvalException
+from .exceptions import KlantNotFound, MijnAfvalException
 from .models import MijnAfvalConfig
 
 logger = structlog.stdlib.get_logger(__name__)
@@ -123,6 +123,13 @@ class AfvalProfielView(
                 )
             afval_data = _format_afval_profiel(filtered_profiel)
 
+        except KlantNotFound:
+            messages.info(
+                self.request,
+                _("Er zijn geen afvalgegevens bij ons bekend."),
+            )
+            afval_data = []
+            filter_options = None
         except MijnAfvalException:
             logger.warning("Error during fetch of Mijn Afval profiel", exc_info=True)
             messages.error(
