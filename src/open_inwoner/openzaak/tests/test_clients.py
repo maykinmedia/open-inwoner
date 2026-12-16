@@ -13,6 +13,7 @@ from zgw_consumers.api_models.constants import (
 from zgw_consumers.constants import APITypes
 
 from open_inwoner.accounts.user_identification import KVKIdentification
+from open_inwoner.openzaak.api_models import Rol
 from open_inwoner.openzaak.clients import (
     MultiZgwClientProxy,
     MultiZgwClientProxyResult,
@@ -726,3 +727,106 @@ class FetchZakenForCompanyTests(TestCase):
                 ],
             },
         )
+
+
+@requests_mock.Mocker()
+class OpenZaak120ParamsTests(TestCase):
+    """
+    With `use_openzaak_120_params`, a company and its branch are one
+    `niet_natuurlijk_persoon` rol carrying both `kvkNummer` and `vestigingsNummer`,
+    and Open Zaak applies all `rol__` filters to that same rol.
+    """
+
+    case_url = f"{ZAKEN_ROOT}zaken/12345678-1234-1234-1234-123456789012"
+
+    def setUp(self):
+        self.api_group = ZGWApiGroupConfigFactory(
+            zrc_service__api_root=ZAKEN_ROOT,
+        )
+        self.zaken_client = build_zgw_client_from_service(
+            self.api_group.zrc_service,
+            use_openzaak_120_params=True,
+            fetch_rollen_with_betrokkene_type=False,
+            zaak_max_confidentiality=VertrouwelijkheidsAanduidingen.openbaar,
+        )
+
+    def _nnp_role(self, uuid: str, vestigingsnummer: str) -> dict:
+        return generate_oas_component_cached(
+            "zrc",
+            "schemas/Rol",
+            url=f"{ZAKEN_ROOT}rollen/{uuid}",
+            zaak=self.case_url,
+            omschrijvingGeneriek=RolOmschrijving.initiator,
+            betrokkeneType=RolTypes.niet_natuurlijk_persoon,
+            betrokkeneIdentificatie={
+                "innNnpId": "857587973",
+                "kvkNummer": "68750110",
+                "vestigingsNummer": vestigingsnummer,
+            },
+        )
+
+    def test_fetch_zaken_sends_kvk_not_rsin(self, m):
+        m.get(
+            f"{ZAKEN_ROOT}zaken",
+            json={"count": 0, "next": None, "previous": None, "results": []},
+        )
+
+        self.zaken_client.fetch_zaken(
+            KVKIdentification(
+                kvk="68750110", rsin="857587973", vestigingsnummer="000037178598"
+            ),
+            use_rsin=True,
+        )
+
+        self.assertEqual(
+            m.request_history[0].qs,
+            {
+                "maximalevertrouwelijkheidaanduiding": [
+                    VertrouwelijkheidsAanduidingen.openbaar
+                ],
+                "rol__betrokkeneidentificatie__nietnatuurlijkpersoon__kvknummer": [
+                    "68750110"
+                ],
+                "rol__betrokkeneidentificatie__nietnatuurlijkpersoon__vestigingsnummer": [
+                    "000037178598"
+                ],
+            },
+        )
+
+    def test_fetch_rollen_for_user_matches_kvk_and_vestigingsnummer(self, m):
+        branch_role = self._nnp_role("branch", "000037178598")
+        other_branch_role = self._nnp_role("other-branch", "000037178601")
+        m.get(
+            f"{ZAKEN_ROOT}rollen?zaak={self.case_url}",
+            json={
+                "count": 2,
+                "next": None,
+                "previous": None,
+                "results": [branch_role, other_branch_role],
+            },
+        )
+        rollen = self.zaken_client.factory(Rol, [branch_role, other_branch_role])
+
+        for identification, expected in (
+            (
+                KVKIdentification(
+                    kvk="68750110", rsin="857587973", vestigingsnummer="000037178598"
+                ),
+                [rollen[0]],
+            ),
+            (KVKIdentification(kvk="68750110", rsin="857587973"), rollen),
+            (
+                KVKIdentification(
+                    kvk="68750110", rsin="857587973", vestigingsnummer="000038509504"
+                ),
+                [],
+            ),
+            (KVKIdentification(kvk="68727720", rsin="857567433"), []),
+        ):
+            with self.subTest(identification=identification):
+                self.assertEqual(
+                    self.zaken_client.fetch_rollen_for_user(
+                        self.case_url, identification, use_rsin=True
+                    ),
+                    expected,
+                )

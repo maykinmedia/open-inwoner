@@ -1275,7 +1275,11 @@ class ZGWService:
             match user_identification:
                 case BSNIdentification():
                     betrokkene_type = RolTypes.natuurlijk_persoon
-                case KVKIdentification(vestigingsnummer=str()):
+                case KVKIdentification(vestigingsnummer=str()) if (
+                    not api_group.fetch_eherkenning_zaken_with_openzaak_120_params
+                ):
+                    # With the 1.20 parameters, a branch is a `niet_natuurlijk_persoon`
+                    # rol carrying a `vestigingsNummer`, handled below.
                     betrokkene_type = RolTypes.vestiging
                 case KVKIdentification():
                     betrokkene_type = RolTypes.niet_natuurlijk_persoon

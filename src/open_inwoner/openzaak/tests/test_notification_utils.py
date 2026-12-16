@@ -8,7 +8,12 @@ from django.urls import reverse
 from zgw_consumers.api_models.base import factory
 from zgw_consumers.api_models.constants import RolOmschrijving, RolTypes
 
-from open_inwoner.accounts.tests.factories import DigidUserFactory, UserFactory
+from open_inwoner.accounts.tests.factories import (
+    DigidUserFactory,
+    UserFactory,
+    eHerkenningUserFactory,
+    eHerkenningVestigingUserFactory,
+)
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openzaak.api_models import Status, StatusType, Zaak, ZaakType
 from open_inwoner.openzaak.constants import ZaakBetrokkeneRol
@@ -350,6 +355,90 @@ class NotificationHandlerUtilsTestCase(TestCase):
         )
 
         self.assertEqual(actual, [user_initiator])
+
+    def test_get_initiator_users_from_roles__openzaak_120_params(self):
+        """
+        With the 1.20 parameters, eHerkenning users are matched on KvK number and
+        vestigingsnummer, whether or not the group also uses the RSIN.
+        """
+        rsin = "857587973"
+        company = eHerkenningUserFactory(kvk="68750110", rsin=rsin)
+        branch = eHerkenningVestigingUserFactory(
+            kvk="68750110", rsin=rsin, vestiging="000037178598"
+        )
+        other_branch = eHerkenningVestigingUserFactory(
+            kvk="68750110", rsin=rsin, vestiging="000037178601"
+        )
+        # never notified: inactive, or a different company
+        eHerkenningVestigingUserFactory(
+            kvk="68750110", rsin=rsin, vestiging="000038509504", is_active=False
+        )
+        eHerkenningUserFactory(kvk="68727720", rsin="857567433")
+
+        def rol(description=RolOmschrijving.initiator, **identificatie):
+            return generate_rol(
+                RolTypes.niet_natuurlijk_persoon,
+                {"innNnpId": rsin, **identificatie},
+                description,
+            )
+
+        branch_rol = rol(kvkNummer="68750110", vestigingsNummer="000037178598")
+        other_branch_rol = rol(
+            RolOmschrijving.medeinitiator,
+            kvkNummer="68750110",
+            vestigingsNummer="000037178601",
+        )
+
+        for label, roles, limit_access_to_role, expected in (
+            ("branch", [branch_rol], "", [company, branch]),
+            (
+                "several branches",
+                [branch_rol, other_branch_rol],
+                "",
+                [company, branch, other_branch],
+            ),
+            (
+                "limited to initiator",
+                [branch_rol, other_branch_rol],
+                ZaakBetrokkeneRol.initiator,
+                [company, branch],
+            ),
+            (
+                "inactive branch user",
+                [rol(kvkNummer="68750110", vestigingsNummer="000038509504")],
+                "",
+                [company],
+            ),
+            (
+                "no vestigingsnummer",
+                [rol(kvkNummer="68750110", vestigingsNummer="")],
+                "",
+                [company],
+            ),
+            ("no KvK number", [rol(kvkNummer="", vestigingsNummer="")], "", []),
+            (
+                "not an initiator",
+                [rol(RolOmschrijving.behandelaar, kvkNummer="68750110")],
+                "",
+                [],
+            ),
+        ):
+            for use_rsin in (True, False):
+                with self.subTest(label, use_rsin=use_rsin):
+                    api_group = ZGWApiGroupConfigFactory(
+                        fetch_eherkenning_zaken_with_rsin=use_rsin,
+                        fetch_eherkenning_zaken_with_openzaak_120_params=True,
+                    )
+
+                    # assertCountEqual also guards against notifying a user twice
+                    self.assertCountEqual(
+                        _get_initiator_users_from_roles(
+                            roles,
+                            api_group=api_group,
+                            limit_access_to_role=limit_access_to_role,
+                        ),
+                        expected,
+                    )
 
 
 class NotificationProcessingResultTestCase(TestCase):

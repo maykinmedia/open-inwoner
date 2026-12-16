@@ -118,7 +118,11 @@ class ZakenClient(ZgwAPIClient):
                     identificatie=identificatie,
                 )
             case KVKIdentification():
-                if use_rsin:
+                if self.use_openzaak_120_params:
+                    # The 1.20 parameters filter on `kvkNummer`, so the RSIN never
+                    # applies here, whatever `use_rsin` says.
+                    kvk_or_rsin = user_identification.kvk
+                elif use_rsin:
                     if not user_identification.rsin:
                         logger.warning(
                             "Skipping zaken fetch: group requires RSIN but user has none",
@@ -440,6 +444,39 @@ class ZakenClient(ZgwAPIClient):
 
         return roles
 
+    # implicitly cached because it uses fetch_zaak_roles()
+    def _fetch_roles_for_zaak_openzaak_120(
+        self, zaak_url: str, user_identification: KVKIdentification
+    ) -> list[Rol]:
+        """
+        The rollen matching the zaken query sent with `use_openzaak_120_params`:
+        the company and, optionally, the branch are a single
+        `niet_natuurlijk_persoon` rol carrying both `kvkNummer` and
+        `vestigingsNummer`, which Open Zaak applies to one and the same rol.
+
+        Filtered client-side for the same reason as the methods above.
+        """
+        kvk = user_identification.kvk
+        vestigingsnummer = user_identification.vestigingsnummer
+        betrokkene_type = (
+            RolTypes.niet_natuurlijk_persoon
+            if self.fetch_rollen_with_betrokkene_type
+            else None
+        )
+        zaak_roles = self.fetch_zaak_roles(zaak_url, betrokkene_type=betrokkene_type)
+
+        return [
+            role
+            for role in zaak_roles
+            if role.betrokkene_type == RolTypes.niet_natuurlijk_persoon
+            and (role.betrokkene_identificatie or {}).get("kvk_nummer") == kvk
+            and (
+                not vestigingsnummer
+                or (role.betrokkene_identificatie or {}).get("vestigings_nummer")
+                == vestigingsnummer
+            )
+        ]
+
     def fetch_rollen_for_user(
         self,
         zaak_url: str,
@@ -452,6 +489,10 @@ class ZakenClient(ZgwAPIClient):
                     zaak_url, user_identification.bsn
                 )
             case KVKIdentification():
+                if self.use_openzaak_120_params:
+                    return self._fetch_roles_for_zaak_openzaak_120(
+                        zaak_url, user_identification
+                    )
                 if user_identification.vestigingsnummer:
                     return self.fetch_roles_for_zaak_and_vestigingsnummer(
                         zaak_url, user_identification.vestigingsnummer
