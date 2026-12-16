@@ -13,6 +13,10 @@ from open_inwoner.cms.utils import page_setup
 from open_inwoner.configurations.models import SiteConfiguration, SiteConfigurationPage
 from open_inwoner.utils.tests.test_migrations import TestSuccessfulMigrations
 
+# The cms app isn't migrated back with the extensions app, so its historical models
+# have to match the current tables to create page contents with them.
+CURRENT_CMS = [("cms", "0045_pageurl_site_unique_path")]
+
 
 def _add_content_version(apps, page):
     """
@@ -89,6 +93,7 @@ class PlacementFromCurrentMenusTests(TestSuccessfulMigrations):
     app = "extensions"
     migrate_from = "0013_pageplacement"
     migrate_to = "0014_placement_from_current_menus"
+    extra_migrate_from = CURRENT_CMS
 
     # the cms app isn't migrated back, so pages are created with its current models
 
@@ -178,6 +183,7 @@ class FooterColumnFromSiteConfigurationTests(TestSuccessfulMigrations):
     app = "extensions"
     migrate_from = "0015_pageplacement_footer_column"
     migrate_to = "0016_footer_column_from_site_configuration"
+    extra_migrate_from = CURRENT_CMS
 
     # the other apps aren't migrated back, so this uses their current models
 
@@ -296,6 +302,7 @@ class SectionPagesFromRedirectPagesTests(TestSuccessfulMigrations):
     app = "extensions"
     migrate_from = "0017_commonextension_section"
     migrate_to = "0018_section_pages_from_redirect_pages"
+    extra_migrate_from = CURRENT_CMS
 
     @without_page_defaults
     def setUpBeforeMigration(self, apps):
@@ -389,6 +396,7 @@ class SitemapFromCurrentListsTests(TestSuccessfulMigrations):
     app = "extensions"
     migrate_from = "0019_pageplacement_in_sitemap"
     migrate_to = "0020_sitemap_from_current_lists"
+    extra_migrate_from = CURRENT_CMS
 
     @without_page_defaults
     def setUpBeforeMigration(self, apps):

@@ -15,15 +15,16 @@ class FooterEditingTests(CMSAdminTests):
     """
 
     def test_footer_text_is_shown_to_visitors_once_published(self):
-        cms_tools.create_homepage()
+        homepage = cms_tools.create_homepage()
         page = EditorPage(self.get_context(name="editor").new_page())
         self.log_in_to_admin(page)
         visitor = self.get_context(name="visitor").new_page()
 
-        # the aliases are created when an editor first views a page with the footer
-        page.goto(self.live_url("/"))
+        # the aliases get their content when an editor first previews or edits a page
+        # with the footer
+        page.open_page_tree()
+        page.open_from_page_tree(homepage)
         page.open_alias("footer_left")
-        page.start_editing()
         page.switch_to_structure_mode()
 
         content = AliasContent.admin_manager.get(alias__static_code="footer_left")

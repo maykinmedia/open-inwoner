@@ -49,6 +49,19 @@ def _next_child_path(page_model, parent) -> str:
     return prefix + _encode_path_step(n)
 
 
+def _supported_fields(model, **fields) -> dict:
+    """
+    Return the `fields` that exist on the historical `model`.
+
+    django-cms 5.1 adds fields that its own migrations fill for existing rows.
+    Whether those migrations ran before this one depends on the upgrade path, so
+    the fields can only be set if they are there. Depending on the migrations
+    instead would give an inconsistent history where this one already ran.
+    """
+    names = {field.name for field in model._meta.get_fields()}
+    return {name: value for name, value in fields.items() if name in names}
+
+
 def _get_bootstrap_user(user_model):
     """
     Return the inactive, unprivileged account that setup-configuration also
@@ -126,6 +139,8 @@ def create_sitemap_page(apps, schema_editor):
         slug=SITEMAP_SLUG,
         path=SITEMAP_SLUG,
         managed=True,
+        # cms 0045; the historical model skips `PageUrl.save()`, which sets it
+        **_supported_fields(PageUrl, site=site),
     )
 
     # the historical model skips the versioning manager, so the version is
@@ -139,6 +154,8 @@ def create_sitemap_page(apps, schema_editor):
         in_navigation=False,
         created_by="cms-migration",
         changed_by="cms-migration",
+        # cms 0044; the page URL is derived from this slug on publish
+        **_supported_fields(PageContent, slug=SITEMAP_SLUG),
     )
 
     # the historical model skips `Version.save()`, which numbers the version

@@ -219,10 +219,22 @@ class EditorPage:
 
         Without `cms_page`, the page tree has to consist of a single page.
         """
+        self.open_from_page_tree(cms_page)
+        # a draft opens in edit mode straight away
+        if "/preview/" in self.page.url:
+            self.start_editing()
+
+    def open_from_page_tree(self, cms_page: Page | None = None):
+        """
+        Open a page from the page tree: in edit mode if it's a draft, otherwise in
+        preview mode.
+
+        Without `cms_page`, the page tree has to consist of a single page.
+        """
         row = self.get_tree_row(cms_page) if cms_page else self.page
         # the menu with the page's status has a link to view it too
         row.locator(".cms-tree-item-preview .js-cms-pagetree-page-view").click()
-        self.start_editing()
+        self.page.wait_for_url(re.compile(r"/(edit|preview)/\d+/"))
 
     # -- Versions -------------------------------------------------------------------
 
@@ -284,12 +296,14 @@ class EditorPage:
 
     def open_alias(self, static_code: str):
         """
-        Open the preview of an alias, from the list of aliases in the toolbar.
+        Open the draft of an alias in edit mode, from the list of aliases in the
+        toolbar.
         """
         self.open_toolbar_menu_item(reverse("admin:djangocms_alias_alias_changelist"))
         aliases = self.page.frame_locator(".cms-sideframe-frame iframe")
         row = aliases.locator("#result_list tr").filter(has_text=static_code)
         row.locator("a:has(.cms-icon-view)").click()
+        self.page.wait_for_url("**/edit/**")
 
     def open_wizard(self) -> ModalForm:
         """

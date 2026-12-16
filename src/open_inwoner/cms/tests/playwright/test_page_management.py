@@ -1,5 +1,4 @@
 import re
-from unittest import expectedFailure
 
 from django.test import tag
 
@@ -44,7 +43,8 @@ class PageManagementTests(CMSAdminTests):
 
         subpage = PageContent.admin_manager.get(title="Afspraak maken").page
         self.assertEqual(subpage.get_parent_page(), self.homepage)
-        path = subpage.get_absolute_url("nl")
+        # a page has no URL of its own until it's published
+        path = "/afspraak-maken/"
         self.assertVisitorGets(404, path)
 
         self.page.open_page_tree()
@@ -70,9 +70,7 @@ class PageManagementTests(CMSAdminTests):
 
         # the wizard ends on the new page
         expect(self.page.page).to_have_title(re.compile(r"^Afspraak maken\b"))
-        path = PageContent.admin_manager.get(
-            title="Afspraak maken"
-        ).page.get_absolute_url("nl")
+        path = "/afspraak/"
         self.assertVisitorGets(404, path)
 
         self.page.publish()
@@ -106,10 +104,7 @@ class PageManagementTests(CMSAdminTests):
         self.assertVisitorGets(200, "/nieuw/")
         expect(self.visitor).to_have_title(re.compile(r"^Nieuwe titel\b"))
 
-    # Remove `expectedFailure` once django-cms is updated to a version with a fix for
-    # https://github.com/django-cms/django-cms/issues/9037: in 5.0.13 the changes are
-    # saved, but the modal turns blank and stays open.
-    @expectedFailure
+    # regression test for https://github.com/django-cms/django-cms/issues/9037
     def test_page_settings_modal_closes(self):
         self.page.goto(self.live_url("/"))
         self.page.start_editing()
