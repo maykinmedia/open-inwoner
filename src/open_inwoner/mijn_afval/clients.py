@@ -4,7 +4,7 @@ from ape_pie.client import APIClient
 from pydantic import ValidationError
 
 from .api_models import AfvalProfiel
-from .exceptions import MijnAfvalException
+from .exceptions import KlantNotFound, MijnAfvalException
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -32,7 +32,8 @@ class OpenAfvalAPIClient(APIClient):
             AfvalProfiel model instance
 
         Raises:
-            MijnAfvalException: On any API or validation error
+            KlantNotFound: If the API has no klant for the BSN (HTTP 404)
+            MijnAfvalException: On any other API or validation error
         """
         params = {}
         if adressen:
@@ -48,12 +49,22 @@ class OpenAfvalAPIClient(APIClient):
             response = self.get(f"afval-profiel/{bsn}/", params=params)
             response.raise_for_status()
         except requests.exceptions.HTTPError as exc:
-            status_code = exc.response.status_code
-            if status_code < 500:
-                logger.exception("Client error", status_code=status_code)
-            else:
-                logger.exception("Server error", status_code=status_code)
-            raise MijnAfvalException from exc
+            try:
+                body = exc.response.json()
+            except requests.exceptions.JSONDecodeError:
+                body = None
+
+            match exc.response.status_code, body:
+                case 404, {"code": "klant_not_found"}:
+                    logger.info("No klant found for BSN")
+                    raise KlantNotFound from exc
+                case status_code, details:
+                    logger.exception(
+                        "HTTP error when fetching Afval profiel",
+                        status_code=status_code,
+                        details=details,
+                    )
+                    raise MijnAfvalException from exc
         except requests.exceptions.RequestException as exc:
             logger.exception("Network error when fetching Afval profiel")
             raise MijnAfvalException from exc

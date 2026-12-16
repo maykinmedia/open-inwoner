@@ -5,7 +5,7 @@ from django.test import TestCase
 import requests
 
 from open_inwoner.mijn_afval.clients import OpenAfvalAPIClient
-from open_inwoner.mijn_afval.exceptions import MijnAfvalException
+from open_inwoner.mijn_afval.exceptions import KlantNotFound, MijnAfvalException
 
 
 class OpenAfvalClientTest(TestCase):
@@ -78,6 +78,51 @@ class OpenAfvalClientTest(TestCase):
         with patch.object(client, "get", return_value=mock_response):
             with self.assertRaises(MijnAfvalException):
                 client.get_afval_profiel(bsn="123456789")
+
+    def test_get_afval_profiel_klant_not_found(self):
+        client = OpenAfvalAPIClient(base_url="https://api.example.com")
+
+        mock_response = Mock()
+        mock_response.status_code = 404
+        mock_response.json.return_value = {
+            "type": "https://api.example.com/ref/fouten/NotFound/",
+            "code": "klant_not_found",
+            "title": "Niet gevonden.",
+            "status": 404,
+            "detail": "Klant niet gevonden",
+            "instance": "urn:uuid:7c5f6a3e-0f43-4d6b-9a52-1b6a1c0d8e21",
+        }
+        http_error = requests.exceptions.HTTPError("Not Found")
+        http_error.response = mock_response
+        mock_response.raise_for_status.side_effect = http_error
+
+        with patch.object(client, "get", return_value=mock_response):
+            with self.assertRaises(KlantNotFound):
+                client.get_afval_profiel(bsn="123456789")
+
+    def test_get_afval_profiel_other_404_is_not_klant_not_found(self):
+        client = OpenAfvalAPIClient(base_url="https://api.example.com")
+
+        for json_body in (
+            {"code": "not_found", "detail": "Niet gevonden."},
+            requests.exceptions.JSONDecodeError("Expecting value", "<html>", 0),
+        ):
+            with self.subTest(json_body=json_body):
+                mock_response = Mock()
+                mock_response.status_code = 404
+                if isinstance(json_body, Exception):
+                    mock_response.json.side_effect = json_body
+                else:
+                    mock_response.json.return_value = json_body
+                http_error = requests.exceptions.HTTPError("Not Found")
+                http_error.response = mock_response
+                mock_response.raise_for_status.side_effect = http_error
+
+                with patch.object(client, "get", return_value=mock_response):
+                    with self.assertRaises(MijnAfvalException) as ctx:
+                        client.get_afval_profiel(bsn="123456789")
+
+                self.assertNotIsInstance(ctx.exception, KlantNotFound)
 
     def test_get_afval_profiel_uses_correct_bsn_in_url(self):
         """
