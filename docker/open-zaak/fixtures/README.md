@@ -30,17 +30,23 @@ are for.
 - A citizen is the initiator, as a rol with betrokkeneType `natuurlijk_persoon`
   and their BSN.
 - A company is the initiator, as a rol with betrokkeneType
-  `niet_natuurlijk_persoon` with its RSIN (`innNnpId`) and KvK number. The stack
-  fetches eHerkenning cases by RSIN (`fetch_eherkenning_zaken_with_rsin` in
-  `docker/setup_configuration/data.yaml`), so the RSIN here must match the
-  `rsin` of the pre-registered users in
-  `docker/setup_configuration/fixtures/eherkenning.json`.
-- A branch is a second rol on the same case, the mede-initiator, with
-  betrokkeneType `vestiging` and its vestigingsnummer.
+  `niet_natuurlijk_persoon` with its RSIN (`innNnpId`) and KvK number.
+- A case for a branch is modelled the Open Zaak 1.20+ way: the same
+  `niet_natuurlijk_persoon` rol also carries the branch's `vestigingsNummer`.
+  There is no separate rol with betrokkeneType `vestiging`.
 
-A user logged in for a branch only gets the cases that have both the company's
-rol and a rol for that branch. A case that only a branch login sees is therefore
-not possible: a branch's cases are always a subset of the company's.
+The stack fetches eHerkenning cases with the Open Zaak 1.20 query parameters
+(`fetch_eherkenning_zaken_with_openzaak_120_params` in
+`docker/setup_configuration/fixtures/openzaak_config.json.j2`), which filter on
+`kvkNummer` and `vestigingsNummer`. Open Zaak applies all `rol__` filters in a
+request to one and the same rol, which is why both numbers have to be on a
+single rol. With the older parameters (`innNnpId` plus the `vestiging`
+betrokkeneType) a branch login would never match a case, because no rol can be
+both a `niet_natuurlijk_persoon` and a `vestiging`.
+
+A user logged in for the company gets every case with its KvK number. A user
+logged in for a branch only gets the cases whose rol also has that branch's
+vestigingsnummer, so a branch's cases are always a subset of the company's.
 
 Use `manage.py send_mock_notification` in Open Inwoner to post a notification
 for one of these cases; see `docker/setup_configuration/fixtures/README.md`.

@@ -2380,34 +2380,6 @@
   },
   {
     "model": "zaken.rol",
-    "pk": 11,
-    "fields": {
-      "_etag": "0150021b97450df689d6ea97be22310d",
-      "uuid": "5314c6e5-523a-4f93-9378-49075cd00011",
-      "zaak": 6,
-      "betrokkene": "",
-      "betrokkene_type": "vestiging",
-      "afwijkende_naam_betrokkene": "",
-      "_roltype_base_url": null,
-      "_roltype_relative_url": null,
-      "_roltype_url": null,
-      "_roltype": 2,
-      "omschrijving": "Mede-initiator",
-      "omschrijving_generiek": "mede_initiator",
-      "roltoelichting": "Mede-initiator (test data, seed_openzaak_fixtures.py)",
-      "registratiedatum": "2026-08-20T12:39:10.440Z",
-      "indicatie_machtiging": "",
-      "contactpersoon_rol_emailadres": "",
-      "contactpersoon_rol_functie": "",
-      "contactpersoon_rol_telefoonnummer": "",
-      "contactpersoon_rol_naam": "",
-      "authenticatie_context": null,
-      "begin_geldigheid": null,
-      "einde_geldigheid": null
-    }
-  },
-  {
-    "model": "zaken.rol",
     "pk": 7,
     "fields": {
       "_etag": "b60b63ed2436a367c5d9e8ed7f50ad00",
@@ -2423,34 +2395,6 @@
       "omschrijving": "Initiator",
       "omschrijving_generiek": "initiator",
       "roltoelichting": "Initiator (test data, seed_openzaak_fixtures.py)",
-      "registratiedatum": "2026-08-20T12:39:10.880Z",
-      "indicatie_machtiging": "",
-      "contactpersoon_rol_emailadres": "",
-      "contactpersoon_rol_functie": "",
-      "contactpersoon_rol_telefoonnummer": "",
-      "contactpersoon_rol_naam": "",
-      "authenticatie_context": null,
-      "begin_geldigheid": null,
-      "einde_geldigheid": null
-    }
-  },
-  {
-    "model": "zaken.rol",
-    "pk": 12,
-    "fields": {
-      "_etag": "b60b63ed2436a367c5d9e8ed7f50ad00",
-      "uuid": "4a10d3c5-f130-4175-a333-7e3f8d6f0012",
-      "zaak": 7,
-      "betrokkene": "",
-      "betrokkene_type": "vestiging",
-      "afwijkende_naam_betrokkene": "",
-      "_roltype_base_url": null,
-      "_roltype_relative_url": null,
-      "_roltype_url": null,
-      "_roltype": 2,
-      "omschrijving": "Mede-initiator",
-      "omschrijving_generiek": "mede_initiator",
-      "roltoelichting": "Mede-initiator (test data, seed_openzaak_fixtures.py)",
       "registratiedatum": "2026-08-20T12:39:10.880Z",
       "indicatie_machtiging": "",
       "contactpersoon_rol_emailadres": "",
@@ -2576,34 +2520,6 @@
   },
   {
     "model": "zaken.rol",
-    "pk": 17,
-    "fields": {
-      "_etag": "0150021b97450df689d6ea97be22310d",
-      "uuid": "5314c6e5-523a-4f93-9378-49075cd00017",
-      "zaak": 11,
-      "betrokkene": "",
-      "betrokkene_type": "vestiging",
-      "afwijkende_naam_betrokkene": "",
-      "_roltype_base_url": null,
-      "_roltype_relative_url": null,
-      "_roltype_url": null,
-      "_roltype": 2,
-      "omschrijving": "Mede-initiator",
-      "omschrijving_generiek": "mede_initiator",
-      "roltoelichting": "Mede-initiator (test data, seed_openzaak_fixtures.py)",
-      "registratiedatum": "2026-08-20T12:39:10.440Z",
-      "indicatie_machtiging": "",
-      "contactpersoon_rol_emailadres": "",
-      "contactpersoon_rol_functie": "",
-      "contactpersoon_rol_telefoonnummer": "",
-      "contactpersoon_rol_naam": "",
-      "authenticatie_context": null,
-      "begin_geldigheid": null,
-      "einde_geldigheid": null
-    }
-  },
-  {
-    "model": "zaken.rol",
     "pk": 18,
     "fields": {
       "_etag": "0150021b97450df689d6ea97be22310d",
@@ -2619,34 +2535,6 @@
       "omschrijving": "Initiator",
       "omschrijving_generiek": "initiator",
       "roltoelichting": "Initiator (test data, seed_openzaak_fixtures.py)",
-      "registratiedatum": "2026-08-20T12:39:10.440Z",
-      "indicatie_machtiging": "",
-      "contactpersoon_rol_emailadres": "",
-      "contactpersoon_rol_functie": "",
-      "contactpersoon_rol_telefoonnummer": "",
-      "contactpersoon_rol_naam": "",
-      "authenticatie_context": null,
-      "begin_geldigheid": null,
-      "einde_geldigheid": null
-    }
-  },
-  {
-    "model": "zaken.rol",
-    "pk": 19,
-    "fields": {
-      "_etag": "0150021b97450df689d6ea97be22310d",
-      "uuid": "5314c6e5-523a-4f93-9378-49075cd00019",
-      "zaak": 12,
-      "betrokkene": "",
-      "betrokkene_type": "vestiging",
-      "afwijkende_naam_betrokkene": "",
-      "_roltype_base_url": null,
-      "_roltype_relative_url": null,
-      "_roltype_url": null,
-      "_roltype": 2,
-      "omschrijving": "Mede-initiator",
-      "omschrijving_generiek": "mede_initiator",
-      "roltoelichting": "Mede-initiator (test data, seed_openzaak_fixtures.py)",
       "registratiedatum": "2026-08-20T12:39:10.440Z",
       "indicatie_machtiging": "",
       "contactpersoon_rol_emailadres": "",
@@ -2909,7 +2797,7 @@
       "inn_rechtsvorm": "",
       "bezoekadres": "",
       "kvk_nummer": "68750110",
-      "vestigings_nummer": ""
+      "vestigings_nummer": "000037178598"
     }
   },
   {
@@ -2925,7 +2813,7 @@
       "inn_rechtsvorm": "",
       "bezoekadres": "",
       "kvk_nummer": "68750110",
-      "vestigings_nummer": ""
+      "vestigings_nummer": "000037178598"
     }
   },
   {
@@ -2989,7 +2877,7 @@
       "inn_rechtsvorm": "",
       "bezoekadres": "",
       "kvk_nummer": "68750110",
-      "vestigings_nummer": ""
+      "vestigings_nummer": "000037178598"
     }
   },
   {
@@ -3005,7 +2893,7 @@
       "inn_rechtsvorm": "",
       "bezoekadres": "",
       "kvk_nummer": "68750110",
-      "vestigings_nummer": ""
+      "vestigings_nummer": "000037178601"
     }
   },
   {
@@ -3038,50 +2926,6 @@
       "bezoekadres": "",
       "kvk_nummer": "68727720",
       "vestigings_nummer": ""
-    }
-  },
-  {
-    "model": "zaken.vestiging",
-    "pk": 1,
-    "fields": {
-      "rol": 11,
-      "zaakobject": null,
-      "vestigings_nummer": "000037178598",
-      "handelsnaam": "[\"Test BV Donald\"]",
-      "kvk_nummer": "68750110"
-    }
-  },
-  {
-    "model": "zaken.vestiging",
-    "pk": 2,
-    "fields": {
-      "rol": 12,
-      "zaakobject": null,
-      "vestigings_nummer": "000037178598",
-      "handelsnaam": "[\"Test BV Donald\"]",
-      "kvk_nummer": "68750110"
-    }
-  },
-  {
-    "model": "zaken.vestiging",
-    "pk": 3,
-    "fields": {
-      "rol": 17,
-      "zaakobject": null,
-      "vestigings_nummer": "000037178598",
-      "handelsnaam": "[\"Test BV Donald\"]",
-      "kvk_nummer": "68750110"
-    }
-  },
-  {
-    "model": "zaken.vestiging",
-    "pk": 4,
-    "fields": {
-      "rol": 19,
-      "zaakobject": null,
-      "vestigings_nummer": "000037178601",
-      "handelsnaam": "[\"Test BV Donald Nevenvestiging\"]",
-      "kvk_nummer": "68750110"
     }
   }
 ]
