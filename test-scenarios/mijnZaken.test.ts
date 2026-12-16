@@ -49,6 +49,37 @@ async function navigateMijnZaken(page: Page, isMobile: boolean) {
   await expect(page).toHaveURL(`${base_url}/cases/`);
 }
 
+/**
+ * Opens the status filter and selects `filterOption`.
+ *
+ * The case list (including the filter bar) is loaded afterwards via htmx, so
+ * a click that comes too early gets lost. That is why we first wait until the
+ * list has loaded, and then retry opening the filter until the option is
+ * really visible.
+ */
+async function selectStatusFilter(
+  page: Page,
+  isMobile: boolean,
+  filterOption: StatusFilter
+) {
+  await expect(page.getByText('Gegevens zijn geladen.')).toBeAttached();
+
+  const openButton = isMobile
+    ? page.getByRole('button', { name: 'Filters' })
+    : page.getByRole('button', { name: 'Status' });
+  const option = page.getByText(filterOption, { exact: true });
+
+  await expect(async () => {
+    if (!(await option.isVisible())) {
+      await openButton.click();
+    }
+    await expect(option).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
+
+  await option.click();
+  await page.getByRole('button', { name: 'Toon resultaten' }).click();
+}
+
 for (const { name, user, vestiging } of scenarios) {
   test.describe(name, () => {
     test.use({ user, vestiging });
@@ -87,16 +118,7 @@ for (const { name, user, vestiging } of scenarios) {
         await navigateMijnZaken(page, isMobile);
 
         const mijnZakenText = page.getByText(`Mijn zaken (${expected.length})`);
-        /** On a small screen opens "Filters"
-         *  a panel where the statusoptions are instantly visible; on desktop viewport is "Status" a dropdown*/
-
-        if (isMobile) {
-          await page.getByRole('button', { name: 'Filters' }).click();
-        } else {
-          await page.getByRole('button', { name: 'Status' }).click();
-        }
-        await page.getByText(filterOption, { exact: true }).click();
-        await page.getByRole('button', { name: 'Toon resultaten' }).click();
+        await selectStatusFilter(page, isMobile, filterOption);
 
         const caseCards = page.getByRole('link', { name: 'Bekijk zaak' });
         await expect(caseCards).toHaveCount(expected.length);
