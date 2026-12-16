@@ -51,6 +51,7 @@ import './twofactor-sms';
 import { FileInput } from './form/FileInput';
 import { AdditionInput } from './form/AdditionInput';
 import { ToggleHide } from './card/ToggleHide';
+import { StartConversation } from './start-conversation';
 
 // eval() is problematic with CSP
 htmx.config.allowEval = false;
@@ -75,6 +76,7 @@ const elementWrappers = [
   [AdditionInput.selector, (elt) => new AdditionInput(elt)],
   [ToggleHide.selector, (elt) => new ToggleHide(elt)],
   [TabPanel.selector, (elt) => new TabPanel(elt)],
+  [StartConversation.selector, (elt) => new StartConversation(elt)],
   // add more when needed
 ];
 
