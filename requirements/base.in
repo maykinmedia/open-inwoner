@@ -60,9 +60,9 @@ django-structlog[celery]
 jinja2
 
 # django cms
-django-cms==5.0.13
+django-cms
 djangocms-versioning
-djangocms-alias<3
+djangocms-alias
 djangocms-link
 djangocms-picture
 # djangocms-video
