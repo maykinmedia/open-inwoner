@@ -1,10 +1,10 @@
 // Preact Component
 export { default as Accordion } from './Accordion';
 
-// Types
-export type { IAccordionProps } from './Accordion';
+// Schema
+export * from './schema';
 
-// Constants
+// Types and web component definition
 export * from './constants';
 
 // Factory

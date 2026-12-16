@@ -11,34 +11,11 @@ import {
 } from '@utrecht/component-library-react/dist';
 import { usePropsOrScriptData } from '@react/lib/json';
 import { AnyComponent as AC } from 'preact';
+import type { TableComponentProps } from './constants';
+import { TableDataSchema } from './schema';
 import './Table.scss';
 
-export interface ITableColumn {
-  header: string;
-  key: string;
-  scope?: 'col' | 'colgroup' | 'row' | 'rowgroup'; // Optional scope, defaults to 'col'
-}
-
-export interface ITableRowProps {
-  caption?: string;
-  columns?: ITableColumn[];
-  rows?: Array<Record<string, string>>;
-  footerRow?: Record<string, string>;
-  footerColSpan?: number;
-  emptyStateMessage?: string; // Message when no data available
-}
-
-export interface ITableProps {
-  jsonScriptId?: string;
-  caption?: string;
-  columns?: ITableColumn[];
-  rows?: Array<Record<string, string>>;
-  footerRow?: Record<string, string>;
-  footerColSpan?: number;
-  emptyStateMessage?: string; // Message when no data available
-}
-
-const Table: AC<ITableProps> = ({
+const Table: AC<TableComponentProps> = ({
   jsonScriptId,
   caption,
   columns,
@@ -49,15 +26,16 @@ const Table: AC<ITableProps> = ({
 }) => {
   if (!jsonScriptId && !rows) return <></>;
 
-  const data = usePropsOrScriptData<ITableRowProps>(
+  const data = usePropsOrScriptData(
     { caption, columns, rows, footerRow, footerColSpan, emptyStateMessage },
-    jsonScriptId
+    jsonScriptId,
+    { schema: TableDataSchema, componentName: 'oip-table' }
   );
+  if (!data) return <></>;
 
-  if (!data?.columns) return <></>;
-
-  // Convert footerColSpan to number and trim accidental whitespace (it comes as string from JSON)
-  const colSpanValue = data.footerColSpan || 1;
+  // Not strict, invalid data arrives unparsed: keep the fallbacks
+  if (!data.columns) return <></>;
+  const colSpanValue = data.footerColSpan ?? 1;
 
   const isEmpty = !data.rows || data.rows.length === 0;
 

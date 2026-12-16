@@ -7,7 +7,15 @@ from django.core.files.base import ContentFile
 from django.urls import reverse
 
 from furl import furl
-from playwright.sync_api import Browser, BrowserContext, Playwright, sync_playwright
+from playwright.sync_api import (
+    Browser,
+    BrowserContext,
+    Page,
+    Playwright,
+    Route,
+    expect,
+    sync_playwright,
+)
 
 from open_inwoner.accounts.models import User
 from open_inwoner.configurations.choices import CustomFontName
@@ -43,6 +51,10 @@ document.addEventListener("securitypolicyviolation", (event) => {
     });
 });
 """
+
+
+# prefix of the errors for invalid web component props (WebComponentPropsError)
+WEB_COMPONENT_PROPS_ERROR_PREFIX = "[web-component:"
 
 
 def get_driver_name() -> str:
@@ -183,6 +195,61 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
         context.add_init_script(CSP_VIOLATION_LISTENER)
 
         return context
+
+    def get_web_component_props_errors(self, page: Page) -> tuple[list[str], list[str]]:
+        """
+        Return the errors for invalid web component props on the page, as
+        (thrown, logged).
+
+        With the FRONTEND_STRICT_VALIDATION setting on, invalid props throw an
+        uncaught error; with it off, they are logged with console.error and the
+        component renders anyway.
+
+        Reads the errors and console messages Playwright keeps for the page (up
+        to the last 200 of each).
+        """
+        thrown = [
+            error.message
+            for error in page.page_errors()
+            if WEB_COMPONENT_PROPS_ERROR_PREFIX in error.message
+        ]
+        logged = [
+            message.text
+            for message in page.console_messages()
+            if message.type == "error"
+            and WEB_COMPONENT_PROPS_ERROR_PREFIX in message.text
+        ]
+        return thrown, logged
+
+    def wait_for_web_components(self, page: Page) -> None:
+        """
+        Wait until the loader is done with every web component on the page.
+
+        The loader marks each element `wc-loading` while it loads its component,
+        and `wc-loaded` (or `wc-error`) once it is registered and rendered. It
+        starts when the page's scripts run, so before the `load` event.
+        """
+        page.wait_for_load_state("load")
+        expect(page.locator(".wc-loading")).to_have_count(0)
+
+    def replace_html(self, page: Page, url: str, old: str, new: str) -> None:
+        """
+        Replace `old` by `new` in the HTML of `url`, before the browser parses
+        it. Call it before page.goto(url).
+
+        Use it to render what the server can't be made to render, such as
+        invalid web component props as a template bug would render them. Fails
+        when `old` isn't in the HTML, so a template change can't make a test
+        silently test nothing. Only replaces the first occurrence.
+        """
+
+        def handle(route: Route):
+            response = route.fetch()
+            html = response.text()
+            self.assertIn(old, html)
+            route.fulfill(response=response, body=html.replace(old, new, 1))
+
+        page.route(url, handle)
 
     def _record_csp_violation(self, violation: dict[str, str]) -> None:
         # the listener also runs in third party frames, which have their own policy
