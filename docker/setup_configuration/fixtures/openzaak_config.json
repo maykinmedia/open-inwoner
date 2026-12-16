@@ -10,7 +10,7 @@
       "ztc_service": ["catalogi-test"],
       "form_service": null,
       "fetch_eherkenning_zaken_with_rsin": true,
-      "fetch_eherkenning_zaken_with_openzaak_120_params": false,
+      "fetch_eherkenning_zaken_with_openzaak_120_params": true,
       "fetch_rollen_with_betrokkene_type": false,
       "cache_zaken_timeout": 300,
       "cache_catalogi_timeout": 86400,
