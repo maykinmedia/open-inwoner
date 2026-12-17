@@ -1,5 +1,4 @@
 import { test as base, expect, type Page } from '@playwright/test';
-const base_url = 'http://localhost:9000/';
 
 export type StatusFilter =
   'Openstaande formulieren' | 'Lopende zaken' | 'Afgeronde zaken';
@@ -11,6 +10,7 @@ export type LoginMethod = 'digid' | 'eherkenning';
 export type TestUser = {
   username: string;
   password: string;
+  label: string;
   loginMethod: LoginMethod;
   /** Cases you see when logging in without a branch (or with a fixed one). */
   expectedCases: ExpectedCases;
@@ -25,6 +25,7 @@ export const testUsers = {
   bsn: {
     username: 'bsn',
     password: 'bsn',
+    label: 'login met bsn (DigiD)',
     loginMethod: 'digid',
     expectedCases: {
       'Openstaande formulieren': [],
@@ -36,6 +37,7 @@ export const testUsers = {
   kvk: {
     username: 'kvk',
     password: 'kvk',
+    label: 'login met kvk als rechtspersoon (Eherkenning)',
     loginMethod: 'eherkenning',
     expectedCases: {
       'Openstaande formulieren': [],
@@ -71,6 +73,7 @@ export const testUsers = {
   vestiging: {
     username: 'vestiging',
     password: 'vestiging',
+    label: 'kvk met vestiging (eHerkenning)',
     loginMethod: 'eherkenning',
     // TODO(bug vestiging-zaken): see the explanation at `kvk.vestigingen`.
     expectedCases: {
@@ -106,13 +109,13 @@ export async function loginWithDigiD(
   username: string,
   password: string
 ) {
-  await page.goto(`${base_url}accounts/login/`);
+  await page.goto(`/accounts/login/`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Log in met DigiD' }).click();
 
   await fillKeycloakForm(page, username, password);
   await page.waitForLoadState('networkidle');
-  await expect(page).toHaveURL(base_url);
+  await expect(page).toHaveURL('/');
 }
 
 /**
@@ -126,7 +129,7 @@ export async function loginWithEherkenning(
   password: string,
   vestiging?: string
 ) {
-  await page.goto(`${base_url}accounts/login/`);
+  await page.goto(`/accounts/login/`);
   await page.waitForLoadState('networkidle');
   await page.getByText('Zakelijk').click();
   await page.getByRole('link', { name: 'Inloggen met Eherkenning' }).click();
@@ -140,7 +143,7 @@ export async function loginWithEherkenning(
     await chooseBranch(page, vestiging);
   }
 
-  await expect(page).toHaveURL(base_url);
+  await expect(page).toHaveURL('/');
 }
 
 /** On a small screen the navigation links are behind the "Menu" button. */
