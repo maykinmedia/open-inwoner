@@ -12,11 +12,10 @@ from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
 import structlog
-from aldryn_apphooks_config.mixins import AppConfigMixin
 from view_breadcrumbs import BaseBreadcrumbMixin
 from zgw_consumers.client import build_client as build_zgw_client
 
-from open_inwoner.utils.views import get_cms_page_title
+from open_inwoner.utils.views import CommonPageMixin, get_cms_page_title
 
 from .api_models import AfvalProfiel
 from .clients import OpenAfvalAPIClient
@@ -27,7 +26,7 @@ logger = structlog.stdlib.get_logger(__name__)
 
 
 class AfvalProfielView(
-    LoginRequiredMixin, BaseBreadcrumbMixin, AppConfigMixin, TemplateView
+    LoginRequiredMixin, CommonPageMixin, BaseBreadcrumbMixin, TemplateView
 ):
     template_name = "pages/mijn_afval/afval-profiel.html"
 
@@ -51,16 +50,6 @@ class AfvalProfielView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        # check for apphook config in case it is manually deleted (defensive)
-        page_heading = self.config.page_heading if self.config else _("Mijn Afval")
-        page_description = self.config.page_description if self.config else ""
-
-        context.update(
-            {
-                "page_heading": page_heading,
-                "page_description": page_description,
-            }
-        )
         if not self.request.user.bsn:
             messages.info(
                 self.request,

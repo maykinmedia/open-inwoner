@@ -12,4 +12,5 @@ urlpatterns = [
     path("faq/", include("open_inwoner.cms.faq.urls")),
     path("sitemap/", include("open_inwoner.cms.sitemap.urls")),
     path("openklant/", include("open_inwoner.openklant.urls")),
+    path("mijn_afval/", include("open_inwoner.mijn_afval.urls")),
 ] + root_urlpatterns
