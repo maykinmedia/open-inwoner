@@ -1,6 +1,6 @@
-{% load i18n %}
+{% load i18n form_tags %}
 
-<div class="conversation-form">
+{% render_form form=form method="POST" id="start-conversation-form" extra_classes="conversation-form" spaceless=True enctype="multipart/form-data"%}
     <div class="conversation-form__subject">
         <oip-form-field-label label="{% trans 'Onderwerp' %}"></oip-form-field-label>
         <oip-select name="conversation-subject" options-id="conversation-subject"></oip-select>
@@ -17,7 +17,7 @@
         <nl-paragraph>{% trans "Upload pdf, png, gif of jpg bestanden van maximaal 50 MB." %}</nl-paragraph>
         <oip-file-input name="document" accept=".pdf,.png,.gif,.jpg,.jpeg"></oip-file-input>
     </div>
-</div>
+{% endrender_form %}
 
 
 
