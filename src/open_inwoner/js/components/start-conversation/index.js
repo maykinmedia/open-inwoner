@@ -15,6 +15,8 @@ export class StartConversation {
 
     this.panel.hidden = false;
     this.node.hidden = true;
+
+    this.panel.querySelector('oip-select select')?.focus();
   }
 }
 
