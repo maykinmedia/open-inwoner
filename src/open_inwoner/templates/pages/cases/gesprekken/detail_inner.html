@@ -1,0 +1,25 @@
+{% load i18n grid_tags gesprekken_tags %}
+{% comment %}
+    The gesprek, swapped into #gesprek-detail after a reply (htmx).
+    Data: a GesprekWeergave (open_inwoner/gesprekken/view_models.py) in #gesprek-data,
+    rendered by <oip-chat-dialog>, including the status and the reply form.
+{% endcomment %}
+{% render_grid %}
+    {% render_column span=12 %}
+        <nl-paragraph><a href="{{ gesprek.zaak.url }}">{% trans "Terug" %}</a></nl-paragraph>
+        <h1 class="utrecht-heading-1" id="title">{{ gesprek.zaak.title }}</h1>
+    {% endrender_column %}
+    {% render_column start=1 span=8 %}
+        {# The script tag must come before the component: it reads the data on connect. #}
+        {{ gesprek|msgspec_json_script:"gesprek-data" }}
+        <oip-chat-dialog
+            json-script-id="gesprek-data"
+            form-action="{{ hxpost_gesprek_reply_action }}"
+            form-target="#gesprek-detail"
+            csrf-token="{{ csrf_token }}"
+            accept=".gif,.jpeg,.jpg,.pdf,.png"
+            form-error="{{ form.text.errors|join:' ' }} {{ form.file.errors|join:' ' }}"
+            form-value="{{ form.text.value|default:'' }}"
+        ></oip-chat-dialog>
+    {% endrender_column %}
+{% endrender_grid %}
