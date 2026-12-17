@@ -352,7 +352,7 @@ jobs:
         run: |
           npx playwright install --with-deps firefox chromium
 
-      - name: Resolve the Keycloak hostname
+      - name: Make the Keycloak hostname resovable
         run: echo '127.0.0.1 keycloak.open-inwoner.local' | sudo tee -a /etc/hosts
 
       - name: Run e2e-tests
