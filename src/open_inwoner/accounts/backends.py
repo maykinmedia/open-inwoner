@@ -129,6 +129,7 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
             # TODO verify we want unusable_password
             existing_user.set_unusable_password()
             existing_user.save()
+            existing_user.sync_digital_addresses_login_type()
             # Ensure `make_user_staff` is used
             self.update_user(existing_user, claims)
             return existing_user
@@ -148,6 +149,11 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
             # Saving after using `set_unusable_password` is required, otherwise the user
             # will not actually be authenticated, see: https://taiga.maykinmedia.nl/project/open-inwoner/issue/2101
             user.save()
+            # Create the standard email DigitalAddress (which the profile page
+            # and OpenKlant sync read from). Placeholder emails are skipped, so
+            # they are never pushed to OpenKlant.
+            if user.has_usable_email:
+                user.update_email(user.email)
 
             return user
 
@@ -158,6 +164,17 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
         if not unique_id:
             return self.UserModel.objects.none()
         return self.UserModel.objects.filter(**{"oidc_id__iexact": unique_id})
+
+    def update_user(self, user, claims):
+        # The library writes the mapped claims (by default including the email)
+        # directly onto the user on every login, which would leave the standard
+        # email DigitalAddress (read by the profile page and the OpenKlant
+        # sync) behind. Placeholder emails are not written to it.
+        old_email = user.email
+        user = super().update_user(user, claims)
+        if user.email != old_email and user.has_usable_email:
+            user.update_email(user.email)
+        return user
 
 
 class DigiDOIDCBackend(LogMixin, OIDCAuthenticationBackend):
