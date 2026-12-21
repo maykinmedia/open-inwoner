@@ -113,6 +113,18 @@ export const NoLabel: Story = {
   ),
 };
 
+export const NoStatus: Story = {
+  name: 'No Status',
+  args: factoryAction({ label: 'Bekijk actie', status: undefined }),
+  render: (args) => (
+    <oip-action
+      action-url={args.actionUrl}
+      message={args.message}
+      label={args.label}
+    />
+  ),
+};
+
 export const AsWebComponent: Story = {
   name: 'As Web Component',
   args: factoryAction(),

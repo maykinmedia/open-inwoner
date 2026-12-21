@@ -1,17 +1,16 @@
 import { ActionSingle } from '@gemeente-denhaag/action';
 import { StatusBadge } from '@utrecht/component-library-react';
 import { AnyComponent as AC } from 'preact';
-import './Action.scss';
 
-export type ActionStatus = 'info' | 'warning' | 'failure' | 'success';
+const STATUSES = ['info', 'warning', 'failure', 'success'] as const;
 
-const STATUSES: ActionStatus[] = ['info', 'warning', 'failure', 'success'];
+export type ActionStatus = (typeof STATUSES)[number];
 
 const toStatus = (value?: string): ActionStatus =>
   STATUSES.includes(value as ActionStatus) ? (value as ActionStatus) : 'info';
 
-const BADGE_STATUS: Record<ActionStatus, string | undefined> = {
-  info: undefined,
+const BADGE_STATUS: Record<ActionStatus, string> = {
+  info: 'neutral',
   warning: 'warning',
   failure: 'danger',
   success: 'success',
@@ -31,7 +30,7 @@ const Action: AC<IActionProps> = ({ actionUrl, message, label, status }) => {
 
   return (
     <ActionSingle link={actionUrl} details={badge}>
-      <span className="denhaag-action__content--oip-message">{message}</span>
+      <strong>{message}</strong>
     </ActionSingle>
   );
 };

@@ -1,34 +1,3 @@
 @use '@gemeente-denhaag/action/index.css';
 @use '@utrecht/status-badge-css/dist/index.css' as status-badge;
-
-oip-action:first-of-type {
-  border-top: var(--denhaag-action-border-width)
-    var(--denhaag-action-border-style) var(--denhaag-action-border-color);
-}
-
-.denhaag-action {
-  border-left: none !important;
-  border-right: none !important;
-  font-size: 14px;
-  font-family: var(--oip-typography-sans-serif-font-family);
-  text-decoration: none;
-
-  // Use browser default focus-state until there is a design for it.
-  &:focus {
-    outline: revert !important;
-  }
-
-  &__actions .button {
-    height: fit-content;
-  }
-
-  // Make sure the icon is 16px/16px (only the width has a design token).
-  &__link-icon {
-    height: var(--denhaag-action-link-icon-width);
-  }
-
-  &__content--oip-message {
-    font-weight: bold;
-    color: var(--oip-color-fg-heading);
-  }
-}
+@use '@nl-design-system-candidate/link-css/link.scss';
