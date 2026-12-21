@@ -27,6 +27,7 @@ def collect_notifications_about_expiring_actions() -> list[dict]:
         plans_notifications=True,
         actions__end_date=today,
         actions__status__in=[StatusChoices.open, StatusChoices.approval],
+        actions__is_deleted=False,
     ).distinct()
 
     notifications = [
@@ -36,6 +37,8 @@ def collect_notifications_about_expiring_actions() -> list[dict]:
                 Action.objects.filter(
                     is_for=receiver,
                     end_date=today,
+                    status__in=[StatusChoices.open, StatusChoices.approval],
+                    is_deleted=False,
                 ).values_list("id", flat=True)
             ),
         )

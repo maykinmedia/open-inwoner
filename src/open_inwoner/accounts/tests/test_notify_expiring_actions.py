@@ -96,3 +96,38 @@ class ExpiringActionsNotificationTest(TestCase):
         schedule_user_notifications.delay(notify_about="actions", channel="email")
 
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_no_email_about_deleted_action(self):
+        ActionFactory(end_date=date.today(), status=StatusChoices.open, is_deleted=True)
+
+        schedule_user_notifications.delay(notify_about="actions", channel="email")
+
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_only_active_action_collected_for_user_with_deleted_action(self):
+        user = UserFactory()
+        active = ActionFactory(
+            end_date=date.today(),
+            status=StatusChoices.open,
+            created_by=user,
+            is_for=user,
+        )
+
+        for status, is_deleted in [
+            (StatusChoices.open, True),
+            (StatusChoices.closed, False),
+        ]:
+            with self.subTest(status=status, is_deleted=is_deleted):
+                ActionFactory(
+                    end_date=date.today(),
+                    status=status,
+                    created_by=user,
+                    is_for=user,
+                    is_deleted=is_deleted,
+                )
+
+                notifications = collect_notifications_about_expiring_actions()
+
+                self.assertEqual(
+                    notifications, [{"receiver_id": user.pk, "object_ids": [active.pk]}]
+                )
