@@ -1,0 +1,1 @@
+Gebruikers ontvangen geen e-mailnotificaties meer over verwijderde acties die op die dag verlopen. Ook afgeronde acties worden niet meer in deze e-mail genoemd.
