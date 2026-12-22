@@ -47,12 +47,10 @@ describe('Action', () => {
     );
   });
 
-  it('renders message with correct CSS class', () => {
+  it('renders the message in a strong element', () => {
     const action = factoryAction({ message: 'Test bericht' });
     render(<Action {...action} />);
-    expect(screen.getByText(/Test bericht/)).toHaveClass(
-      'denhaag-action__content--oip-message'
-    );
+    expect(screen.getByText(/Test bericht/).tagName).toBe('STRONG');
   });
 
   it('renders label with the class of its status', () => {
