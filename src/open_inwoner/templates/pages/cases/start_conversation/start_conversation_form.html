@@ -1,26 +1,22 @@
 {% load i18n form_tags %}
 
-{% render_form form=form method="POST" id="start-conversation-form" extra_classes="conversation-form" spaceless=True enctype="multipart/form-data"%}
+{% render_form form=form method="POST" id="gesprek-start" hxencoding="multipart/form-data" hxpost=hxpost_gesprek_start_action hxtarget="#gesprek-start-form" %}
     <div class="conversation-form__subject">
         <oip-form-field-label label="{% trans 'Onderwerp' %}"></oip-form-field-label>
-        <oip-select name="conversation-subject" options-id="conversation-subject"></oip-select>
+        {{ gesprek_start_form.subject_options|json_script:"conversation-subject" }}
+        <oip-select name="{{ gesprek_start_form.subject.html_name }}" options-id="conversation-subject" required></oip-select>
     </div>
 
     <div class="conversation-form__question">
-        <oip-form-field-label label="{% trans 'Vraag of opmerking' %}"></oip-form-field-label>
-        <oip-textarea id="conversation-question" name="question" rows="4" max-length="250"></oip-textarea>
-        <nl-paragraph>{% trans "U kunt maximaal 250 karakters typen" %}</nl-paragraph>
+        <oip-form-field-label label="{{ gesprek_start_form.text.label }}"></oip-form-field-label>
+        <oip-textarea id="id_text" name="text" rows="4" max-length="250" required></oip-textarea>
+        <nl-paragraph>{{ gesprek_start_form.text.help_text }}</nl-paragraph>
     </div>
 
     <div class="conversation-form__document">
-        <oip-form-field-label label="{% trans 'Document toevoegen (optioneel)' %}"></oip-form-field-label>
-        <nl-paragraph>{% trans "Upload pdf, png, gif of jpg bestanden van maximaal 50 MB." %}</nl-paragraph>
-        <oip-file-input name="document" accept=".pdf,.png,.gif,.jpg,.jpeg"></oip-file-input>
+        <oip-form-field-label label="{{ gesprek_start_form.file.label }}"></oip-form-field-label>
+        <nl-paragraph>{{ gesprek_start_form.file.help_text }}</nl-paragraph>
+        <oip-file-input name="file" accept=".gif,.jpeg,.jpg,.pdf,.png"></oip-file-input>
     </div>
+         <nl-button type="submit" label="{% trans 'Start gesprek' %}" purpose="primary" class="start-conversation__submit"></nl-button>
 {% endrender_form %}
-
-
-
-<script id="conversation-subject" type="application/json">
-  [{"value": "aanvraag", "label": "Aanvraag"}, {"value": "klacht", "label": "Klacht"}]
-</script>

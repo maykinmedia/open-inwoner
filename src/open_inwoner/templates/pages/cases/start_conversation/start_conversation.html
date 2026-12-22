@@ -5,13 +5,14 @@
     <div class="start-conversation__intro">
         <nl-heading level="2">{% trans "Wilt u een gesprek starten?" %}</nl-heading>
         <nl-paragraph>
-            {% trans "Heeft u een vraag over een zaak of wilt u hier verder over praten? Start dan een gesprek met een van onze medewerkers. We streven ernaar binnen 24 uur antwoord te geven." %}
+            {% blocktrans trimmed %}
+            Heeft u een vraag over een zaak of wilt u hier verder over praten? Start dan een gesprek met een van onze medewerkers. We streven ernaar binnen 24 uur antwoord te geven.
+            {% endblocktrans %}
         </nl-paragraph>
     </div>
 
     <div class="start-conversation__form" data-start-conversation-panel hidden>
         {% include "pages/cases/start_conversation/start_conversation_form.html" %}
-        <nl-button label="{% trans 'Start gesprek' %}" purpose="primary" class="start-conversation__submit"></nl-button>
     </div>
 
     <nl-button label="{% trans 'Gesprek starten' %}" purpose="primary" class="start-conversation__toggle" class-name="nl-button--bordered" data-start-conversation-toggle></nl-button>

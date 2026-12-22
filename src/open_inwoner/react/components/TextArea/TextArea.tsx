@@ -3,17 +3,20 @@ import { AnyComponent as AC } from 'preact';
 import '@utrecht/textarea-css/dist/index.css';
 import './TextArea.scss';
 
+const toBoolean = (value?: boolean | string) =>
+  value === true || value === '' || value === 'true';
+
 export interface ITextareaProps {
   id?: string;
   name?: string;
   rows?: number;
   maxLength?: number;
-  required?: boolean;
-  disabled?: boolean;
-  invalid?: boolean;
+  required?: boolean | string;
+  disabled?: boolean | string;
+  invalid?: boolean | string;
   spellcheck?: boolean;
   placeholder?: string;
-  readOnly?: boolean;
+  readOnly?: boolean | string;
 }
 
 const TextareaField: AC<ITextareaProps> = ({
@@ -33,12 +36,12 @@ const TextareaField: AC<ITextareaProps> = ({
     name={name}
     rows={rows}
     maxLength={maxLength}
-    inputRequired={required}
-    disabled={disabled}
-    invalid={invalid}
+    required={toBoolean(required)}
+    disabled={toBoolean(disabled)}
+    invalid={toBoolean(invalid)}
     spellcheck={spellcheck}
     placeholder={placeholder}
-    readOnly={readOnly}
+    readOnly={toBoolean(readOnly)}
   />
 );
 
