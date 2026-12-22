@@ -1,6 +1,9 @@
 import os
+import zipfile
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.files.base import ContentFile
@@ -49,6 +52,27 @@ def get_driver_name() -> str:
     return os.environ.get("E2E_DRIVER", BROWSER_DEFAULT)
 
 
+def merge_traces(traces: list[Path], target: Path) -> None:
+    """
+    Combine the traces of several browser contexts into a single trace file.
+
+    Playwright records a trace per context. The trace viewer shows all contexts in a
+    file on one timeline, if their `trace.*` entries have distinct prefixes. This uses
+    the same names as Playwright's own (JavaScript) test runner: `0-trace.trace` etc.
+    """
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as merged:
+        seen = set()
+        for i, trace in enumerate(traces):
+            with zipfile.ZipFile(trace) as source:
+                for entry in source.namelist():
+                    name = f"{i}-{entry}" if entry.startswith("trace.") else entry
+                    # contexts share resources, such as the sources of the test
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    merged.writestr(name, source.read(entry))
+
+
 @temp_media_root()
 class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
     """
@@ -58,7 +82,8 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
 
     to set the browser define E2E_DRIVER environment variable, with a value from the BROWSER_DRIVERS dictionary above.
 
-    traces are saved automatically for every test to PLAYWRIGHT_TRACE_DIR (default: /tmp/playwright-traces/).
+    a trace is saved automatically for every test to PLAYWRIGHT_TRACE_DIR (default: test-results/ in the
+    repository root), which includes all contexts of the test.
     view them with: playwright show-trace <path-to-trace.zip>
 
     usage:
@@ -110,7 +135,7 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
     ignored_csp_violation_sources: tuple[str, ...] = ("/static/cms/js/",)
 
     _old_async_unsafe: str
-    _traced_contexts: list[BrowserContext]
+    _traced_contexts: list[tuple[str, BrowserContext]]
     _csp_violations: list[dict[str, str]]
 
     @classmethod
@@ -163,17 +188,20 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
         self._csp_violations = []
         os.makedirs(PLAYWRIGHT_TRACE_DIR, exist_ok=True)
 
-    def get_context(self, **kwargs) -> BrowserContext:
+    def get_context(self, *, name: str = "", **kwargs) -> BrowserContext:
         """
         Create a new browser context with tracing and video recording enabled.
 
         Use this instead of self.browser.new_context() so that a trace and
         video are automatically saved to PLAYWRIGHT_TRACE_DIR on tearDown.
+
+        A test has a single trace with all of its contexts, but a video per page. Pass
+        a `name` in tests with several contexts, to tell their videos apart.
         """
         kwargs.setdefault("record_video_dir", PLAYWRIGHT_TRACE_DIR)
         context = self.browser.new_context(**kwargs)
         context.tracing.start(screenshots=True, snapshots=True, sources=True)
-        self._traced_contexts.append(context)
+        self._traced_contexts.append((name, context))
 
         # playwright sets attributes on the callback, so it can't be a (bound) method
         context.expose_function(
@@ -210,11 +238,23 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
     def tearDown(self):
         test_id = f"{self.__class__.__name__}.{self._testMethodName}"
 
-        for i, context in enumerate(self._traced_contexts):
-            suffix = f"_{i}" if i > 0 else ""
-            artifact_base = os.path.join(PLAYWRIGHT_TRACE_DIR, f"{test_id}{suffix}")
+        # a trace can only be merged once complete, so write those per context elsewhere
+        with TemporaryDirectory() as tmp_dir:
+            traces = []
+            for i, (_, context) in enumerate(self._traced_contexts):
+                trace = Path(tmp_dir) / f"{i}.zip"
+                context.tracing.stop(path=trace)
+                traces.append(trace)
+            if traces:
+                merge_traces(traces, Path(PLAYWRIGHT_TRACE_DIR) / f"{test_id}.zip")
 
-            context.tracing.stop(path=f"{artifact_base}.zip")
+        name_counts = Counter()
+        for i, (name, context) in enumerate(self._traced_contexts):
+            # number the contexts without a name, or with one that was used before
+            number = name_counts[name] if name else i
+            name_counts[name] += 1
+            suffix = (f"_{name}" if name else "") + (f"_{number}" if number else "")
+            video_base = os.path.join(PLAYWRIGHT_TRACE_DIR, f"{test_id}{suffix}")
 
             # Playwright names recorded videos with a random hash and only
             # finalizes them once the context is closed (otherwise the .webm is
@@ -228,7 +268,7 @@ class PlaywrightSyncLiveServerTestCase(StaticLiveServerTestCase):
                 try:
                     # save_as copies (rather than moves) the recording, so delete
                     # the original random-hash file afterwards to avoid a duplicate.
-                    video.save_as(f"{artifact_base}{video_suffix}.webm")
+                    video.save_as(f"{video_base}{video_suffix}.webm")
                     video.delete()
                 except Exception:  # best-effort; never fail a test on artifacts
                     pass

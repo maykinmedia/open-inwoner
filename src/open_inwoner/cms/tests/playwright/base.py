@@ -3,10 +3,10 @@ from django.urls import clear_url_caches
 
 from cms.appresolver import clear_app_resolvers
 from maykin_2fa.test import disable_admin_mfa
-from playwright.sync_api import Page as BrowserPage
 
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.tests import cms_tools
+from open_inwoner.cms.tests.playwright.pages import EditorPage
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.utils.test import ClearCachesMixin
 from open_inwoner.utils.tests.playwright import PlaywrightSyncLiveServerTestCase
@@ -19,7 +19,7 @@ class CMSAdminTests(ClearCachesMixin, PlaywrightSyncLiveServerTestCase):
     Base class for browser tests that use the CMS the way an editor does: through
     the admin, the toolbar and the structure board.
 
-    See `open_inwoner.cms.tests.playwright.utils` for helpers to do so.
+    See `open_inwoner.cms.tests.playwright.pages` for the page objects to do so.
     """
 
     # the admin index groups editors navigate by (not loaded on migrate in CI)
@@ -41,9 +41,9 @@ class CMSAdminTests(ClearCachesMixin, PlaywrightSyncLiveServerTestCase):
         config.cookie_info_text = ""
         config.save()
 
-    def log_in_to_admin(self, page: BrowserPage):
-        page.goto(self.live_reverse("admin:login"))
-        page.locator("input[name='auth-username']").fill(self.user.email)
-        page.locator("input[name='auth-password']").fill("secret")
-        page.locator("input[name='auth-password']").press("Enter")
-        page.wait_for_url(self.live_reverse("admin:index"))
+    def log_in_to_admin(self, editor: EditorPage):
+        editor.goto(self.live_reverse("admin:login"))
+        editor.page.locator("input[name='auth-username']").fill(self.user.email)
+        editor.page.locator("input[name='auth-password']").fill("secret")
+        editor.page.locator("input[name='auth-password']").press("Enter")
+        editor.page.wait_for_url(self.live_reverse("admin:index"))

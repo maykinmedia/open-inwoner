@@ -29,8 +29,25 @@ and::
     $ cov_runtests src && chromium htmlcov/index.html
 
 
-OIDC login end-to-end tests
-===========================
+End-to-end tests
+================
+
+The end-to-end tests use Playwright to drive a real browser, and are tagged ``e2e``.
+Install the browsers with ``playwright install`` and run the tests with::
+
+    $ python src/manage.py test src --tag=e2e
+
+They run in Chromium by default. Set the ``E2E_DRIVER`` environment variable to
+``firefox``, ``webkit`` or ``msedge`` to use another browser.
+
+A trace and video of every test are saved to ``test-results/``, or to the directory
+in the ``PLAYWRIGHT_TRACE_DIR`` environment variable. To view a trace::
+
+    $ playwright show-trace test-results/<test>.zip
+
+
+OIDC login
+----------
 
 The OIDC login flows are covered by Playwright end-to-end tests
 (``open_inwoner.accounts.tests.test_oidc_login_e2e``) that drive a real browser
@@ -62,6 +79,24 @@ matrix leg: that leg boots Keycloak, while the other browsers exclude the
 ``keycloak`` tag. The authorization-code flow relies on cross-origin cookies that
 Firefox, WebKit and Edge drop by default over plain-HTTP ``localhost``, so running
 it there tests browser cookie policy rather than our code.
+
+
+CMS
+---
+
+The workflows of editors in the CMS (managing pages, versions and plugins, editing
+the footer) are covered by Playwright end-to-end tests in
+``open_inwoner.cms.tests.playwright``. New tests can extend ``CMSAdminTests`` (in
+``base.py``) and use the page objects in ``pages.py`` to work with the page
+tree, toolbar, modals and structure board.
+
+Tests in which a visitor checks the result have two traces and videos: one of the
+editor's browser session (``<test>_editor.zip``) and one of the visitor's
+(``<test>_visitor.zip``).
+
+Run with::
+
+    $ python src/manage.py test open_inwoner.cms.tests.playwright
 
 
 Javascript tests
