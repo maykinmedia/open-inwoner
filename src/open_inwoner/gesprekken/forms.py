@@ -61,3 +61,10 @@ class GesprekStartForm(GesprekReplyForm):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.fields["text"].label = _("Vraag of opmerking")
+
+    @property
+    def subject_options(self):
+        return [
+            {"value": value, "label": str(label)}
+            for value, label in self.fields["subject"].choices
+        ]

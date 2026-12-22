@@ -15,6 +15,10 @@
     display: block;
     padding-block-start: var(--spacing-large);
   }
+
+  &__form > .form {
+    padding: 0;
+  }
 }
 
 .conversation-form {
