@@ -1,0 +1,1 @@
+De Celery taak voor het klaarzetten van de gebruikers cache bij het inloggen gebruikt nu de gebruikers ID in plaats van het BSN.
