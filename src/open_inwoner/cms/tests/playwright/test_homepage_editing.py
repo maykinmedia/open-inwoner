@@ -10,7 +10,23 @@ from maykin_common.csp.constants import CSPDirective
 from maykin_common.csp.models import CSPSetting
 from playwright.sync_api import FrameLocator, Page as BrowserPage, expect
 
-from open_inwoner.cms.tests.playwright import CMSAdminTests
+from open_inwoner.cms.tests.playwright.playwright import CMSAdminTests
+from open_inwoner.cms.tests.playwright.utils import (
+    add_page,
+    close_modal,
+    drop_image,
+    fill_prosemirror,
+    get_dragarea,
+    get_homepage_draft,
+    get_placeholder,
+    get_placeholder_slots,
+    get_plugin_picker,
+    open_in_edit_mode,
+    open_plugin_form,
+    publish,
+    save_modal_form,
+    switch_to_structure_mode,
+)
 
 
 @tag("e2e")
@@ -29,7 +45,7 @@ class HomepageEditingTests(CMSAdminTests):
 
         self.page = self.get_context().new_page()
         self.log_in_to_admin(self.page)
-        self.add_page(self.page, "Home")
+        add_page(self.page, "Home")
 
     def get_allowed_plugins(self, slot: str) -> list[str]:
         return sorted(settings.CMS_PLACEHOLDER_CONF[slot]["plugins"])
@@ -40,13 +56,13 @@ class HomepageEditingTests(CMSAdminTests):
         """
         match plugin_type:
             case "TextPlugin":
-                self.fill_prosemirror(form, "body", "Welkom op de homepage")
+                fill_prosemirror(form, "body", "Welkom op de homepage")
             case "BannerTextPlugin":
                 form.locator("input[name='title']").fill("Welkom")
             case "BannerImagePlugin":
-                self.drop_image(form, "image")
+                drop_image(form, "image")
             case "PicturePlugin":
-                self.drop_image(form, "picture")
+                drop_image(form, "picture")
             case "VideoPlayerPlugin":
                 self.add_video(self.page, form)
 
@@ -65,8 +81,8 @@ class HomepageEditingTests(CMSAdminTests):
         expect(form.locator("select[name='video']")).not_to_have_value("")
 
     def test_new_homepage_can_be_published(self):
-        self.open_in_edit_mode(self.page)
-        self.publish(self.page)
+        open_in_edit_mode(self.page)
+        publish(self.page)
 
         visitor = self.get_context().new_page()
         response = visitor.goto(self.live_url("/"))
@@ -75,8 +91,8 @@ class HomepageEditingTests(CMSAdminTests):
         expect(visitor).to_have_title(re.compile(r"^Home\b"))
 
     def test_homepage_with_toolbar_works_under_csp(self):
-        self.open_in_edit_mode(self.page)
-        self.publish(self.page)
+        open_in_edit_mode(self.page)
+        publish(self.page)
 
         # unlike the admin, the frontend applies the CSP to staff, who get the toolbar
         self.page.goto(self.live_url("/"))
@@ -87,18 +103,18 @@ class HomepageEditingTests(CMSAdminTests):
     # regression test for the global `CMS_PLACEHOLDER_CONF[None]["plugins"]`
     # restricting the picker of every placeholder since django-cms 5
     def test_plugin_picker_offers_all_allowed_plugins(self):
-        self.open_in_edit_mode(self.page)
-        self.switch_to_structure_mode(self.page)
+        open_in_edit_mode(self.page)
+        switch_to_structure_mode(self.page)
 
-        draft = self.get_homepage_draft()
-        slots = self.get_placeholder_slots(draft)
+        draft = get_homepage_draft()
+        slots = get_placeholder_slots(draft)
         self.assertNotEqual(slots, [])
 
         add_plugin_path = reverse("admin:cms_placeholder_add_plugin")
 
         for slot in slots:
             allowed_plugins = self.get_allowed_plugins(slot)
-            dragarea = self.get_dragarea(self.page, self.get_placeholder(draft, slot))
+            dragarea = get_dragarea(self.page, get_placeholder(draft, slot))
             add_button = dragarea.locator(".cms-dragbar .cms-submenu-add")
 
             with self.subTest(slot=slot):
@@ -113,7 +129,7 @@ class HomepageEditingTests(CMSAdminTests):
                     offered_plugins = query["plugin_type"]
                 else:
                     add_button.click()
-                    picker = self.get_plugin_picker(self.page)
+                    picker = get_plugin_picker(self.page)
                     expect(picker).to_be_visible()
                     offered_plugins = sorted(
                         picker.locator(
@@ -125,33 +141,33 @@ class HomepageEditingTests(CMSAdminTests):
 
                 # close the modal before asserting, so a failure doesn't block
                 # the next placeholder's "+" button
-                self.close_modal(self.page)
+                close_modal(self.page)
 
                 self.assertEqual(offered_plugins, allowed_plugins)
 
     def test_all_allowed_plugins_can_be_added_and_saved(self):
-        self.open_in_edit_mode(self.page)
-        self.switch_to_structure_mode(self.page)
+        open_in_edit_mode(self.page)
+        switch_to_structure_mode(self.page)
 
-        draft = self.get_homepage_draft()
-        slots = self.get_placeholder_slots(draft)
+        draft = get_homepage_draft()
+        slots = get_placeholder_slots(draft)
         self.assertNotEqual(slots, [])
 
         for slot in slots:
             allowed_plugins = self.get_allowed_plugins(slot)
-            placeholder = self.get_placeholder(draft, slot)
-            dragarea = self.get_dragarea(self.page, placeholder)
+            placeholder = get_placeholder(draft, slot)
+            dragarea = get_dragarea(self.page, placeholder)
 
             for plugin_type in allowed_plugins:
                 with self.subTest(slot=slot, plugin_type=plugin_type):
-                    form = self.open_plugin_form(
+                    form = open_plugin_form(
                         self.page,
                         dragarea,
                         plugin_type,
                         picker=len(allowed_plugins) > 1,
                     )
                     self.fill_plugin_form(form, plugin_type)
-                    self.save_plugin_form(self.page, form)
+                    save_modal_form(self.page, form)
 
                     plugin = CMSPlugin.objects.get(
                         placeholder=placeholder, plugin_type=plugin_type
@@ -163,7 +179,7 @@ class HomepageEditingTests(CMSAdminTests):
         added_plugins = {
             slot: sorted(
                 CMSPlugin.objects.filter(
-                    placeholder=self.get_placeholder(draft, slot)
+                    placeholder=get_placeholder(draft, slot)
                 ).values_list("plugin_type", flat=True)
             )
             for slot in slots
@@ -173,7 +189,7 @@ class HomepageEditingTests(CMSAdminTests):
         )
 
         # the page, with all of its plugins, renders for visitors
-        self.publish(self.page)
+        publish(self.page)
         visitor = self.get_context().new_page()
         response = visitor.goto(self.live_url("/"))
         self.assertEqual(response.status, 200)
