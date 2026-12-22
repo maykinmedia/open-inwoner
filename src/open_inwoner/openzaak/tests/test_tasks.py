@@ -283,6 +283,7 @@ class WarmCacheForUserIncompleteFetchLoggingTests(ClearCachesMixin, TestCase):
             zrc_service__api_root=ZAKEN_ROOT,
             ztc_service__api_root=CATALOGI_ROOT,
         )
+        self.user = DigidUserFactory(bsn=BSN)
 
     def test_warns_when_incomplete_raw_fetch_finds_no_zaken(self):
         with (
@@ -295,7 +296,7 @@ class WarmCacheForUserIncompleteFetchLoggingTests(ClearCachesMixin, TestCase):
             ),
             self.assertLogs("open_inwoner.openzaak.tasks", level="WARNING") as cm,
         ):
-            warm_cache_for_user.run(user_bsn=BSN)
+            warm_cache_for_user.run(user_id=self.user.pk)
 
         self.assertTrue(
             any("unable to determine whether zaken exist" in msg for msg in cm.output)
@@ -310,7 +311,7 @@ class WarmCacheForUserIncompleteFetchLoggingTests(ClearCachesMixin, TestCase):
             ),
             self.assertLogs("open_inwoner.openzaak.tasks", level="INFO") as cm,
         ):
-            warm_cache_for_user.run(user_bsn=BSN)
+            warm_cache_for_user.run(user_id=self.user.pk)
 
         self.assertTrue(any("no zaken found" in msg for msg in cm.output))
         self.assertFalse(any(msg.startswith("WARNING") for msg in cm.output))
@@ -342,7 +343,7 @@ class WarmCacheForUserIncompleteFetchLoggingTests(ClearCachesMixin, TestCase):
             ),
             self.assertLogs("open_inwoner.openzaak.tasks", level="WARNING") as cm,
         ):
-            warm_cache_for_user.run(user_bsn=BSN)
+            warm_cache_for_user.run(user_id=self.user.pk)
 
         self.assertTrue(
             any("some zaken may not have been found" in msg for msg in cm.output)

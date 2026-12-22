@@ -14,11 +14,8 @@ from notifications.exceptions import (
     NotificationSkippedException,
 )
 from notifications.models import NotificationRecord
-from open_inwoner.accounts.user_identification import (
-    BSNIdentification,
-    KVKIdentification,
-    UserIdentification,
-)
+from open_inwoner.accounts.models import User
+from open_inwoner.accounts.user_identification import UserIdentification
 from open_inwoner.celery import app
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.openzaak.api_models import Notification, Zaak
@@ -111,16 +108,11 @@ def process_zaken_notification(record_pk: uuid.UUID | str):
 @app.task(
     base=QueueOnce,
     once={
-        "keys": ["user_bsn", "user_kvk", "user_rsin", "user_vestigingsnummer"],
+        "keys": ["user_id"],
         "graceful": True,
     },
 )
-def warm_cache_for_user(
-    user_bsn: str | None = None,
-    user_kvk: str | None = None,
-    user_rsin: str | None = None,
-    user_vestigingsnummer: str | None = None,
-):
+def warm_cache_for_user(user_id: str | uuid.UUID):
     """
     Warm the ZGW cache for a user on login.
 
@@ -128,18 +120,19 @@ def warm_cache_for_user(
     detail views use, so those pages get cache hits instead of API round-trips.
     Supports both BSN (DigiD) and KVK (eHerkenning) users.
     """
-    if user_bsn:
-        identification = BSNIdentification(bsn=user_bsn)
-    elif user_kvk:
-        identification = KVKIdentification(
-            kvk=user_kvk,
-            rsin=user_rsin,
-            vestigingsnummer=user_vestigingsnummer,
-        )
-    else:
+    log = logger.bind(user_id=user_id)
+
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        log.info("User not found; skipping zaken cache warmup")
         return
 
-    logger.info("Starting ZGW cache warm-up")
+    if not (identification := user.identification):
+        log.info("User without BSN/KVK; skipping zaken cache warmup")
+        return
+
+    log.info("Starting ZGW cache warm-up")
 
     service = ZGWService()
 
@@ -149,16 +142,16 @@ def warm_cache_for_user(
 
     if not raw_zaken:
         if raw_result.is_incomplete:
-            logger.warning(
+            log.warning(
                 "Finished ZGW cache warm-up: raw zaken fetch was incomplete, "
                 "unable to determine whether zaken exist"
             )
         else:
-            logger.info("Finished ZGW cache warm-up: no zaken found")
+            log.info("Finished ZGW cache warm-up: no zaken found")
         return
 
     if raw_result.is_incomplete:
-        logger.warning(
+        log.warning(
             "Raw zaken fetch was incomplete during ZGW cache warm-up; "
             "some zaken may not have been found",
             zaken_found=len(raw_zaken),
@@ -186,7 +179,7 @@ def warm_cache_for_user(
         for future in result:
             if exc := future.exception():
                 zaak_with_group = futures[future]
-                logger.warning(
+                log.warning(
                     "ZGW cache warm-up failed for zaak",
                     zaak_url=zaak_with_group.zaak.url,
                     exc_info=exc,
@@ -194,12 +187,12 @@ def warm_cache_for_user(
 
     for future in result.cancelled_futures:
         zaak_with_group = futures[future]
-        logger.warning(
+        log.warning(
             "ZGW cache warm-up timed out for zaak",
             zaak_url=zaak_with_group.zaak.url,
         )
 
-    logger.info("Finished ZGW cache warm-up")
+    log.info("Finished ZGW cache warm-up")
 
 
 def _warm_single_zaak(

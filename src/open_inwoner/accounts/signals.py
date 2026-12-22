@@ -1,4 +1,3 @@
-import functools
 from typing import Literal
 
 from django.conf import settings
@@ -19,10 +18,6 @@ import requests
 import structlog
 from axes.signals import user_locked_out
 
-from open_inwoner.accounts.user_identification import (
-    BSNIdentification,
-    KVKIdentification,
-)
 from open_inwoner.haalcentraal.clients import BRPClient
 from open_inwoner.kvk.client import KvKClient
 from open_inwoner.kvk.exceptions import KVKAPIException
@@ -251,31 +246,13 @@ def increment_logins_counter(
 def warm_zgw_cache_on_login(
     sender: type[User], request: HttpRequest | None, user: User, **kwargs
 ) -> None:
-    dispatch = functools.partial(
-        warm_cache_for_user.apply_async, queue=settings.CACHE_SEEDING_QUEUE
-    )
+    if not user.identification:
+        return
+
     try:
-        match user.identification:
-            case BSNIdentification(bsn=bsn):
-                dispatch(
-                    kwargs={
-                        "user_bsn": bsn,
-                        "user_kvk": None,
-                        "user_rsin": None,
-                        "user_vestigingsnummer": None,
-                    }
-                )
-            case KVKIdentification(
-                kvk=kvk, rsin=rsin, vestigingsnummer=vestigingsnummer
-            ):
-                dispatch(
-                    kwargs={
-                        "user_bsn": None,
-                        "user_kvk": kvk,
-                        "user_rsin": rsin,
-                        "user_vestigingsnummer": vestigingsnummer,
-                    }
-                )
+        warm_cache_for_user.apply_async(
+            kwargs={"user_id": user.pk}, queue=settings.CACHE_SEEDING_QUEUE
+        )
     except Exception:
         logger.warning("Failed to dispatch ZGW cache warm-up task", exc_info=True)
 
