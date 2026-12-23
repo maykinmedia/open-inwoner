@@ -38,7 +38,7 @@ class CustomLinkForm(forms.ModelForm):
 
     class Meta:
         model = ExtendedCMSLink
-        fields = ["name", "link", "icon", "target"]
+        fields = ["name", "link", "icon", "link_target"]
 
 
 @plugin_pool.register_plugin
@@ -75,7 +75,7 @@ class LinkPlugin(OriginalLinkPlugin):
             _("Advanced settings"),
             {
                 "classes": ("collapse",),
-                "fields": ("target",),
+                "fields": ("link_target",),
             },
         ),
     ]

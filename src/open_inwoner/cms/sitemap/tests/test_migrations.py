@@ -36,6 +36,7 @@ class CreateSitemapPageTest(CreateSitemapPageMigrationTestBase):
 
         content = PageContent._original_manager.get(page=page, language="nl")
         self.assertEqual(content.title, "Sitemap")
+        self.assertEqual(content.slug, "sitemap")
         self.assertEqual(content.template, "cms/fullwidth.html")
         self.assertFalse(content.in_navigation)
 
@@ -83,9 +84,11 @@ class CreateSitemapPageAlreadyExistsTest(CreateSitemapPageMigrationTestBase):
 class CreateSitemapPageUrlTakenTest(CreateSitemapPageMigrationTestBase):
     def setUpBeforeMigration(self, apps):
         homepage = cms_tools.create_homepage()
-        api.create_page(
+        page = api.create_page(
             "Sitemap", "cms/fullwidth.html", "nl", slug="sitemap", parent=homepage
         )
+        # a page only claims its URL once it's published
+        cms_tools.publish_page(page, "nl")
 
     def test_nothing_is_created(self):
         self.assertFalse(
