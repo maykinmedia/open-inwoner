@@ -21,9 +21,10 @@ from open_inwoner.utils.tests.playwright import PlaywrightSyncLiveServerTestCase
 
 @tag("e2e")
 @override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
-class HomepagePlaywrightTests(ClearCachesMixin, PlaywrightSyncLiveServerTestCase):
+class HomepageZakenPluginTests(ClearCachesMixin, PlaywrightSyncLiveServerTestCase):
     """
-    Browser-level tests for plugins rendered on the homepage."""
+    A logged-in user viewing the homepage with the Mijn Zaken plugin.
+    """
 
     def setUp(self):
         super().setUp()
