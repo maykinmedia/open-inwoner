@@ -17,6 +17,70 @@
       "value": "Totaal gewicht (cumulatief)"
     }
   ],
+  "chatdialog.attachment.label": [
+    {
+      "type": 0,
+      "value": "Bijlage"
+    }
+  ],
+  "chatdialog.author.own": [
+    {
+      "type": 0,
+      "value": "Jij"
+    }
+  ],
+  "chatdialog.caseNumber": [
+    {
+      "type": 0,
+      "value": "Zaaknummer: "
+    },
+    {
+      "type": 1,
+      "value": "identification"
+    }
+  ],
+  "chatdialog.meta.startedAt": [
+    {
+      "type": 0,
+      "value": "Gesprek gestart op "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "chatdialog.status.awaitingGemeente": [
+    {
+      "type": 1,
+      "value": "status"
+    },
+    {
+      "type": 0,
+      "value": ", wacht op reactie van de gemeente"
+    }
+  ],
+  "chatdialog.status.awaitingInwoner": [
+    {
+      "type": 1,
+      "value": "status"
+    },
+    {
+      "type": 0,
+      "value": ", wacht op uw reactie"
+    }
+  ],
+  "chatdialog.status.closed": [
+    {
+      "type": 0,
+      "value": "Afgesloten"
+    }
+  ],
+  "chatdialog.status.open": [
+    {
+      "type": 0,
+      "value": "Open"
+    }
+  ],
   "file.confirmDelete": [
     {
       "type": 0,
