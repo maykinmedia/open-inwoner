@@ -20,7 +20,8 @@ class UserFeedPlugin(CMSPluginBase):
 
         feed_items_list = [
             {
-                "title": item.title,
+                "status": item.status_indicator,
+                "label": item.status_text,
                 "message": item.message,
                 "action_text": item.action_text,
                 "action_url": item.action_url,
