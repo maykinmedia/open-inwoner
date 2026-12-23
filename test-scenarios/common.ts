@@ -49,22 +49,18 @@ export const testUsers = {
       ],
       'Afgeronde zaken': ['TESTZAAK-KVK-313f3a44e729'],
     },
-    // TODO(bug vestiging-zaken): a logged-in branch currently sees 0 cases.
-    // Open Inwoner filters on both RSIN and branch number, while the
-    // fixtures put those on two separate roles. After the fix, restore the
-    // intended cases (in the comment above each line).
     vestigingen: {
       '000037178598': {
         'Openstaande formulieren': [],
-        // intended: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
-        'Lopende zaken': [],
-        // intended: ['TESTZAAK-KVK-313f3a44e729']
-        'Afgeronde zaken': [],
+        'Lopende zaken': [
+          'TESTZAAK-KVK-db0a5377223b',
+          'TESTZAAK-KVK-000037178598',
+        ],
+        'Afgeronde zaken': ['TESTZAAK-KVK-313f3a44e729'],
       },
       '000037178601': {
         'Openstaande formulieren': [],
-        // intended: ['TESTZAAK-KVK-000037178601']
-        'Lopende zaken': [],
+        'Lopende zaken': ['TESTZAAK-KVK-000037178601'],
         'Afgeronde zaken': [],
       },
     },
@@ -75,13 +71,13 @@ export const testUsers = {
     password: 'vestiging',
     label: 'kvk met vestiging (eHerkenning)',
     loginMethod: 'eherkenning',
-    // TODO(bug vestiging-zaken): see the explanation at `kvk.vestigingen`.
     expectedCases: {
       'Openstaande formulieren': [],
-      // intended: ['TESTZAAK-KVK-db0a5377223b', 'TESTZAAK-KVK-000037178598']
-      'Lopende zaken': [],
-      // intended: ['TESTZAAK-KVK-313f3a44e729']
-      'Afgeronde zaken': [],
+      'Lopende zaken': [
+        'TESTZAAK-KVK-db0a5377223b',
+        'TESTZAAK-KVK-000037178598',
+      ],
+      'Afgeronde zaken': ['TESTZAAK-KVK-313f3a44e729'],
     },
   },
 } satisfies Record<string, TestUser>;
