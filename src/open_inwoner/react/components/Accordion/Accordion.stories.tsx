@@ -44,10 +44,22 @@ This component provides an accessible way to organize and reveal content on dema
       },
     },
   },
+  render: ({ initialOpen }) => (
+    <oip-accordion initial-open={initialOpen}>
+      <div class="accordion__heading" slot="summary" hidden>
+        <h3 class="utrecht-heading-3">Web component accordion</h3>
+        <nl-paragraph>
+          We can render an accordion as a web component
+        </nl-paragraph>
+      </div>
+      <material-icon name="keyboard_arrow_down" slot="icon" />
+      <MockAccordionChild>Accordion as a web component</MockAccordionChild>
+    </oip-accordion>
+  ),
 };
 export default meta;
 
-type Story = StoryObj<IAccordionProps & { title: string; subtitle: string }>;
+type Story = StoryObj<IAccordionProps>;
 
 const MockAccordionChild = ({ children }: any) => (
   <div style={{ display: 'grid', gap: '1rem' }}>
@@ -67,28 +79,11 @@ const MockAccordionChild = ({ children }: any) => (
  * Default accordion, closed by default.
  */
 export const Default: Story = {
-  args: {
-    title: 'Web component accordion',
-    subtitle: 'We can render an accordion as a web component',
-    initialOpen: false,
-  },
-  render: ({ title, subtitle, initialOpen }) => (
-    <oip-accordion initial-open={initialOpen}>
-      <div class="accordion__heading" slot="summary" hidden>
-        <h3 class="utrecht-heading-3">{title}</h3>
-        <nl-paragraph>{subtitle}</nl-paragraph>
-      </div>
-      <material-icon name="keyboard_arrow_down" slot="icon" />
-      <MockAccordionChild>Accordion as a web component</MockAccordionChild>
-    </oip-accordion>
-  ),
+  args: { initialOpen: false },
   play: async ({ canvasElement, step }) => {
-    const accordion = await waitForCustomElement(
-      canvasElement,
-      'oip-accordion'
-    );
-    const sr = accordion.shadowRoot!;
-    const canvas = shadowWithin(accordion);
+    const accrdn = await waitForCustomElement(canvasElement, 'oip-accordion');
+    const sr = accrdn.shadowRoot!;
+    const canvas = shadowWithin(accrdn);
     const details = canvas.getByRole('group');
     const summary = sr.querySelector('summary')!;
 
@@ -115,27 +110,10 @@ export const Default: Story = {
  * Accordion with `initialOpen` set to `true`, so the content is visible on load.
  */
 export const InitialOpen: Story = {
-  args: {
-    title: 'Web component accordion',
-    subtitle: 'We can render an accordion as a web component',
-    initialOpen: true,
-  },
-  render: ({ title, subtitle, initialOpen }) => (
-    <oip-accordion initial-open={initialOpen}>
-      <div class="accordion__heading" slot="summary" hidden>
-        <h3 class="utrecht-heading-3">{title}</h3>
-        <nl-paragraph>{subtitle}</nl-paragraph>
-      </div>
-      <material-icon name="keyboard_arrow_down" slot="icon" />
-      <MockAccordionChild>Accordion as a web component</MockAccordionChild>
-    </oip-accordion>
-  ),
+  args: { initialOpen: true },
   play: async ({ canvasElement }) => {
-    const accordion = await waitForCustomElement(
-      canvasElement,
-      'oip-accordion'
-    );
-    expect(shadowWithin(accordion).getByRole('group')).toHaveAttribute('open');
+    const accrdn = await waitForCustomElement(canvasElement, 'oip-accordion');
+    expect(shadowWithin(accrdn).getByRole('group')).toHaveAttribute('open');
   },
 };
 
@@ -143,16 +121,14 @@ export const InitialOpen: Story = {
  * Accordion with a custom icon in the icon slot.
  */
 export const WithCustomIcon: Story = {
-  args: {
-    title: 'Web component accordion',
-    subtitle: 'We can render an accordion as a web component',
-    initialOpen: true,
-  },
-  render: ({ title, subtitle, initialOpen }) => (
+  args: { initialOpen: true },
+  render: ({ initialOpen }) => (
     <oip-accordion initial-open={initialOpen}>
       <div class="accordion__heading" slot="summary" hidden>
-        <h3 class="utrecht-heading-3">{title}</h3>
-        <nl-paragraph>{subtitle}</nl-paragraph>
+        <h3 class="utrecht-heading-3">Web component accordion</h3>
+        <nl-paragraph>
+          We can render an accordion as a web component
+        </nl-paragraph>
       </div>
       <material-icon name="keyboard_double_arrow_down" slot="icon" />
       <MockAccordionChild>With custom icon</MockAccordionChild>
@@ -166,11 +142,7 @@ export const WithCustomIcon: Story = {
 export const WCCombinedWithActionList: Story = {
   name: 'Combined with ActionList (Web Component children)',
   decorators: [withLoader('oip-action-list', 'oip-action')],
-  args: {
-    title: 'Mijn actie punten',
-    subtitle: 'Totaal: 4 openstaande acties',
-    initialOpen: true,
-  },
+  args: { initialOpen: true },
   parameters: {
     docs: {
       description: {
@@ -181,17 +153,13 @@ export const WCCombinedWithActionList: Story = {
   render: (args) => (
     <oip-accordion initial-open={args.initialOpen}>
       <div class="accordion__heading" slot="summary" hidden>
-        <h3 class="utrecht-heading-3">{args.title}</h3>
-        <nl-paragraph>{args.subtitle}</nl-paragraph>
+        <h3 class="utrecht-heading-3">Mijn actie punten</h3>
+        <nl-paragraph>Totaal: 4 openstaande acties</nl-paragraph>
       </div>
       <material-icon name="keyboard_arrow_down" slot="icon" />
       <oip-action-list>
-        {factoryActions().map((x) => (
-          <oip-action
-            action-url={x.actionUrl}
-            message={x.message}
-            title={x.title}
-          />
+        {factoryActions().map(({ actionUrl, message, title }) => (
+          <oip-action action-url={actionUrl} message={message} title={title} />
         ))}
       </oip-action-list>
     </oip-accordion>

@@ -3,6 +3,8 @@ import { AnyComponent as AC, ComponentChildren } from 'preact';
 import { IntlProvider } from 'react-intl';
 import nlMessages from '@react/i18n/compiled/nl.json';
 import enMessages from '@react/i18n/compiled/en.json';
+import type { z } from 'zod';
+import { parseWebComponentProps } from '../web-component/webcomponent-property-parser';
 
 /**
  * Higher-order component that wraps a web component with IntlProvider
@@ -40,6 +42,22 @@ export const IntlWrapperEN = ({
     {children}
   </IntlProvider>
 );
+
+/**
+ * Parse the props with `schema` before every render. Props not in the schema,
+ * such as `children`, are passed through.
+ */
+export function withPropsValidation<P = {}, S = {}>(
+  Component: AC<P, S>,
+  schema: z.ZodObject,
+  componentName: string
+): AC<P, S> {
+  const ComponentWithPropsValidation: AC<P, S> = (props) => {
+    const parsedProps = parseWebComponentProps(props, schema, componentName);
+    return <Component {...props} {...parsedProps} />;
+  };
+  return ComponentWithPropsValidation;
+}
 
 export function withIntl<P = {}, S = {}>(Component: AC<P, S>): AC<P, S> {
   const ComponentWithIntl: AC<P, S> = (props) => {
