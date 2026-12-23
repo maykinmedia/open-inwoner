@@ -4,7 +4,11 @@
     {% render_form form=form method="GET" spaceless=True autosubmit=True form_action=form_action %}
     <div class="actions__filters">
         <div class="actions__filter-button">
-            {% button text=_("Filter") type="button" bordered=True %}
+            <nl-button
+                label="{% trans 'Filter' %}"
+                type="button"
+                class-name="nl-button--bordered">
+            </nl-button>
         </div>
         <div class="actions__filter-container filter__container">
             <nl-paragraph>{% trans "Filter op:" %}</nl-paragraph>
@@ -20,7 +24,15 @@
                 <div class="action__header">
                     <section>
                         <h3 class="utrecht-heading-3">
-                            {% button extra_classes='action__header-button' icon="keyboard_arrow_down" text=action.name icon_position="after" icon_outlined=True transparent=True type="button" ariaExpanded=forloop.first|lower %}
+                            <nl-button
+                                class="action__header-button"
+                                class-name="action__header-button"
+                                label="{{ action.name }}"
+                                purpose="subtle"
+                                type="button"
+                                icon-end="keyboard_arrow_down"
+                                aria-expanded="{{ forloop.first|lower }}">
+                            </nl-button>
                         </h3>
                     </section>
                     {% if action.description %}
@@ -87,7 +99,12 @@
                         {% get_action_delete_url action=action plan=plan as action_url %}
                         {% render_form form=form method="POST" form_action=action_url extra_classes="confirm" spaceless=True data_confirm_title=_("Weet u zeker dat u deze actie wilt verwijderen?") data_confirm_cancel=_("Nee, annuleren") data_confirm_default=_("Ja, verwijderen") %}
                             {% csrf_token %}
-                            {% button icon="delete" text=_("Verwijderen") icon_outlined=True transparent=True %}
+                            <nl-button
+                                label="{% trans 'Verwijderen' %}"
+                                purpose="subtle"
+                                type="submit"
+                                icon-start="delete">
+                            </nl-button>
                         {% endrender_form %}
                         {% button icon="file-pdf" text=_("Export to PDF") href="profile:action_export" uuid=action.uuid icon_outlined=True transparent=True %}
                     </div>

@@ -43,9 +43,19 @@
 
                     <div class="form__actions form__actions--fullwidth">
                         {% if action %}
-                            {% button text=_("Actie opslaan") primary=True type="submit" extra_classes='submit-once-button' %}
+                            <nl-button
+                                class="submit-once-button"
+                                label="{% trans 'Actie opslaan' %}"
+                                purpose="primary"
+                                type="submit">
+                            </nl-button>
                         {% else %}
-                            {% button text=_("Maak actie aan") primary=True type="submit" extra_classes='submit-once-button' %}
+                            <nl-button
+                                class="submit-once-button"
+                                label="{% trans 'Maak actie aan' %}"
+                                purpose="primary"
+                                type="submit">
+                            </nl-button>
                         {% endif %}
                         {% if plan %}
                             {% button href=plan.get_absolute_url icon="west" text=_("Terug naar ")|add:plan.title icon_outlined=True transparent=True %}

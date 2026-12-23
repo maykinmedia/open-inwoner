@@ -1,0 +1,38 @@
+.start-conversation {
+  display: grid;
+  gap: var(--spacing-large);
+
+  &__intro {
+    display: grid;
+    gap: var(--spacing-large);
+  }
+
+  &__toggle[hidden] {
+    display: none;
+  }
+
+  &__submit {
+    display: block;
+    padding-block-start: var(--spacing-large);
+  }
+
+  &__form > .form {
+    padding: 0;
+  }
+}
+
+.conversation-form {
+  display: grid;
+  gap: var(--spacing-extra-large);
+
+  > * {
+    display: grid;
+  }
+
+  &__document {
+    nl-paragraph + oip-file-input {
+      display: block;
+      margin-block-start: var(--spacing-medium);
+    }
+  }
+}

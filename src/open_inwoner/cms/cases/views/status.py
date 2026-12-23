@@ -32,6 +32,13 @@ from view_breadcrumbs import BaseBreadcrumbMixin
 from open_inwoner.accounts.models import User
 from open_inwoner.cms.cases.forms import CaseContactForm, CaseUploadForm
 from open_inwoner.components.file_item import FileItem
+from open_inwoner.gesprekken.forms import GesprekStartForm
+from open_inwoner.gesprekken.service import (
+    GesprekkenError,
+    gesprekken_enabled,
+    get_gesprekken_service,
+)
+from open_inwoner.gesprekken.view_models import GesprekInLijstWeergave
 from open_inwoner.mail.service import send_contact_confirmation_mail
 from open_inwoner.openklant.constants import KlantenServiceType
 from open_inwoner.openklant.exceptions import KlantAPIError
@@ -368,6 +375,19 @@ class InnerCaseDetailView(
             )
             context["zaak"] = zaak_context
             context["anchors"] = self.get_anchors(zaak_detail.statuses, documents)
+            context["gesprekken_enabled"] = gesprekken_enabled()
+            if context["gesprekken_enabled"]:
+                try:
+                    context["gesprekken"] = self.get_gesprekken()
+                except GesprekkenError:
+                    logger.exception("gesprekken.list_failed", zaak_url=self.zaak.url)
+                    # The rest of the page still works: the section says so.
+                    context["gesprekken"] = None
+                context["anchors"].append(["#gesprekken", _("Mijn Gesprekken")])
+                context["gesprek_start_form"] = GesprekStartForm()
+                context["hxpost_gesprek_start_action"] = reverse(
+                    "cases:gesprek_start", kwargs=self.kwargs
+                )
             context["contact_form"] = self.contact_form_class()
             context["hxpost_contact_action"] = reverse(
                 "cases:case_detail_contact_form", kwargs=self.kwargs
@@ -406,6 +426,16 @@ class InnerCaseDetailView(
             context["zaak"] = None
 
         return context
+
+    def get_gesprekken(self) -> list[GesprekInLijstWeergave]:
+        service = get_gesprekken_service(self.request.user)
+        return service.gesprekken_bij_zaak(
+            self.zaak.url,
+            detail_url=lambda uuid: reverse(
+                "cases:gesprek_detail",
+                kwargs={**self.kwargs, "gesprek_uuid": uuid},
+            ),
+        )
 
     def get_second_status_preview(self, statustypen: list) -> StatusType | None:
         """

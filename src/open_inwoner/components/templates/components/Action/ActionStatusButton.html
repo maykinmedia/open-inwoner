@@ -4,7 +4,15 @@
 {% dropdown class=class text=text %}
     {% for status in choices %}
     <div class="dropdown__item">
-        {% button text_icon=None bordered=False text=status.text class=status.class disabled=status.disabled extra_attributes=status.extra_attributes size="small" type="button" %}
+        <nl-button
+            class="{{ status.class }}"
+            class-name="nl-button--small {{ status.class }}"
+            label="{{ status.text }}"
+            type="button"
+            purpose="subtle"
+            {% if status.disabled %}disabled{% endif %}
+            {% for key, value in status.extra_attributes.items %}{{ key }}="{{ value }}" {% endfor %}>
+        </nl-button>
     </div>
     {% endfor %}
 {% enddropdown %}
