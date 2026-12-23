@@ -4,7 +4,7 @@ takes and returns plain data from ``types``: no request, user, database, CMS
 menu or URL resolving.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
 
 from .constants import HOME_ICON, TOPICS_PAGE_APPHOOK
@@ -14,6 +14,7 @@ from .types import (
     FooterEntry,
     Location,
     NavItem,
+    SitemapGroup,
     TopicEntry,
 )
 
@@ -162,31 +163,97 @@ def build_sitemap(
     children: Sequence[CMSPageEntry],
     footer: Sequence[NavItem],
     location: Location,
-) -> tuple[NavItem, ...]:
+    *,
+    topics_apart: bool = False,
+) -> tuple[SitemapGroup, ...]:
     """
-    The pages set to be in the sitemap: the homepage, then the page tree below
-    it, then the footer pages outside that tree.
+    The pages set to be in the sitemap, in groups shown apart: the homepage
+    ("home"), the account pages (e.g. "Mijn profiel") with the pages below them
+    ("account"), the other pages below the homepage ("services"), and the footer
+    pages ("about"). Empty groups are left out.
 
-    A page left out (set not to be in the sitemap, or the sitemap itself, which
-    the user is on) makes way for the pages below it.
+    A footer page is listed in "about", in footer order and with the pages below
+    it, wherever it is in the page tree, unless it is also in the main menu or
+    the account menu (e.g. a contact form): then the menu decides its group.
+
+    A page left out makes way for the pages below it: a page set not to be in
+    the sitemap, the sitemap itself (which the user is on), and, with
+    `topics_apart`, the topics page, as the sitemap lists the topics apart.
     """
-    tree = _sitemap_items((home, *children), location)
-    in_tree = {item.key for item in _flatten(tree)}
-    rest = tuple(
-        replace(item, children=())
-        for item in footer
-        if item.key not in in_tree and item.href != location.path
-    )
-    return tree + rest
+
+    def left_out(page: CMSPageEntry) -> bool:
+        return (
+            not page.in_sitemap
+            or page.href == location.path
+            or (topics_apart and page.apphook == TOPICS_PAGE_APPHOOK)
+        )
+
+    footer_keys = {item.key for item in footer}
+
+    def about_only(page: CMSPageEntry) -> bool:
+        return (
+            _page_key(page) in footer_keys
+            and not page.in_main_menu
+            and not page.in_account_menu
+        )
+
+    tree, about_pages = _split_off(children, about_only)
+    account = [page for page in tree if page.in_account_menu]
+    other = [page for page in tree if not page.in_account_menu]
+    groups = [
+        SitemapGroup("home", _sitemap_items((home,), left_out)),
+        SitemapGroup("account", _sitemap_items(account, left_out)),
+        SitemapGroup("services", _sitemap_items(other, left_out)),
+    ]
+    in_tree = {item.key for group in groups for item in _flatten(group.items)}
+    # the footer pages from the page tree, each with the pages below it
+    from_tree = {
+        _page_key(page): _sitemap_items((page,), left_out) for page in about_pages
+    }
+    # listed already: in another group, or below a footer page from the tree
+    listed = in_tree | {
+        child.key
+        for items in from_tree.values()
+        for item in items
+        for child in _flatten(item.children)
+    }
+    about: list[NavItem] = []
+    for item in footer:
+        if item.key in from_tree:
+            about.extend(from_tree[item.key])
+        elif item.key not in listed and item.href != location.path:
+            # a footer page outside the homepage's page tree
+            about.append(replace(item, children=()))
+    groups.append(SitemapGroup("about", tuple(about)))
+    return tuple(group for group in groups if group.items)
+
+
+def _split_off(
+    pages: Sequence[CMSPageEntry], split: Callable[[CMSPageEntry], bool]
+) -> tuple[list[CMSPageEntry], list[CMSPageEntry]]:
+    """
+    `pages` without the pages, at any level, for which `split` holds, and those
+    pages, each with the pages below it.
+    """
+    kept: list[CMSPageEntry] = []
+    split_off: list[CMSPageEntry] = []
+    for page in pages:
+        if split(page):
+            split_off.append(page)
+            continue
+        children, below = _split_off(page.children, split)
+        kept.append(replace(page, children=tuple(children)))
+        split_off.extend(below)
+    return kept, split_off
 
 
 def _sitemap_items(
-    pages: Sequence[CMSPageEntry], location: Location
+    pages: Sequence[CMSPageEntry], left_out: Callable[[CMSPageEntry], bool]
 ) -> tuple[NavItem, ...]:
     items: list[NavItem] = []
     for page in pages:
-        children = _sitemap_items(page.children, location)
-        if not page.in_sitemap or page.href == location.path:
+        children = _sitemap_items(page.children, left_out)
+        if left_out(page):
             items.extend(children)
             continue
         items.append(
@@ -206,6 +273,16 @@ def topics_page_key(children: Sequence[CMSPageEntry]) -> str | None:
         if page.apphook == TOPICS_PAGE_APPHOOK and page.in_main_menu:
             return _page_key(page)
     return None
+
+
+def topics_page_in_sitemap(pages: Sequence[CMSPageEntry]) -> bool:
+    """Whether the topics page is among `pages`, at any level, set to be in the sitemap."""
+    for page in pages:
+        if page.apphook == TOPICS_PAGE_APPHOOK:
+            return page.in_sitemap
+        if topics_page_in_sitemap(page.children):
+            return True
+    return False
 
 
 def build_topics(

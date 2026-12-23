@@ -89,6 +89,14 @@ LOGGING["loggers"].update(
 # required service for host mode (see docs/installation/docker-compose.rst) --
 # an in-memory cache here would make a host-run Celery worker's results
 # invisible to `runserver`.
+#
+# Tests do get keys of their own, though: they share this Redis with
+# `runserver`, and the CMS keeps track of its menu cache keys in the database,
+# so menus a test run caches (from the test database) would be served by the
+# dev server, which never learns to clear them.
+if "test" in sys.argv:
+    for _cache in CACHES.values():
+        _cache["KEY_PREFIX"] = f"test:{_cache.get('KEY_PREFIX', '')}"
 
 _MOCK_AUTHENTICATION_BACKENDS = {
     "digid_eherkenning.backends.DigiDBackend": "digid_eherkenning.mock.backends.DigiDBackend",

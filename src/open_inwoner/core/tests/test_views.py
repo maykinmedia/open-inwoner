@@ -18,6 +18,7 @@ from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 from open_inwoner.cms.inbox.cms_apps import InboxApphook
 from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
@@ -30,6 +31,7 @@ from open_inwoner.cms.tests.cms_tools import (
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.core.views import _get_category_data_for_user
 from open_inwoner.pdc.tests.factories import CategoryFactory, ProductFactory
+from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 
 
 class SitemapCategoryDataTest(TestCase):
@@ -390,6 +392,69 @@ class SitemapViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(category.name.encode(), response.content)
 
+    def test_topics_page_listed_once_with_the_topics(self):
+        cms_tools.create_apphook_page(
+            ProductsApphook, title="Onderwerpen", parent_page=self.home
+        )
+        CategoryFactory(published=True, visible_for_anonymous=True)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        doc = PyQuery(response.content)
+        labels = [link.text() for link in doc.find(".sitemap .link__text").items()]
+        self.assertEqual(labels.count("Onderwerpen"), 1)
+        self.assertNotIn("Onderwerpen", self._links(response))
+
+    def test_topics_left_out_with_topics_page_set_not_to_be_in_sitemap(self):
+        page = cms_tools.create_apphook_page(
+            ProductsApphook, title="Onderwerpen", parent_page=self.home
+        )
+        PagePlacement.objects.update_or_create(
+            extended_object=PageContent._original_manager.get(page=page),
+            defaults={"in_sitemap": False},
+        )
+        category = CategoryFactory(published=True, visible_for_anonymous=True)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        sitemap_text = PyQuery(response.content).find(".sitemap").text()
+        self.assertNotIn("Onderwerpen", sitemap_text)
+        self.assertNotIn(category.name, sitemap_text)
+
+    def test_topics_page_in_tree_without_topics(self):
+        cms_tools.create_apphook_page(
+            ProductsApphook, title="Onderwerpen", parent_page=self.home
+        )
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertIn("Onderwerpen", self._links(response))
+
+    def _zelftest_page(self):
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=self.home)
+        page = api.create_page("Zelftest", "cms/fullwidth.html", "nl", parent=self.home)
+        publish_page(page, "nl")
+        CommonExtension.objects.create(extended_object=page, section="zelftest")
+
+    def test_zelftest_listed_with_the_services(self):
+        self._zelftest_page()
+        QuestionnaireStepFactory(published=True)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertEqual(
+            self._links(response)["Zelftest"], reverse("products:questionnaire_list")
+        )
+
+    def test_zelftest_left_out_while_switched_off(self):
+        self._zelftest_page()
+        QuestionnaireStepFactory(published=True)
+        ProfileConfig.objects.create(namespace="profile", selfdiagnose=False)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Zelftest", self._links(response))
+
     def test_sitemap_includes_homepage(self):
         response = self.client.get(reverse("sitemap:index"))
 
@@ -446,6 +511,117 @@ class SitemapViewTest(TestCase):
 
         self.assertEqual(links["Mijn profiel"], page.get_absolute_url())
         self.assertNotIn(reverse("logout_confirm"), links.values())
+
+    def _profile_with_notifications_page(self):
+        profile = create_apphook_page(
+            ProfileApphook, title="Mijn profiel", parent_page=self.home
+        )
+        notifications = api.create_page(
+            "Meldingsvoorkeuren", "cms/fullwidth.html", "nl", parent=profile
+        )
+        publish_page(notifications, "nl")
+        CommonExtension.objects.create(
+            extended_object=notifications, section="meldingsvoorkeuren"
+        )
+
+    def test_sitemap_lists_notifications_under_profile(self):
+        self._profile_with_notifications_page()
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        doc = PyQuery(response.content)
+        profile_item = doc.find(".sitemap__group > li").filter(
+            lambda i, el: PyQuery(el).children("a").find(".link__text").text()
+            == "Mijn profiel"
+        )
+        self.assertEqual(
+            profile_item.find(".utrecht-unordered-list--nested a").attr("href"),
+            reverse("profile:notifications"),
+        )
+
+    def test_sitemap_leaves_out_notifications_while_switched_off(self):
+        self._profile_with_notifications_page()
+        self.config.notifications_actions_enabled = False
+        self.config.notifications_messages_enabled = False
+        self.config.notifications_plans_enabled = False
+        self.config.notifications_cases_enabled = False
+        self.config.save()
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        self.assertNotIn("Meldingsvoorkeuren", self._links(response))
+
+    def test_sitemap_groups_home_and_account_pages_apart(self):
+        self._profile_with_notifications_page()
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        doc = PyQuery(response.content)
+        groups = [
+            [
+                PyQuery(item).children("a").find(".link__text").text()
+                for item in PyQuery(group).children("li")
+            ]
+            for group in doc.find(".sitemap__group")
+        ]
+        self.assertEqual(groups, [["Home"], ["Mijn profiel"]])
+
+    def test_sitemap_groups_labelled(self):
+        self._profile_with_notifications_page()
+        privacy = api.create_page("Privacy", "cms/fullwidth.html", "nl")
+        publish_page(privacy, "nl")
+        place_in_footer(privacy)
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        labels = [
+            group.attr("aria-label")
+            for group in PyQuery(response.content).find(".sitemap__group").items()
+        ]
+        self.assertEqual(labels, [None, "Account", "Over deze website"])
+
+    def test_footer_page_under_homepage_listed_with_the_footer(self):
+        create_apphook_page(CasesApphook, title="Mijn zaken", parent_page=self.home)
+        privacy = api.create_page(
+            "Privacy", "cms/fullwidth.html", "nl", parent=self.home
+        )
+        publish_page(privacy, "nl")
+        place_in_footer(privacy)
+        contact = api.create_page(
+            "Contact", "cms/fullwidth.html", "nl", parent=self.home, in_navigation=True
+        )
+        publish_page(contact, "nl")
+        place_in_footer(contact)
+        self.client.force_login(DigidUserFactory())
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        groups = {
+            group.attr("aria-label"): [
+                link.text() for link in group.find(".link__text").items()
+            ]
+            for group in PyQuery(response.content).find(".sitemap__group").items()
+        }
+        self.assertEqual(groups["Over deze website"], ["Privacy"])
+        self.assertIn("Contact", groups["Diensten"])
+        self.assertIn("Mijn zaken", groups["Diensten"])
+
+    def test_topics_labelled(self):
+        cms_tools.create_apphook_page(ProductsApphook, parent_page=self.home)
+        CategoryFactory(published=True, visible_for_anonymous=True)
+
+        response = self.client.get(reverse("sitemap:index"))
+
+        topics = PyQuery(response.content).find(
+            '.sitemap__section[aria-label="Onderwerpen"]'
+        )
+        self.assertEqual(
+            topics.find("a").attr("href"), reverse("products:category_list")
+        )
 
     def test_sitemap_lists_page_in_menu_and_footer_once(self):
         page = create_apphook_page(
