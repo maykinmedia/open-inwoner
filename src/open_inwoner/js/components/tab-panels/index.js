@@ -1,5 +1,5 @@
 export class TabPanel {
-  static selector = '.login-tab--container';
+  static selector = '.login-tab--container, .conversation-tab--container';
 
   constructor(node) {
     this.node = node;
@@ -20,6 +20,11 @@ export class TabPanel {
           }
         }
       });
+    }
+
+    // Show the first tab when no tab is active yet.
+    if (!node.querySelector('.tab__header.active')) {
+      this.showContent(0);
     }
   }
 
@@ -49,6 +54,7 @@ export class TabPanel {
         item.setAttribute('aria-selected', 'true');
       } else {
         item.classList.remove('active');
+        item.setAttribute('aria-selected', 'false');
       }
     });
   }
@@ -77,7 +83,11 @@ function activateTab(activeTab, activePanel, tabHeaders) {
     }
   });
 
-  document.querySelectorAll('.tab__content').forEach((panel) => {
+  // Only the panels of the login tabs, not those of other tab groups.
+  const container = activePanel?.closest('.login-tab--container');
+  const panels = container ? container.querySelectorAll('.tab__content') : [];
+
+  panels.forEach((panel) => {
     if (panel !== activePanel) {
       panel.classList.add('hide');
       panel.classList.remove('active');
@@ -86,7 +96,7 @@ function activateTab(activeTab, activePanel, tabHeaders) {
 }
 
 /**
- * Default activation of tabs WITHOUT coming from external link.
+ * Default activation of the login tabs WITHOUT coming from external link.
  * Relies on instantiated TabPanel instances.
  */
 window.addEventListener('load', () => {
@@ -95,6 +105,9 @@ window.addEventListener('load', () => {
   const particulierTab = document.getElementById('particulier_tab');
   const particulierPanel = document.getElementById('particulier_panel');
   const zakelijkPanel = document.getElementById('zakelijk_panel');
+
+  // Only for the login tabs.
+  if (!zakelijkTab && !particulierTab) return;
 
   if (hash.includes('zakelijk')) {
     activateTab(

@@ -36,3 +36,8 @@
     }
   }
 }
+
+.new-conversation {
+  display: grid;
+  gap: var(--spacing-large);
+}

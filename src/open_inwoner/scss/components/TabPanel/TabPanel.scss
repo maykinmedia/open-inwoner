@@ -208,3 +208,10 @@
     max-width: var(--form-width);
   }
 }
+
+/// Tabs on Mijn zaken page for Mijn gesprekken
+.conversation-tab--container {
+  .list.tabs__headers {
+    display: flex;
+  }
+}
