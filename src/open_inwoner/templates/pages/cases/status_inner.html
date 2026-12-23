@@ -84,7 +84,11 @@
             {% endif %}
 
             {% if gesprekken_enabled %}
-                {% include "pages/cases/gesprekken/list.html" with gesprekken=gesprekken form=gesprek_start_form hxpost_gesprek_start_action=hxpost_gesprek_start_action only %}
+                {% if gesprekken is not None and not gesprekken %}
+                    {% include "pages/cases/start_conversation/start_conversation.html" %}
+                {% else %}
+                    {% include "pages/cases/start_conversation/start_new_conversation.html" with gesprekken=gesprekken form=gesprek_start_form gesprek_start_form=gesprek_start_form hxpost_gesprek_start_action=hxpost_gesprek_start_action only %}
+                {% endif %}
             {% endif %}
 
             {#  Contact form #}
@@ -95,9 +99,6 @@
                 </div>
             </section>
             {% endif %}
-
-            {% include 'pages/cases/start_conversation/start_conversation.html' %}
-
         {% endrender_column %}
     {% endrender_grid %}
 {% else %}

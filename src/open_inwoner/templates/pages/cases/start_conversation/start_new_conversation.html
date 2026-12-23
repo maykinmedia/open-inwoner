@@ -1,0 +1,72 @@
+{% load i18n grid_tags gesprekken_tags %}
+
+{% render_column span=12 %}
+<section class="new-conversation" id="gesprekken" data-conversation>
+
+    <nl-heading level="2">{% trans "Mijn Gesprekken" %}</nl-heading>
+
+
+    {% if gesprekken is None %}
+        <nl-paragraph>
+            {% trans "Uw gesprekken kunnen op dit moment niet worden geladen. Probeer het later opnieuw." %}
+        </nl-paragraph>
+    {% elif gesprekken %}
+        <div class="tab--container conversation-tab--container">
+            <div class="tabs">
+                <ul role="tablist" class="list tabs__headers">
+                    <li class="list-item tab__header--item">
+                        <a href="#open_panel" role="tab" aria-selected="true" aria-controls="open_panel" class="link tab__header active" id="open_tab">{% trans "Open" %}</a>
+                    </li>
+                    <li class="list-item tab__header--item">
+                        <a href="#gesloten_panel" role="tab" aria-selected="false" aria-controls="gesloten_panel" class="link tab__header" id="gesloten_tab">{% trans "Gesloten" %}</a>
+                    </li>
+                </ul>
+
+                <div class="tabs__body">
+                    {# Panel 1: open gesprekken #}
+                    <div id="open_panel" class="tab__content active" role="tabpanel" aria-labelledby="open_tab">
+                        {% render_grid %}
+                            {% render_column span=12 %}
+                                {% if gesprekken %}
+                                    {# TODO: use message + description when the Action PR is merged #}
+                                    <oip-action-list>
+                                        {% for gesprek in gesprekken %}
+                                            <oip-action
+                                                title="{{ gesprek.onderwerp }}"
+                                                message="{% trans 'Gestart op:' %} {{ gesprek.started_at|date:'d/m/Y' }}"
+                                                action-url="{{ gesprek.url }}">
+                                            </oip-action>
+                                        {% endfor %}
+                                    </oip-action-list>
+                                {% else %}
+                                    <nl-paragraph>{% trans "Er zijn geen geopende gesprekken." %}</nl-paragraph>
+                                {% endif %}
+                            {% endrender_column %}
+                        {% endrender_grid %}
+                    </div>
+
+                    {# Panel 2: gesloten gesprekken #}
+                    <div id="gesloten_panel" class="tab__content hide" role="tabpanel" aria-labelledby="gesloten_tab">
+                        {% render_grid %}
+                            {% render_column span=12 %}
+                                <nl-paragraph>{% trans "Er zijn geen gesloten gesprekken." %}</nl-paragraph>
+                            {% endrender_column %}
+                        {% endrender_grid %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <nl-paragraph>
+            {% trans "Er zijn geen gesprekken over deze zaak." %}
+        </nl-paragraph>
+    {% endif %}
+
+<div id="gesprek-start-form" class="start-conversation__form" data-start-conversation-panel hidden>
+    {% include "pages/cases/start_conversation/start_conversation.html" %}
+</div>
+
+    <nl-button label="{% trans 'Nieuw gesprek starten' %}" purpose="primary" class="start-conversation__toggle" class-name="nl-button--bordered" data-start-conversation-toggle></nl-button>
+
+</section>
+{% endrender_column %}

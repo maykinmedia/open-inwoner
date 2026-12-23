@@ -39,7 +39,7 @@ describe('TextArea', () => {
     it('renders a required textarea', () => {
       const { container } = render(<TextArea required />);
       const textarea = container.querySelector('textarea')!;
-      expect(textarea.required).toBe(true);
+      expect(textarea.getAttribute('aria-required')).toBe('true');
     });
 
     it('renders an invalid textarea', () => {
