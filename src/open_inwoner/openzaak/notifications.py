@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Generic, TypeVar
 
+from django.db.models import Q
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
@@ -857,6 +858,38 @@ def _get_nnp_initiator_nnp_id_from_roles(
     return list(ret)
 
 
+def _get_nnp_initiator_kvk_and_vestiging_from_roles(
+    roles: list[Rol], limit_access_to_role: str = ""
+) -> set[tuple[str, str]]:
+    """
+    iterate over Rollen and for all non-natural-person initiators return their KvK
+    number and vestigingsnummer (empty if the rol is for the company as a whole)
+
+    If `limit_access_to_role` is set, only roles with that specific omschrijving_generiek
+    are included; otherwise both initiator and medeinitiator are included.
+    """
+    ret = set()
+    allowed_rollen = (
+        (limit_access_to_role,)
+        if limit_access_to_role
+        else (RolOmschrijving.initiator, RolOmschrijving.medeinitiator)
+    )
+
+    for role in roles:
+        if role.omschrijving_generiek not in allowed_rollen:
+            continue
+        if role.betrokkene_type != RolTypes.niet_natuurlijk_persoon:
+            continue
+        if not role.betrokkene_identificatie:
+            continue
+        kvk = role.betrokkene_identificatie.get("kvk_nummer")
+        if not kvk:
+            continue
+        ret.add((kvk, role.betrokkene_identificatie.get("vestigings_nummer") or ""))
+
+    return ret
+
+
 def _get_initiator_users_from_roles(
     roles: list[Rol],
     api_group: ZGWApiGroupConfig,
@@ -874,6 +907,19 @@ def _get_initiator_users_from_roles(
     )
     if bsn_list:
         users += list(User.objects.filter(bsn__in=bsn_list, is_active=True))
+
+    if api_group.fetch_eherkenning_zaken_with_openzaak_120_params:
+        # Same rule as `ZakenClient._fetch_roles_for_zaak_openzaak_120`, so that we
+        # only notify users who can open the zaak: a branch user needs a rol for
+        # their branch, a company-wide user sees the zaken of all branches.
+        company_filter = Q()
+        for kvk, vestigingsnummer in _get_nnp_initiator_kvk_and_vestiging_from_roles(
+            roles, limit_access_to_role=limit_access_to_role
+        ):
+            company_filter |= Q(kvk=kvk, vestiging__in={"", vestigingsnummer})
+        if company_filter:
+            users += list(User.objects.filter(company_filter, is_active=True))
+        return users
 
     nnp_id_list = _get_nnp_initiator_nnp_id_from_roles(
         roles, limit_access_to_role=limit_access_to_role
