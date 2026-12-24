@@ -18,7 +18,7 @@ inbound_sync_address_operations = meter.create_counter(
         "Digital address operations performed during inbound OpenKlant2 sync "
         "(update_user_from_partij). High delete or update rates may indicate "
         "remote misconfiguration or churn. "
-        "Attributes: operation ('created', 'updated', 'deleted')."
+        "Attributes: operation ('created', 'updated', 'deleted', 'linked')."
     ),
 )
 
