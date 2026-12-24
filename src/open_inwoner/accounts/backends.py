@@ -1,10 +1,7 @@
-from typing import NamedTuple, TypedDict
-
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.hashers import check_password
-from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import SuspiciousOperation, ValidationError
 from django.urls import reverse
 
@@ -19,10 +16,19 @@ from oath import accept_totp
 
 from open_inwoner.accounts.eherkenning_session import EHerkenningSessionContext
 from open_inwoner.configurations.models import SiteConfiguration
-from open_inwoner.utils.hash import generate_email_from_string
 from open_inwoner.utils.views import LogMixin
 
 from .choices import LoginTypeChoices
+from .identities import (
+    DigiDIdentity,
+    EHerkenningIdentity,
+    EIDASIdentity,
+    OIDCIdentity,
+    parse_digid_claims,
+    parse_eherkenning_claims,
+    parse_eidas_claims,
+    parse_oidc_claims,
+)
 from .models import User
 from .oidc_plugins.constants import (
     OIDC_DIGID_IDENTIFIER,
@@ -85,7 +91,44 @@ class CustomAxesBackend(AxesBackend):
             return super().authenticate(request, *args, **kwargs)
 
 
-class CustomOIDCBackend(OIDCAuthenticationBackend):
+class IdentityOIDCBackendMixin[IdentityT]:
+    """
+    Resolve the user of an OIDC login in three steps:
+
+    1. :meth:`parse_claims` turns the claims into a typed identity (no side
+       effects, see :mod:`open_inwoner.accounts.identities`);
+    2. :meth:`get_or_create_user_for_identity` lets the user manager find, link
+       or create the user;
+    3. :meth:`after_login` applies request-level side effects.
+
+    This replaces the library's filter_users_by_claims/create_user/update_user.
+    """
+
+    def parse_claims(self, claims: JSONObject) -> IdentityT:
+        raise NotImplementedError
+
+    def get_or_create_user_for_identity(self, identity: IdentityT) -> tuple[User, bool]:
+        raise NotImplementedError
+
+    def after_login(self, user: User, created: bool, claims: JSONObject) -> User:
+        return user
+
+    def get_or_create_user(self, access_token, id_token, payload):
+        claims = self.get_userinfo(access_token, id_token, payload)
+        if not self.verify_claims(claims):
+            raise SuspiciousOperation("Claims verification failed")
+
+        identity = self.parse_claims(claims)
+        try:
+            user, created = self.get_or_create_user_for_identity(identity)
+        except User.MultipleObjectsReturned as exc:
+            raise SuspiciousOperation("Multiple users returned") from exc
+        return self.after_login(user, created, claims)
+
+
+class CustomOIDCBackend(
+    IdentityOIDCBackendMixin[OIDCIdentity], OIDCAuthenticationBackend
+):
     def _check_candidate_backend(self) -> bool:
         if self.config.identifier != OIDC_ADMIN_CONFIG_IDENTIFIER:
             return False
@@ -97,73 +140,19 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
 
         return super()._check_candidate_backend()
 
-    def _extract_username(self, claims: JSONObject) -> str:
-        return registry[OIDC_ADMIN_CONFIG_IDENTIFIER].get_username(claims)
+    def parse_claims(self, claims: JSONObject) -> OIDCIdentity:
+        oidc_id = registry[OIDC_ADMIN_CONFIG_IDENTIFIER].get_username(claims)
+        return parse_oidc_claims(claims, oidc_id=oidc_id)
 
-    def create_user(self, claims):
-        """
-        Return object for a newly created user account.
+    def get_or_create_user_for_identity(
+        self, identity: OIDCIdentity
+    ) -> tuple[User, bool]:
+        return User.objects.get_or_create_oidc_user(identity)
 
-        before we got here we already checked for existing users based on the overriden queryset from the .filter_users_by_claims()
-        """
-        unique_id = self._extract_username(claims)
-
-        if "email" in claims:
-            email = claims["email"]
-        else:
-            email = generate_email_from_string(unique_id)
-
-        existing_user = self.UserModel.objects.filter(
-            email__iexact=email,
-            login_type=LoginTypeChoices.default,
-            is_active=True,
-        ).first()
-        if existing_user:
-            logger.debug(
-                "Updating OIDC user with email",
-                oidc_id=unique_id,
-                email=email,
-            )
-            existing_user.oidc_id = unique_id
-            existing_user.login_type = LoginTypeChoices.oidc
-            # TODO verify we want unusable_password
-            existing_user.set_unusable_password()
-            existing_user.save()
-            existing_user.sync_digital_addresses_login_type()
-            # Ensure `make_user_staff` is used
-            self.update_user(existing_user, claims)
-            return existing_user
-        else:
-            logger.debug("Creating OIDC user", oidc_id=unique_id)
-
-            kwargs = {
-                "oidc_id": unique_id,
-                "email": email,
-                "login_type": LoginTypeChoices.oidc,
-            }
-            user = self.UserModel.objects.create_user(**kwargs)
-            # Ensure `make_user_staff` is used
-            self.update_user(user, claims)
-            # TODO verify we want unusable_password
-            user.set_unusable_password()
-            # Saving after using `set_unusable_password` is required, otherwise the user
-            # will not actually be authenticated, see: https://taiga.maykinmedia.nl/project/open-inwoner/issue/2101
-            user.save()
-            # Create the standard email DigitalAddress (which the profile page
-            # and OpenKlant sync read from). Placeholder emails are skipped, so
-            # they are never pushed to OpenKlant.
-            if user.has_usable_email:
-                user.update_email(user.email)
-
-            return user
-
-    def filter_users_by_claims(self, claims):
-        """Return all users matching the specified subject."""
-        unique_id = self._extract_username(claims)
-
-        if not unique_id:
-            return self.UserModel.objects.none()
-        return self.UserModel.objects.filter(**{"oidc_id__iexact": unique_id})
+    def after_login(self, user: User, created: bool, claims: JSONObject) -> User:
+        # The library maps the configured claims to user fields, and handles
+        # staff status and groups.
+        return self.update_user(user, claims)
 
     def update_user(self, user, claims):
         # The library writes the mapped claims (by default including the email)
@@ -177,10 +166,9 @@ class CustomOIDCBackend(OIDCAuthenticationBackend):
         return user
 
 
-class DigiDOIDCBackend(LogMixin, OIDCAuthenticationBackend):
-    OIP_UNIQUE_ID_USER_FIELDNAME = "bsn"
-    OIP_LOGIN_TYPE = LoginTypeChoices.digid
-
+class DigiDOIDCBackend(
+    IdentityOIDCBackendMixin[DigiDIdentity], LogMixin, OIDCAuthenticationBackend
+):
     def _check_candidate_backend(self) -> bool:
         # Check the identifier first: only defer to the parent (which validates
         # the plugin settings and reads `enabled`) when this config is ours.
@@ -189,61 +177,28 @@ class DigiDOIDCBackend(LogMixin, OIDCAuthenticationBackend):
             and super()._check_candidate_backend()
         )
 
-    def _extract_username(self, claims: JSONObject) -> str:
-        claim_path = self.config.options["identity_settings"]["bsn_claim_path"]
-        return glom(claims, Path(*claim_path), default="")
+    def parse_claims(self, claims: JSONObject) -> DigiDIdentity:
+        return parse_digid_claims(claims, self.config.options["identity_settings"])
 
     def verify_claims(self, claims: JSONObject) -> bool:
         # The generic backend delegates verify_claims to the plugin, but our
         # plugins are thin (schema/callback only) and the user logic lives here.
         # Authentication may proceed iff the BSN claim is present.
-        return bool(self._extract_username(claims))
+        try:
+            self.parse_claims(claims)
+        except SuspiciousOperation:
+            return False
+        return True
 
-    def filter_users_by_claims(self, claims):
-        """Return all users matching the specified subject."""
-        unique_id = self._extract_username(claims)
-
-        if not unique_id:
-            return self.UserModel.objects.none()
-        return self.UserModel.objects.filter(
-            **{f"{self.OIP_UNIQUE_ID_USER_FIELDNAME}__iexact": unique_id}
-        )
-
-    def create_user(self, claims):
-        """
-        Return object for a newly created user account.
-        """
-
-        unique_id = self._extract_username(claims)
-
-        logger.debug("Creating OIDC user", oidc_id=unique_id)
-
-        user = self.UserModel.objects.create_user(
-            **{
-                self.UserModel.USERNAME_FIELD: generate_email_from_string(
-                    unique_id, domain="localhost"
-                ),
-                self.OIP_UNIQUE_ID_USER_FIELDNAME: unique_id,
-                "login_type": self.OIP_LOGIN_TYPE,
-            }
-        )
-
-        return user
-
-    def update_user(self, user: AbstractUser, claims: JSONObject):
-        # BSN doesn't change, nothing to update.
-        return user
+    def get_or_create_user_for_identity(
+        self, identity: DigiDIdentity
+    ) -> tuple[User, bool]:
+        return User.objects.get_or_create_digid_user(identity)
 
 
-class KvkEntityInformation(NamedTuple):
-    kvk: str
-    vestigingsnummer: str | None
-
-
-class EHerkenningOIDCBackend(LogMixin, OIDCAuthenticationBackend):
-    OIP_UNIQUE_ID_USER_FIELDNAME = "kvk"
-    OIP_LOGIN_TYPE = LoginTypeChoices.eherkenning
-
+class EHerkenningOIDCBackend(
+    IdentityOIDCBackendMixin[EHerkenningIdentity], LogMixin, OIDCAuthenticationBackend
+):
     def _check_candidate_backend(self) -> bool:
         return (
             self.config.identifier == OIDC_EH_IDENTIFIER
@@ -261,75 +216,17 @@ class EHerkenningOIDCBackend(LogMixin, OIDCAuthenticationBackend):
         )
         return bool(legal_subject)
 
-    def _get_kvk_entity_information_from_claims(
-        self, claims: JSONObject
-    ) -> KvkEntityInformation | None:
-        """Get company vestigingsnummer from OIDC claims & store in session"""
-        identity_settings = self.config.options["identity_settings"]
-
-        vestigingsnummer = glom(
-            claims,
-            Path(*identity_settings["branch_number_claim_path"]),
-            default=None,
-        )
-        kvk_or_rsin = glom(
-            claims,
-            Path(*identity_settings["legal_subject_claim_path"]),
-            default=None,
-        )
-        identifier_type = glom(
-            claims,
-            Path(*identity_settings["identifier_type_claim_path"]),
-            default=None,
+    def parse_claims(self, claims: JSONObject) -> EHerkenningIdentity:
+        return parse_eherkenning_claims(
+            claims, self.config.options["identity_settings"]
         )
 
-        if not kvk_or_rsin:
-            raise SuspiciousOperation(
-                "Claims did not include a value for the configured legal subject claim"
-            )
+    def get_or_create_user_for_identity(
+        self, identity: EHerkenningIdentity
+    ) -> tuple[User, bool]:
+        return User.objects.get_or_create_eherkenning_user(identity)
 
-        # TODO: The user may be using a broker which provides RSIN rather than KvK,
-        # a scenario for which we are not equipped. Our usual model just assumes that
-        # the identifier claim is KvK, even if it's actually an RSIN. This is hard to
-        # check for, because there is no fixed convention as to the naming of the OIDC
-        # claims. In theory, they should match the SAML claims verbatim:
-        #
-        #   urn:etoegang:1.9:EntityConcernedID:KvKnr
-        #   urn:etoegang:1.9:EntityConcernedID:RSIN
-        #
-        # But there is no guarantee this mapping will be used, so it's difficult to
-        # raise confidently. Instead, for now, we log this so we can detect it early.
-        #
-        # The proper solution would be to directly support RSIN as the identifier, hence
-        # the TODO.
-        if identifier_type and "kvk" not in identifier_type.lower():
-            # TODO: We don't really support this
-            logger.warning(
-                "eHerkenning OIDC backend possibly configured to use an identifier "
-                "type claim which does not point to KvK",
-                identifier_type=identifier_type,
-            )
-
-        return KvkEntityInformation(kvk=kvk_or_rsin, vestigingsnummer=vestigingsnummer)
-
-    def _log_successful_authenticate(self, user: User):
-        log_msg = (
-            f"Successful OIDC eHerkenning login for kvk/rsin={user.kvk} and "
-            f"vestiging={user.vestiging}"
-        )
-        self.log_system_action(log_msg)
-
-    def filter_users_by_claims(self, claims):
-        """Return all users matching the specified subject."""
-        entity_info = self._get_kvk_entity_information_from_claims(claims)
-        if not entity_info:
-            return self.UserModel.objects.none()
-
-        return self.UserModel.eherkenning_objects.filter_by_kvk_and_vestiging(
-            kvk=entity_info.kvk, vestiging=entity_info.vestigingsnummer
-        )
-
-    def _persist_eherkenning_params_to_session(self, user):
+    def after_login(self, user: User, created: bool, claims: JSONObject) -> User:
         session_context = EHerkenningSessionContext(self.request)
         session_context.persist_eherkenning_state_for_user(
             user=user,
@@ -338,53 +235,16 @@ class EHerkenningOIDCBackend(LogMixin, OIDCAuthenticationBackend):
             is_branch_restricted=bool(user.vestiging),
             initial_branch_selection_done=bool(user.vestiging),
         )
-
-    def create_user(self, claims):
-        """
-        Return object for a newly created user account.
-
-        Get vestigingsnummer from OIDC claims & store in session
-        """
-
-        entity_info = self._get_kvk_entity_information_from_claims(claims)
-        if not entity_info:
-            return None
-
-        email_seed = entity_info.kvk + (entity_info.vestigingsnummer or "")
-        create_kwargs = {
-            self.UserModel.USERNAME_FIELD: generate_email_from_string(
-                email_seed, domain="localhost"
-            ),
-            "login_type": self.OIP_LOGIN_TYPE,
-            "kvk": entity_info.kvk,
-        }
-
-        if entity_info.vestigingsnummer:
-            create_kwargs["vestiging"] = entity_info.vestigingsnummer
-
-        user = self.UserModel.objects.create_user(**create_kwargs)
-        self._persist_eherkenning_params_to_session(user)
-        self._log_successful_authenticate(user)
-        return user
-
-    def update_user(self, user: AbstractUser, claims: JSONObject):
-        self._persist_eherkenning_params_to_session(user)
-        self._log_successful_authenticate(user)
+        self.log_system_action(
+            f"Successful OIDC eHerkenning login for kvk/rsin={user.kvk} and "
+            f"vestiging={user.vestiging}"
+        )
         return user
 
 
-class EIDASClaimValues(TypedDict):
-    """Extracted claim values from eIDAS OIDC claims."""
-
-    pseudo_id: str | None
-    bsn: str | None
-    company_name: str | None
-    legal_entity_id: str | None
-    first_name: str | None
-    family_name: str | None
-
-
-class EIDASOIDCBackend(LogMixin, OIDCAuthenticationBackend):
+class EIDASOIDCBackend(
+    IdentityOIDCBackendMixin[EIDASIdentity], LogMixin, OIDCAuthenticationBackend
+):
     def _check_candidate_backend(self) -> bool:
         return (
             self.config.identifier == OIDC_EIDAS_IDENTIFIER
@@ -402,164 +262,15 @@ class EIDASOIDCBackend(LogMixin, OIDCAuthenticationBackend):
         )
         return bool(pseudo_id)
 
-    def _extract_eidas_claim_values(self, claims: JSONObject) -> EIDASClaimValues:
-        """
-        Extract all eIDAS claim values from the claims dict.
+    def parse_claims(self, claims: JSONObject) -> EIDASIdentity:
+        return parse_eidas_claims(claims, self.config.options["identity_settings"])
 
-        Returns a typed dictionary with all possible claim values (or None if not present).
-        """
-        identity_settings = self.config.options["identity_settings"]
-
-        return EIDASClaimValues(
-            pseudo_id=glom(
-                claims,
-                Path(*identity_settings["legal_subject_pseudo_identifier_claim_path"]),
-                default=None,
-            ),
-            bsn=glom(
-                claims,
-                Path(*identity_settings["legal_subject_bsn_identifier_claim_path"]),
-                default=None,
-            ),
-            company_name=glom(
-                claims,
-                Path(*identity_settings["company_name_claim_path"]),
-                default=None,
-            ),
-            legal_entity_id=glom(
-                claims,
-                Path(*identity_settings["legal_entity_identifier_claim_path"]),
-                default=None,
-            ),
-            first_name=glom(
-                claims,
-                Path(*identity_settings["legal_subject_first_name_claim_path"]),
-                default=None,
-            ),
-            family_name=glom(
-                claims,
-                Path(*identity_settings["legal_subject_family_name_claim_path"]),
-                default=None,
-            ),
-        )
-
-    def _construct_user_creation_kwargs_from_claims(
-        self, claims: JSONObject
-    ) -> dict | None:
-        """
-        Extract user filter and create kwargs based on eIDAS claim patterns.
-        """
-        # Extract all claim values
-        claim_values = self._extract_eidas_claim_values(claims)
-        logger.info("eidas_oidc_claims_received", claim_keys=list(claims.keys()))
-
-        # Validate presence of required pseudo_id
-        if not claim_values["pseudo_id"]:
-            msg = (
-                "Claims did not include a value for the configured pseudo identifier claim. "
-                "Pseudo identifier is required for all eIDAS authentications."
-            )
-            self.log_system_error(msg)
-            raise SuspiciousOperation(msg)
-
-        # Validate that at least one identifying claim is present (excluding pseudo_id).
-        # This is mainly a matter of defensive programming: although there are required
-        # attributes, these may nevertheless be missing due to e.g. missing scopes in
-        # in the configuration. We catch that early and report an error.
-        identifying_claims = {k: v for k, v in claim_values.items() if k != "pseudo_id"}
-
-        if not any(identifying_claims.values()):
-            logger.error(
-                "eIDAS claims did not contain any identifying information",
-                claim_values=claim_values,
-                available_claim_keys=list(claims.keys()),
-            )
-
-            raise SuspiciousOperation(
-                "eIDAS claims did not contain any identifying information. "
-                "Expected at least one of: BSN, company name + legal entity ID, or first/family name. "
-                f"Available claim keys: {', '.join(claims.keys())}. "
-                f"Check the claim path configuration in the admin."
-            )
-
-        base_create_kwargs = {
-            "eidas_pseudo_id": claim_values["pseudo_id"],
-            "email": generate_email_from_string(
-                claim_values["pseudo_id"], domain="localhost"
-            ),
-        }
-
-        # Try company first, as the required fields are unambiguous
-        has_company_name = bool(claim_values["company_name"])
-        has_legal_entity = bool(claim_values["legal_entity_id"])
-        if has_company_name or has_legal_entity:
-            if not (has_company_name and has_legal_entity):
-                raise SuspiciousOperation(
-                    "eIDAS company claims must include both company name and legal entity ID. "
-                    f"Received: company_name={'present' if has_company_name else 'missing'}, "
-                    f"legal_entity_id={'present' if has_legal_entity else 'missing'}."
-                )
-
-            return base_create_kwargs | {
-                "login_type": LoginTypeChoices.eidas_company,
-                "company_name": claim_values["company_name"],
-                "eidas_company_id": claim_values["legal_entity_id"],
-            }
-
-        # Assume this is a person
-        person_kwargs = base_create_kwargs | {
-            "login_type": LoginTypeChoices.eidas_person_pseudo_id,
-            "first_name": claim_values["first_name"] or "",
-            "last_name": claim_values["family_name"] or "",
-        }
-
-        # Do we have a BSN? If so, add it and update login type to reflect this
-        if claim_values["bsn"]:
-            person_kwargs = person_kwargs | {
-                "bsn": claim_values["bsn"],
-                "login_type": LoginTypeChoices.eidas_person_bsn,
-            }
-
-        return person_kwargs
-
-    def filter_users_by_claims(self, claims):
-        claim_values = self._extract_eidas_claim_values(claims)
-        if not claim_values["pseudo_id"]:
-            return User.objects.none()
-
-        return User.objects.filter(eidas_pseudo_id=claim_values["pseudo_id"])
-
-    def create_user(self, claims: JSONObject):
-        if not (
-            create_kwargs := self._construct_user_creation_kwargs_from_claims(claims)
-        ):
-            return None
-
-        logger.info(
-            "Creating new eIDAS user", pseudo_id=create_kwargs["eidas_pseudo_id"]
-        )
-        user = User.objects.create_user(**create_kwargs)
-
-        return user
-
-    def update_user(self, user: User, claims: JSONObject):
-        if not (
-            create_kwargs := self._construct_user_creation_kwargs_from_claims(claims)
-        ):
-            return None
-
-        for attr, val in create_kwargs.items():
-            setattr(user, attr, val)
-
+    def get_or_create_user_for_identity(
+        self, identity: EIDASIdentity
+    ) -> tuple[User, bool]:
         try:
-            user.full_clean()
+            return User.objects.update_or_create_eidas_user(identity)
         except ValidationError as exc:
             raise SuspiciousOperation(
                 "Unable to update user due to a validation error"
             ) from exc
-        else:
-            logger.info(
-                "Updating eIDAS user", pseudo_id=create_kwargs["eidas_pseudo_id"]
-            )
-            user.save()
-        return user

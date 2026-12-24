@@ -35,6 +35,7 @@ from .choices import (
     EmptyStatusChoices,
     LoginTypeChoices,
 )
+from .emails import email_key
 from .models import Action, DigitalAddress, Document, Invite, Message, User
 
 logger = structlog.stdlib.get_logger(__name__)
@@ -248,11 +249,14 @@ class BaseDigitalAddressFormSet(BaseInlineFormSet):
     Validates:
     - No duplicate values within the formset (case-insensitive).
     - Exactly one active entry is marked is_standard_for_type when any entries exist.
-    - Any per-address checks implemented by subclasses in ``clean_address``.
+    - Any checks of the new or changed addresses implemented by subclasses in
+      ``clean_addresses``.
     """
 
-    def clean_address(self, form, value: str) -> None:
-        """Hook for subclasses to validate a single (new or changed) address."""
+    def clean_addresses(
+        self, forms_and_values: list[tuple[forms.BaseForm, str]]
+    ) -> None:
+        """Hook for subclasses to validate the new or changed addresses."""
 
     def clean(self):
         super().clean()
@@ -262,6 +266,7 @@ class BaseDigitalAddressFormSet(BaseInlineFormSet):
         seen_values = set()
         standard_count = 0
         active_count = 0
+        to_check = []
 
         for form in self.forms:
             if self._should_delete_form(form):
@@ -289,7 +294,9 @@ class BaseDigitalAddressFormSet(BaseInlineFormSet):
                 or "value" in form.changed_data
                 or made_standard
             ):
-                self.clean_address(form, value)
+                to_check.append((form, value))
+
+        self.clean_addresses(to_check)
 
         if active_count > 0 and standard_count == 0:
             raise forms.ValidationError(
@@ -310,9 +317,15 @@ _da_formset_kwargs = dict(
 
 
 class BaseEmailDigitalAddressFormSet(BaseDigitalAddressFormSet):
-    def clean_address(self, form, value: str) -> None:
-        if self.instance.email_taken_by_other_user(value):
-            form.add_error("value", _("This email is already taken."))
+    def clean_addresses(
+        self, forms_and_values: list[tuple[forms.BaseForm, str]]
+    ) -> None:
+        taken = self.instance.emails_taken_by_other_users(
+            value for _form, value in forms_and_values
+        )
+        for form, value in forms_and_values:
+            if email_key(value) in taken:
+                form.add_error("value", _("This email is already taken."))
 
 
 EmailDigitalAddressFormSet = inlineformset_factory(
