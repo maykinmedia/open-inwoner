@@ -1,9 +1,9 @@
 from django.test import override_settings, tag
-from django.urls import reverse
 
 from djangocms_versioning.constants import DRAFT, PUBLISHED
 from playwright.sync_api import expect
 
+from open_inwoner.cms.extensions.constants import AccessLevel
 from open_inwoner.cms.faq.cms_apps import FAQApphook
 from open_inwoner.cms.tests import cms_tools
 from open_inwoner.cms.tests.playwright.base import CMSAdminTests
@@ -103,6 +103,8 @@ class ApphookPageTests(CMSAdminTests):
         expect(content.locator("form [name='question']")).to_be_visible()
 
     def test_page_requiring_login_is_hidden_from_menu_for_visitors(self):
+        # without questions, the FAQ page isn't in the menu for anyone
+        QuestionFactory()
         cms_page = cms_tools.create_apphook_page(
             FAQApphook, title="Vragen", parent_page=self.homepage
         )
@@ -113,20 +115,13 @@ class ApphookPageTests(CMSAdminTests):
 
         self.page.goto(self.live_url(cms_page.get_absolute_url("nl")))
         self.page.start_editing()
-        options_path = reverse("admin:extensions_commonextension_add")
-        self.page.open_toolbar_menu_item(options_path)
-        form = self.page.get_modal_form()
-        form.locator("input[name='requires_auth']").check()
-        with self.page.page.expect_response(
-            lambda response: (
-                response.request.method == "POST" and options_path in response.url
-            )
-        ):
-            form.submit()
-        # the modal doesn't close by itself, see `test_page_settings_modal_closes`
-        form.close()
-        self.page.publish()
+        self.page.open_page_tree()
+        self.page.expand_tree_node(self.homepage)
+        form = self.page.open_page_settings(cms_page)
+        form.access_level.select_option(str(AccessLevel.LOGGED_IN.value))
+        form.save()
 
+        # the access level applies to the published version too, without publishing
         self.visitor.goto(self.live_url("/"))
         expect(self.visitor.locator("header")).to_be_visible()
         expect(self.visitor.locator(menu_link)).to_have_count(0)

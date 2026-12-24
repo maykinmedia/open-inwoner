@@ -48,6 +48,7 @@ class PageForm:
         self.slug = page.locator("input[name='slug']")
         self.reverse_id = page.locator("input[name='reverse_id']")
         self.application_urls = page.locator("select[name='application_urls']")
+        self.access_level = page.locator("select[name='access_level']")
 
     def save(self):
         """
@@ -188,7 +189,7 @@ class EditorPage:
 
     def open_page_settings(self, cms_page: Page) -> PageForm:
         """
-        Open the form with the title and slug of a page.
+        Open the form with the title, slug, menu placement and access level of a page.
         """
         # despite its class, this button doesn't open the advanced settings
         self.get_tree_row(cms_page).locator(".js-cms-tree-advanced-settings").click()
