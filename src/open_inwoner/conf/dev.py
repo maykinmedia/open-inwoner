@@ -33,6 +33,7 @@ os.environ.setdefault("ES_USERNAME", "elastic")
 os.environ.setdefault("ES_PASSWORD", "elastic")
 
 os.environ.setdefault("ENVIRONMENT", "development")
+os.environ.setdefault("ENABLE_MIJN_GESPREKKEN", "yes")
 
 from .base import *  # noqa isort:skip
 

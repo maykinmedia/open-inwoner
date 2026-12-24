@@ -1,0 +1,32 @@
+{% load i18n button_tags gesprekken_tags %}
+{% comment %}
+    Data: a list of GesprekInLijstWeergave (open_inwoner/gesprekken/view_models.py), camelCase keys; may be empty, or None when they couldn't be loaded.
+    Placeholder markup, to be replaced by a component; the start form is meant to open from the button.
+{% endcomment %}
+<section id="gesprekken" class="case-detail__gesprekken">
+    <h2 class="utrecht-heading-2">{% trans "Mijn Gesprekken" %}</h2>
+    {{ gesprekken|msgspec_json_script:"gesprekken-data" }}
+    {# For designers: the data in #gesprekken-data. #}
+    <pre class="gesprekken__data">#gesprekken-data
+{{ gesprekken|msgspec_json_pretty }}</pre>
+    {% if gesprekken is None %}
+        <nl-paragraph>
+            {% trans "Uw gesprekken kunnen op dit moment niet worden geladen. Probeer het later opnieuw." %}
+        </nl-paragraph>
+    {% elif gesprekken %}
+        <ul class="case-detail__gesprekken-list">
+            {% for gesprek in gesprekken %}
+                <li>
+                    <a href="{{ gesprek.url }}">{{ gesprek.onderwerp }}</a>
+                    – {% include "pages/cases/gesprekken/status.html" with gesprek=gesprek only %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <nl-paragraph>
+            {% trans "Er zijn geen gesprekken over deze zaak." %}
+        </nl-paragraph>
+    {% endif %}
+    {% button text=_("Nieuw gesprek starten") href="#gesprek-start-form" %}
+    <div id="gesprek-start-form">{% include "pages/cases/gesprekken/start_form.html" %}</div>
+</section>
