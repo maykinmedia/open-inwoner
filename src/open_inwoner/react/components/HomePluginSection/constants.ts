@@ -1,12 +1,19 @@
-import { WebComponentDefinition } from '@react/lib/web-component';
-import { IHomePluginSectionProps } from './HomePluginSection';
+import type { ComponentChildren } from 'preact';
+import type { z } from '@react/lib/zod/zod';
+import { defineWebComponent } from '@react/lib/web-component/define';
+import { HomePluginSectionPropsSchema } from './schema';
 
-export const HOME_PLUGIN_SECTION_DEFINITION: WebComponentDefinition<
-  'oip-home-plugin-section',
-  IHomePluginSectionProps
-> = {
+export type IHomePluginSectionProps = z.input<
+  typeof HomePluginSectionPropsSchema
+>;
+
+export type HomePluginSectionComponentProps = z.output<
+  typeof HomePluginSectionPropsSchema
+> & { children?: ComponentChildren };
+
+export const HOME_PLUGIN_SECTION_DEFINITION = defineWebComponent({
   tagName: 'oip-home-plugin-section',
-  propNames: [],
+  schema: HomePluginSectionPropsSchema,
   options: { shadow: false, i18n: false },
   importer: () => import('./HomePluginSection'),
-};
+});
