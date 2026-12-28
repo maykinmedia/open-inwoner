@@ -1,19 +1,15 @@
-import { WebComponentDefinition } from '@react/lib/web-component';
-import type { HomepageCardTypes } from '.';
+import type { z } from '@react/lib/zod/zod';
+import { defineWebComponent } from '@react/lib/web-component/define';
+import { HomePluginCardPropsSchema } from './schema';
 
-export const HOME_PLUGIN_CARD_ITEM_DEFINITION: WebComponentDefinition<
-  'oip-home-plugin-card',
-  HomepageCardTypes
-> = {
+export type IHomePluginCardProps = z.input<typeof HomePluginCardPropsSchema>;
+export type HomePluginCardComponentProps = z.output<
+  typeof HomePluginCardPropsSchema
+>;
+
+export const HOME_PLUGIN_CARD_ITEM_DEFINITION = defineWebComponent({
   tagName: 'oip-home-plugin-card',
-  propNames: [
-    'description',
-    'identificatie',
-    'detailUrl',
-    'date',
-    'address',
-    'renderAsHeading',
-  ],
+  schema: HomePluginCardPropsSchema,
   options: { shadow: false, i18n: false },
   importer: () => import('./HomePluginCard'),
-};
+});
