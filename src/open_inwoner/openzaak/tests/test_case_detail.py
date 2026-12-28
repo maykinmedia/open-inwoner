@@ -1866,6 +1866,26 @@ class TestCaseDetailView(
                 self.assertContains(response, "ZAAK-2022-0000000025")
                 self.assertContains(response, "Coffee zaaktype")
 
+    def test_breadcrumbs_and_page_title(self, m):
+        self._setUpMocks(m)
+
+        url = reverse(
+            "cases:case_detail",
+            kwargs={
+                "object_id": self.zaak["uuid"],
+                "api_group_id": self.api_group.id,
+            },
+        )
+        response = self.app.get(url, user=self.user)
+
+        zaak = response.context["view"].zaak
+        crumbs = response.pyquery(".breadcrumbs__list-item a.link")
+        title = response.pyquery("title").text()
+
+        self.assertTrue(zaak.description)
+        self.assertEqual(crumbs.eq(-1).text(), zaak.description)
+        self.assertIn(f"{zaak.description} {zaak.identification}", title)
+
     def test_page_reformats_zaak_identificatie(self, m):
         self._setUpMocks(m)
 

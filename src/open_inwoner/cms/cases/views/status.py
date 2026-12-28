@@ -172,30 +172,19 @@ class OuterCaseDetailView(
     @cached_property
     def crumbs(self):
         # zaak is retrieved via CaseAccessMixin
-        if self.zaak:
-            return [
-                (
-                    get_cms_page_title(self.request, _("Mijn zaken")),
-                    reverse("cases:index"),
-                ),
-                (
-                    f"{self.zaak.description} - {_('Status')}",
-                    reverse("cases:case_detail", kwargs=self.kwargs),
-                ),
-            ]
         return [
-            (get_cms_page_title(self.request, _("Mijn zaken")), reverse("cases:index")),
             (
-                f"{_('Zaak')} - {_('Status')}",
+                get_cms_page_title(self.request, _("Mijn zaken")),
+                reverse("cases:index"),
+            ),
+            (
+                self.zaak.description,
                 reverse("cases:case_detail", kwargs=self.kwargs),
             ),
         ]
 
     def page_title(self):
-        if self.zaak:
-            return f"{self.zaak.description} {self.zaak.identification} - {_('Status')}"
-        else:
-            return f"{_('Zaak')} - {_('Status')}"
+        return f"{self.zaak.description} {self.zaak.identification}"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -213,13 +202,7 @@ class OuterCaseDetailView(
         return super().get(request, *args, **kwargs)
 
 
-class InnerCaseDetailView(
-    CaseLogMixin,
-    CommonPageMixin,
-    BaseBreadcrumbMixin,
-    CaseAccessMixin,
-    FormView,
-):
+class InnerCaseDetailView(CaseLogMixin, CaseAccessMixin, FormView):
     template_name = "pages/cases/status_inner.html"
     form_class = CaseUploadForm
     contact_form_class = CaseContactForm
@@ -257,31 +240,6 @@ class InnerCaseDetailView(
         self.statustype_config_mapping = {
             config.statustype_url: config for config in configs
         }
-
-    @cached_property
-    def crumbs(self):
-        # zaak is retrieved via CaseAccessMixin
-        if self.zaak:
-            return [
-                (
-                    get_cms_page_title(self.request, _("Mijn zaken")),
-                    reverse("cases:index"),
-                ),
-                (
-                    f"{self.zaak.description} - {_('Status')}",
-                    reverse("cases:case_detail", kwargs=self.kwargs),
-                ),
-            ]
-        return [
-            (get_cms_page_title(self.request, _("Mijn zaken")), reverse("cases:index")),
-            (
-                f"{_('Zaak')} - {_('Status')}",
-                reverse("cases:case_detail", kwargs=self.kwargs),
-            ),
-        ]
-
-    def page_title(self):
-        return f"{self.zaak.description} {self.zaak.identification} - {_('Status')}"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
