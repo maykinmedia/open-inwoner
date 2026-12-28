@@ -6,9 +6,12 @@ SSDBaseClient.templated_request() in src/open_inwoner/ssd/client.py). Every BSN
 has reports, except NO_REPORTS_BSN, which gets the "niets gevonden" answer, so
 the menu item hidden for users without reports can be tried out. Response bodies
 are the fixtures the Python unit tests use (src/open_inwoner/ssd/tests/files/),
-mounted read-only by docker/docker-compose.ssd-mock.yml.
+mounted read-only by docker/docker-compose.ssd-mock.yml. The requested BSN and
+year (or month) are filled in on the way out; names and amounts stay as they are
+in the fixtures.
 """
 
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -28,6 +31,36 @@ OPERATIONS = {
 }
 
 
+def _requested(tag: bytes, digits: int, request: bytes) -> bytes | None:
+    match = re.search(rb"<%b>(\d{%d})</%b>" % (tag, digits, tag), request)
+    return match[1] if match else None
+
+
+def _personalize(response: bytes, request: bytes) -> bytes:
+    """Replace the BSN and period of the fixture with the requested ones."""
+    if bsn := _requested(b"BurgerServiceNr", 9, request):
+        response = re.sub(rb"(<BurgerServiceNr>)\d+", lambda m: m[1] + bsn, response)
+
+    if year := _requested(b"Dienstjaar", 4, request):
+        if fixture_year := _requested(b"Dienstjaar", 4, response):
+            # shift rather than overwrite: one of the dates is in the next year
+            shift = int(year) - int(fixture_year)
+            response = re.sub(
+                rb"(<(?:Dienstjaar|AangiftePeriode(?:Van|Tot)|Ingangsdatum)>)(\d{4})",
+                lambda m: m[1] + b"%04d" % (int(m[2]) + shift),
+                response,
+            )
+
+    if period := _requested(b"Periodenummer", 6, request):
+        response = re.sub(
+            rb"(<(?:Periodenummer|Betrekkingsperiode|DatumBetaald)>)\d{6}",
+            lambda m: m[1] + period,
+            response,
+        )
+
+    return response
+
+
 class Handler(BaseHTTPRequestHandler):
     def _respond(self, status: int, body: bytes = b"") -> None:
         self.send_response(status)
@@ -42,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         request = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         with_reports, without = files
         name = without if NO_REPORTS_BSN in request else with_reports
-        self._respond(200, (FILES / name).read_bytes())
+        self._respond(200, _personalize((FILES / name).read_bytes(), request))
 
     def do_GET(self):  # noqa: N802 (name set by BaseHTTPRequestHandler)
         # for the healthcheck
