@@ -42,8 +42,7 @@ const FilterChips: AC<FilterChipsProps> = ({ showClearAll = true }) => {
         <Button
           handleClick={clearAllFilters}
           className="oip-filter-chips__clear-button"
-          variant="primary"
-          transparent
+          purpose="subtle"
         >
           <FormattedMessage
             id="filter.clear_all"

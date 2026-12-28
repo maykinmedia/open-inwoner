@@ -124,7 +124,7 @@ export const readOnly: Story = {
     id: 'readonly',
     name: 'readonly',
     rows: 4,
-    readonly: true,
+    readOnly: true,
   },
   render: (args) => <TextArea {...args} />,
 };
@@ -135,8 +135,8 @@ export const AsWebComponent: Story = {
     <oip-textarea
       id="webcomponent"
       name="webcomponent"
-      rows="5"
-      max-length="250"
+      rows={5}
+      max-length={250}
     />
   ),
 };

@@ -6,7 +6,7 @@ import './TextArea.scss';
 const toBoolean = (value?: boolean | string) =>
   value === true || value === '' || value === 'true';
 
-export interface ITextareaProps {
+export interface ITextAreaProps {
   id?: string;
   name?: string;
   rows?: number;
@@ -19,7 +19,7 @@ export interface ITextareaProps {
   readOnly?: boolean | string;
 }
 
-const TextareaField: AC<ITextareaProps> = ({
+const TextareaField: AC<ITextAreaProps> = ({
   id,
   name,
   rows,
