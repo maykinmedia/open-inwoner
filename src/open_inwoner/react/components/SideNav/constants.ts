@@ -1,13 +1,13 @@
 import { WebComponentDefinition } from '@react/lib/web-component';
 import type { SideNavProps } from './SideNav';
 
-export const WEB_COMPONENT_NAME = 'side-navigation' as const;
+export const WEB_COMPONENT_NAME = 'oip-side-navigation' as const;
 
 export const SIDE_NAV_DEFINITION: WebComponentDefinition<
-  'side-navigation',
+  'oip-side-navigation',
   SideNavProps
 > = {
-  tagName: 'side-navigation',
+  tagName: 'oip-side-navigation',
   propNames: ['items', 'itemsId'],
   options: { shadow: false },
   importer: () => import('./SideNav'),

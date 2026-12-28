@@ -34,7 +34,7 @@ describe('WEB_COMPONENT_REGISTRY', () => {
     const tagNames = Object.keys(WebComponentLoader.registry);
     expect(tagNames).toContain('material-icon');
     expect(tagNames).toContain('oip-action-list');
-    expect(tagNames).toContain('side-navigation');
+    expect(tagNames).toContain('oip-side-navigation');
     expect(tagNames).toContain('kvk-branch-selector');
   });
 

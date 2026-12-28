@@ -370,7 +370,7 @@ export const AsWebComponent: Story = {
       <script type="application/json" id={itemsId}>
         {JSON.stringify(mockMenuData)}
       </script>
-      <side-navigation items-id={itemsId} />
+      <oip-side-navigation items-id={itemsId} />
     </>
   ),
 };
