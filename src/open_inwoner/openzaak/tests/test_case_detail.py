@@ -1886,6 +1886,26 @@ class TestCaseDetailView(
         self.assertEqual(crumbs.eq(-1).text(), zaak.description)
         self.assertIn(f"{zaak.description} {zaak.identification}", title)
 
+    def test_future_end_status_is_hidden_without_status_text(self, m):
+        for omschrijving, expected_count in [("Finish", 1), ("", 0)]:
+            with self.subTest(omschrijving=omschrijving):
+                self.status_type_finish = {
+                    **self.status_type_finish,
+                    "statustekst": "",
+                    "omschrijving": omschrijving,
+                }
+                self._setUpMocks(m, use_eindstatus=False)
+
+                response = self.app.get(self.case_detail_url, user=self.user)
+
+                doc = PyQuery(response.text)
+                self.assertEqual(
+                    len(doc(".status-list__notification--future")), expected_count
+                )
+                # the zaak is still shown as ongoing
+                self.assertEqual(len(doc(".status--current")), 1)
+                self.assertEqual(len(doc(".status--final")), 0)
+
     def test_page_reformats_zaak_identificatie(self, m):
         self._setUpMocks(m)
 

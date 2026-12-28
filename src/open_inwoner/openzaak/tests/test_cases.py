@@ -724,6 +724,29 @@ class CaseListViewTests(AssertTimelineLogMixin, ClearCachesMixin, TransactionTes
         self.assertEqual(len(status_labels), 4)
         self.assertEqual(len(result_labels), 4)
 
+    def test_status_row_is_hidden_for_zaak_without_status(self, m):
+        config = OpenZaakConfig.get_solo()
+        config.show_cases_without_status = True
+        config.save()
+
+        mock = self.mocks[0]
+        mock.zaak1 = {**mock.zaak1, "status": None}
+        for _mock in self.mocks:
+            _mock._setUpMocks(m)
+
+        self.client.force_login(user=self.user)
+        response = self.client.get(self.inner_url, HTTP_HX_REQUEST="true")
+
+        doc = PyQuery(response.content.decode())
+
+        def get_captions(zaak):
+            card = doc(f"a.card[href*='{zaak['uuid']}']").eq(0)
+            self.assertEqual(len(card), 1)
+            return [el.text_content().strip() for el in card(".list-item__caption")]
+
+        self.assertNotIn("Status", get_captions(mock.zaak1))
+        self.assertIn("Status", get_captions(mock.zaak2))
+
     def test_digid_user_and_eidas_bsn_user_receive_same_zaken(self, m):
         for mock in self.mocks:
             mock._setUpMocks(m)

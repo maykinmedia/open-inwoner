@@ -2726,14 +2726,9 @@ msgstr "Zaak"
 msgid "unkown"
 msgstr "nog onbekend"
 
-#: open_inwoner/cms/cases/views/status.py:463
-#: open_inwoner/openzaak/api_models.py:82
-#: open_inwoner/openzaak/notifications.py:283
-#: open_inwoner/openzaak/tests/test_api_models.py:85
-#: open_inwoner/userfeed/hooks/case_status.py:27
-#: open_inwoner/userfeed/hooks/case_status.py:102
-msgid "No data available"
-msgstr "Geen data beschikbaar"
+#: open_inwoner/openzaak/notifications.py
+msgid "a new status"
+msgstr "een nieuwe status"
 
 #: open_inwoner/cms/cases/views/status.py:488
 #: open_inwoner/cms/cases/views/status.py:651
@@ -10387,6 +10382,10 @@ msgstr "Zaakstatus gewijzigd"
 #, python-brace-format
 msgid "Case status has been changed to \"{status}\""
 msgstr "Zaakstatus is veranderd naar \"{status}\""
+
+#: open_inwoner/userfeed/hooks/case_status.py
+msgid "Case status has been changed"
+msgstr "Zaakstatus is veranderd"
 
 #: open_inwoner/userfeed/hooks/plan.py:53
 msgid "Plan expiring"

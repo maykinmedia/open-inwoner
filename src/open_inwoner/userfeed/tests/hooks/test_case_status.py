@@ -124,6 +124,30 @@ class FeedHookTest(TestCase):
         self.assertEqual(get_feed(user).total_items, 0)
 
     @patch("open_inwoner.userfeed.feed.get_active_app_names", return_value=["cases"])
+    def test_status_update_without_status_text(self, mock_get_active_app_names: Mock):
+        data = MockAPIData()
+        user = data.user_initiator
+
+        case = factory(Zaak, data.zaak)
+        case.zaaktype = factory(ZaakType, data.zaak_type)
+
+        status = factory(Status, data.status_initial)
+        status.statustype = factory(StatusType, data.status_type_initial)
+        status.statustype.statustekst = ""
+        status.statustype.omschrijving = ""
+
+        ZaakTypeConfigFactory(
+            identificatie=case.zaaktype.identificatie,
+            catalogus__url=case.zaaktype.catalogus,
+            catalogus__service=self.api_group.ztc_service,
+        )
+
+        case_status_notification_received(user, case, status)
+
+        item = get_feed(user).items[0]
+        self.assertEqual(item.message, _("Case status has been changed"))
+
+    @patch("open_inwoner.userfeed.feed.get_active_app_names", return_value=["cases"])
     def test_status_update_with_status_type_config(
         self, mock_get_active_app_names: Mock
     ):

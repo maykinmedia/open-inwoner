@@ -3,8 +3,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Optional, Union
 
-from django.utils.translation import gettext as _
-
 import structlog
 from dateutil.relativedelta import relativedelta
 from zgw_consumers.api_models.base import Model, ZGWModel
@@ -73,13 +71,11 @@ class Zaak(ZGWModel):
 
     @property
     def status_text(self) -> str:
-        _status_text = glom_multiple(
+        return glom_multiple(
             self,
             ("status.statustype.statustekst", "status.statustype.omschrijving"),
             default="",
         )
-
-        return _status_text or _("No data available")
 
     @property
     def result_text(self) -> str:

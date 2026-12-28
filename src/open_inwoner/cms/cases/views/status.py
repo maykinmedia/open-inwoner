@@ -434,11 +434,7 @@ class InnerCaseDetailView(CaseLogMixin, CaseAccessMixin, FormView):
         end_statustype_data = None
         if not status_types_mapping.get(end_statustype.url):
             end_statustype_data = {
-                "label": (
-                    end_statustype.statustekst
-                    or end_statustype.omschrijving
-                    or _("No data available")
-                ),
+                "label": end_statustype.statustekst or end_statustype.omschrijving,
                 "status_indicator": getattr(
                     self.statustype_config_mapping.get(end_statustype.url),
                     "status_indicator",

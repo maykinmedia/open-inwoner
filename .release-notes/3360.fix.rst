@@ -1,1 +1,5 @@
 In het kruimelpad en de paginatitel van een zaak staat niet langer het overbodige woord "Status" achter de omschrijving van de zaak.
+
+Op de Mijn zaken-pagina wordt de regel "Status" niet meer getoond als er geen status bekend is voor een zaak. Voorheen stond daar "Geen data beschikbaar".
+
+Ook op andere plekken staat niet langer "Geen data beschikbaar" als een status geen omschrijving heeft. Op de detailpagina van een zaak wordt de toekomstige eindstatus dan weggelaten, in e-mails over een statuswijziging staat "een nieuwe status" en in het overzicht met recente updates staat alleen dat de zaakstatus is veranderd.

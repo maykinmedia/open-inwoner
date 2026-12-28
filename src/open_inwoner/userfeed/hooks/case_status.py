@@ -22,9 +22,7 @@ def case_status_notification_received(user: User, case: Zaak, status: Status):
         "case_identificatie": case.identificatie,
         "case_omschrijving": case.description,
         "status_omschrijving": (
-            status.statustype.statustekst
-            or status.statustype.omschrijving
-            or _("No data available")
+            status.statustype.statustekst or status.statustype.omschrijving
         ),
         # new for actionable
         "catalogus_url": case.zaaktype.catalogus,
@@ -70,6 +68,7 @@ def case_status_seen(user: User, case: Zaak):
 class CaseStatusUpdateFeedItem(FeedItem):
     base_title = _("Case status update")
     base_message = _('Case status has been changed to "{status}"')
+    base_message_without_status = _("Case status has been changed")
 
     cms_apps = ["cases"]
 
@@ -99,7 +98,9 @@ class CaseStatusUpdateFeedItem(FeedItem):
 
     @property
     def message(self) -> str:
-        status_text = self.get_data("status_omschrijving") or _("No data available")
+        status_text = self.get_data("status_omschrijving")
+        if not status_text:
+            return str(self.base_message_without_status)
         return str(self.base_message).format(status=status_text)
 
     @property
