@@ -1,4 +1,6 @@
 import { ComponentChildren, AnyComponent as AC, RenderableProps } from 'preact';
+import { normalizeBoolean } from '@react/lib/attributes/attribute';
+import { BooleanLike } from '@react/types/attributes';
 import { MaterialIcon } from '../MaterialIcon';
 import './HomePluginSection.scss';
 
@@ -6,7 +8,7 @@ export type IHomePluginSectionProps = RenderableProps<{
   title?: string;
   nextUrl?: string;
   nextUrlLabel?: string;
-  showIndicator?: boolean;
+  showIndicator?: BooleanLike;
   columns: number;
   children?: ComponentChildren;
 }>;
@@ -19,15 +21,17 @@ const HomePluginSection: AC<IHomePluginSectionProps> = ({
   columns = 2,
   children,
 }) => {
+  const hasIndicator = normalizeBoolean(showIndicator);
+
   return (
     <section class="plugin">
       <header class="plugin__header">
         {title && (
-          <div class={showIndicator ? 'heading-2__indicator' : ''}>
-            <h2 class={`utrecht-heading-2 ${showIndicator ? 'indicator' : ''}`}>
+          <div class={hasIndicator ? 'heading-2__indicator' : ''}>
+            <h2 class={`utrecht-heading-2 ${hasIndicator ? 'indicator' : ''}`}>
               {title}
             </h2>
-            {showIndicator && (
+            {hasIndicator && (
               <MaterialIcon
                 name="fiber_manual_record"
                 outlined={false}
