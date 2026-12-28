@@ -3,4 +3,9 @@ export {
   withThemeClass,
   withLoader as withLoader,
 } from './storybook';
-export { withIntl, IntlWrapperNL, IntlWrapperEN } from './web-component';
+export {
+  withIntl,
+  withPropsValidation,
+  IntlWrapperNL,
+  IntlWrapperEN,
+} from './web-component';

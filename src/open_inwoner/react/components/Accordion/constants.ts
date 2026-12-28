@@ -1,14 +1,15 @@
-import { WebComponentDefinition } from '@react/lib/web-component';
+import type { z } from '@react/lib/zod/zod';
+import { defineWebComponent } from '@react/lib/web-component/define';
 import { createStyleSheets } from '@react/lib/css';
-import type { IAccordionProps } from './Accordion';
 import style from './Accordion.scss?inline';
+import { AccordionPropsSchema } from './schema';
 
-export const ACCORDION_DEFINITION: WebComponentDefinition<
-  'oip-accordion',
-  IAccordionProps
-> = {
+export type IAccordionProps = z.input<typeof AccordionPropsSchema>;
+export type AccordionComponentProps = z.output<typeof AccordionPropsSchema>;
+
+export const ACCORDION_DEFINITION = defineWebComponent({
   tagName: 'oip-accordion',
-  propNames: ['initialOpen'],
+  schema: AccordionPropsSchema,
   options: { shadow: true, adoptedStyleSheets: createStyleSheets(style) },
   importer: () => import('./Accordion'),
-};
+});
