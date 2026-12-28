@@ -8,7 +8,7 @@ the menu item hidden for users without reports can be tried out. Response bodies
 are the fixtures the Python unit tests use (src/open_inwoner/ssd/tests/files/),
 mounted read-only by docker/docker-compose.ssd-mock.yml. The requested BSN and
 year (or month) are filled in on the way out; names and amounts stay as they are
-in the fixtures.
+in the fixtures, except that the jaaropgave of odd years has belaste alimentatie.
 """
 
 import re
@@ -17,6 +17,8 @@ from pathlib import Path
 
 FILES = Path("/fixtures")
 NO_REPORTS_BSN = b"458702390"
+# belaste alimentatie in the jaaropgave of odd years, even years have none
+ALIMENTATIE = b"1200"
 
 # path: (response with reports, response without)
 OPERATIONS = {
@@ -49,6 +51,15 @@ def _personalize(response: bytes, request: bytes) -> bytes:
                 rb"(<(?:Dienstjaar|AangiftePeriode(?:Van|Tot)|Ingangsdatum)>)(\d{4})",
                 lambda m: m[1] + b"%04d" % (int(m[2]) + shift),
                 response,
+            )
+
+        if int(year) % 2:
+            # the fixture has 0, for which the jaaropgave leaves out the field
+            response = re.sub(
+                rb"(<BelasteAlimentatie>.*?<WaardeBedrag>)\d+",
+                lambda m: m[1] + ALIMENTATIE,
+                response,
+                flags=re.DOTALL,
             )
 
     if period := _requested(b"Periodenummer", 6, request):

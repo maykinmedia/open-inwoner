@@ -17,6 +17,7 @@ from open_inwoner.ssd.client import (
 )
 from open_inwoner.ssd.models import SSDConfig
 from open_inwoner.ssd.service.jaaropgave import JaarOpgaveInfoResponse
+from open_inwoner.ssd.service.jaaropgave.fwi_include_resolved import CdPositiefNegatief
 from open_inwoner.ssd.service.uitkering import (
     UitkeringsSpecificatieInfoResponse as UitkeringInfoResponse,
 )
@@ -150,6 +151,76 @@ class UitkeringTemplateTest(TestCase):
             uit_te_betalen,
             round(totaal_netto - aflossing_vordering - overige_reserveringen, 2),
         )
+
+
+class JaaropgaveTemplateTest(TestCase):
+    def setUp(self):
+        info = mock_get_report_info(
+            FILES_DIR / "jaaropgave_response.xml",
+            JAAROPGAVE_INFO_RESPONSE_NODE,
+            JaarOpgaveInfoResponse,
+        )
+        with patch("open_inwoner.ssd.xml._get_report_info", return_value=info):
+            self.reports = get_jaaropgaven(None)
+        self.spec = self.reports[0]["specificatie"]
+
+    def render_fields(self) -> dict[str, str]:
+        """Return the values in the rendered jaaropgave by their label"""
+        doc = PyQuery(
+            render_html(JaaropgaveClient.html_template, {"reports": self.reports})
+        )
+        labels = [item.text for item in doc.find(".yearly-report__th")]
+        values = [item.text for item in doc.find(".yearly-report__td")]
+        return dict(zip(labels, values, strict=True))
+
+    def test_fields(self):
+        self.assertEqual(
+            self.render_fields(),
+            {
+                "Burgerservicenummer": "900038937",
+                "Dienstjaar": "2022",
+                "Tijdvak": "01-01-2022 t/m 31-12-2022",
+                "Loon loonbelasting / volksverzekeringen": "7305",
+                "Ingehouden loonbelasting / premie volksverzekeringen (loonheffing)": "0",
+                "Werkgeversheffing Zorgverzekeringswet": "494",
+            },
+        )
+
+    def test_belaste_alimentatie_shown_if_non_zero(self):
+        self.spec.belaste_alimentatie.waarde_bedrag = 1200
+
+        self.assertEqual(self.render_fields()["Belaste alimentatie"], "1200")
+
+    def test_belaste_alimentatie_hidden_if_zero_or_missing(self):
+        with self.subTest("zero"):
+            self.assertEqual(self.spec.belaste_alimentatie.waarde_bedrag, 0)
+            self.assertNotIn("Belaste alimentatie", self.render_fields())
+
+        with self.subTest("missing"):
+            self.spec.belaste_alimentatie = None
+            self.assertNotIn("Belaste alimentatie", self.render_fields())
+
+    def test_negative_werkgeversheffing_keeps_sign(self):
+        self.spec.werkgeversheffing_premie_zvw.cd_positief_negatief = (
+            CdPositiefNegatief("-")
+        )
+
+        self.assertEqual(
+            self.render_fields()["Werkgeversheffing Zorgverzekeringswet"], "-494"
+        )
+
+    def test_same_fields_for_all_regelingen(self):
+        expected = self.render_fields()
+
+        for regeling in ("IOAW", "IOAZ", "Studietoeslag"):
+            with self.subTest(regeling):
+                self.spec.regeling = regeling
+                html = render_html(
+                    JaaropgaveClient.html_template, {"reports": self.reports}
+                )
+
+                self.assertEqual(PyQuery(html).find("h2").text(), regeling)
+                self.assertEqual(self.render_fields(), expected)
 
 
 @override_settings(STATIC_ROOT=settings.STATICFILES_DIRS[0])

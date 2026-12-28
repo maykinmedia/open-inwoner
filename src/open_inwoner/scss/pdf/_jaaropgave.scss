@@ -66,13 +66,12 @@
   // tables
   .table-fixed {
     table-layout: fixed;
+    width: 100%;
   }
 
-  .table-fixed .yearly-report__td:not(:first-child):not(:last-child) {
-    width: 23%;
-  }
-  .table-fixed .yearly-report__td:last-child {
-    width: 31%;
+  // a single box, as wide as one column of the three-column tables
+  .table-fixed--single {
+    width: calc(100% / 3);
   }
 
   .yearly-report__th {
@@ -104,15 +103,6 @@
     visibility: hidden;
   }
 
-  // styling for table rows with uneven col width
-  .table-extra-col .yearly-report__td:not(:nth-child(5)) {
-    width: 23%;
-  }
-
-  .table-extra-col .yearly-report__td:last-child {
-    width: 8%;
-  }
-
   // section + subsection
   .section .heading {
     font-size: 15px;
@@ -132,7 +122,7 @@
   }
 
   // typography
-  .section__participatiewet .heading {
+  .section__specificatie .heading {
     margin-top: 0.2em;
     text-transform: uppercase;
 
