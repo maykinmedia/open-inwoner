@@ -5,34 +5,18 @@ import {
 import { MaterialIcon } from '@react/components/MaterialIcon';
 import { usePropsOrScriptData } from '@react/lib/json';
 import { AnyComponent as AC } from 'preact';
+import type { MenuItem, SideNavComponentProps } from './constants';
+import { MenuItemsSchema } from './schema';
 import './SideNav.scss';
 
-export interface MenuItem {
-  href: string;
-  label: string;
-  icon?: string;
-  current?: boolean;
-  counter?: number;
-}
-
-export interface SideNavProps {
-  /**
-   * Define the menu items.
-   * The array inside the array allows to create one navigation,
-   * with multiple lists that have a gap in between.
-   */
-  items?: MenuItem[] | MenuItem[][];
-  itemsId?: string;
-}
-
-const SideNav: AC<SideNavProps> = ({ items, itemsId }) => {
+const SideNav: AC<SideNavComponentProps> = ({ items, itemsId }) => {
   if (!items && !itemsId) return <></>;
 
   // Get data from props or script tag
-  const rawData = usePropsOrScriptData<MenuItem[] | MenuItem[][]>(
-    items,
-    itemsId
-  );
+  const rawData = usePropsOrScriptData(items, itemsId, {
+    schema: MenuItemsSchema,
+    componentName: 'oip-side-navigation',
+  });
   if (!rawData) return <></>;
 
   // Normalize to MenuItem[][] - check if first element is an array

@@ -1,8 +1,8 @@
 // Preact Component
 export { default as SideNav } from './SideNav';
 
-// Types
-export type { SideNavProps, MenuItem } from './SideNav';
+// Schema
+export * from './schema';
 
 // Constants
 export * from './constants';

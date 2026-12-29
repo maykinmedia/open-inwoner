@@ -1,14 +1,15 @@
-import { WebComponentDefinition } from '@react/lib/web-component';
-import type { SideNavProps } from './SideNav';
+import type { z } from '@react/lib/zod/zod';
+import { defineWebComponent } from '@react/lib/web-component/define';
+import { MenuItemSchema, SideNavPropsSchema } from './schema';
 
-export const WEB_COMPONENT_NAME = 'oip-side-navigation' as const;
+export type MenuItem = z.output<typeof MenuItemSchema>;
 
-export const SIDE_NAV_DEFINITION: WebComponentDefinition<
-  'oip-side-navigation',
-  SideNavProps
-> = {
+export type ISideNavProps = z.input<typeof SideNavPropsSchema>;
+export type SideNavComponentProps = z.output<typeof SideNavPropsSchema>;
+
+export const SIDE_NAV_DEFINITION = defineWebComponent({
   tagName: 'oip-side-navigation',
-  propNames: ['items', 'itemsId'],
+  schema: SideNavPropsSchema,
   options: { shadow: false },
   importer: () => import('./SideNav'),
-};
+});
