@@ -69,5 +69,9 @@ describe('test SideNav zod schema', () => {
     it('rejects an items id that is not a string', () => {
       expect(SideNavPropsSchema.safeParse({ itemsId: 0 }).success).toBe(false);
     });
+
+    it('rejects props without an items id or items', () => {
+      expect(SideNavPropsSchema.safeParse({}).success).toBe(false);
+    });
   });
 });

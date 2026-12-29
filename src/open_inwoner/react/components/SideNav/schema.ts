@@ -1,4 +1,5 @@
 import { z } from '@react/lib/zod/zod';
+import { jsonScriptProps } from '@react/lib/zod/schemas';
 
 export const MenuItemSchema = z.object({
   href: z.string(),
@@ -13,7 +14,7 @@ export const MenuItemsSchema = z.union([
   z.array(z.array(MenuItemSchema)),
 ]);
 
-export const SideNavPropsSchema = z.object({
-  items: MenuItemsSchema.optional(),
-  itemsId: z.string().optional(),
-});
+export const SideNavPropsSchema = jsonScriptProps(
+  z.object({ items: MenuItemsSchema }),
+  'itemsId'
+);
