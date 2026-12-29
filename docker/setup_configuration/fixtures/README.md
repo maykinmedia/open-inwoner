@@ -12,6 +12,11 @@ ZGW catalogue configuration -- `CatalogusConfig`/`ZaakTypeConfig`/
 `openzaak_config.json.j2`; do not hand-edit, run
 `python bin/generate_setup_configuration.py` and commit the result instead.
 
+The question form on the case detail page (`contact_form_enabled`) is enabled
+for `SEED-VISIBLE` and `SEED-GEEN-INFORMEREN`, the zaaktypen whose cases are
+visible to users. Submitted questions are registered in Open Klant and also sent
+by email, which ends up in Mailpit (http://localhost:8025).
+
 ## `samenwerken.json`
 
 Demo data for the "Samenwerken" (collaborative planning) page, which has no
