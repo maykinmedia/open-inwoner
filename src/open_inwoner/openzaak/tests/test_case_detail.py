@@ -13,6 +13,7 @@ import requests_mock
 from django_webtest import TransactionWebTest
 from freezegun import freeze_time
 from pyquery import PyQuery
+from structlog.testing import capture_logs
 from timeline_logger.models import TimelineLog
 from webtest import Upload
 from webtest.forms import Hidden
@@ -3134,6 +3135,64 @@ class TestCaseDetailView(
         )
 
         m.post(f"{ZAKEN_ROOT}zaakinformatieobjecten", status_code=500)
+        m.get(f"{ZAKEN_ROOT}zaakinformatieobjecten?zaak={self.zaak['url']}", json=[])
+
+        response = self.app.get(self.case_detail_url, user=self.user)
+        form = response.forms["document-upload"]
+        form.action = reverse(
+            "cases:case_detail_document_form",
+            kwargs={
+                "object_id": self.zaak["uuid"],
+                "api_group_id": self.api_group.id,
+            },
+        )
+        form["file"] = Upload("upload.txt", b"data", "text/plain")
+        with capture_logs() as logs:
+            form_response = form.submit()
+
+        log = next(
+            log
+            for log in logs
+            if log["event"] == "Failed to connect uploaded document to zaak"
+        )
+        self.assertEqual(log["document_url"], self.uploaded_informatie_object["url"])
+        self.assertEqual(log["status_code"], 500)
+
+        redirect = self.app.get(form_response.headers["HX-Redirect"])
+        form_response_messages = list(redirect.context["messages"])
+
+        self.assertEqual(
+            form_response_messages[0].message,
+            _(
+                "The file {filename} was received, but could not be linked to your "
+                "case. Do not upload the file again, but contact the municipality."
+            ).format(filename="upload.txt"),
+        )
+
+    @patch(
+        "open_inwoner.cms.cases.views.status.InnerCaseDetailView.is_file_upload_enabled_for_statustype",
+        autospec=True,
+    )
+    def test_upload_succeeds_when_connecting_doc_with_zaak_recovers(self, m, upload):
+        self._setUpMocks(m)
+        upload.return_value = True
+
+        zaak_type_config = ZaakTypeConfigFactory(
+            catalogus__url=f"{CATALOGI_ROOT}catalogussen/1b643db-81bb-d71bd5a2317a",
+            identificatie=self.zaaktype["identificatie"],
+        )
+        ZaakTypeInformatieObjectTypeConfigFactory(
+            zaaktype_config=zaak_type_config,
+            informatieobjecttype_url=self.informatie_object["url"],
+            zaaktype_uuids=[self.zaaktype["uuid"]],
+            document_upload_enabled=True,
+        )
+
+        connect = m.post(
+            f"{ZAKEN_ROOT}zaakinformatieobjecten",
+            [{"status_code": 500}, {"status_code": 201, "json": {}}],
+        )
+        m.get(f"{ZAKEN_ROOT}zaakinformatieobjecten?zaak={self.zaak['url']}", json=[])
 
         response = self.app.get(self.case_detail_url, user=self.user)
         form = response.forms["document-upload"]
@@ -3150,10 +3209,11 @@ class TestCaseDetailView(
         redirect = self.app.get(form_response.headers["HX-Redirect"])
         form_response_messages = list(redirect.context["messages"])
 
+        self.assertEqual(connect.call_count, 2)
         self.assertEqual(
             form_response_messages[0].message,
-            _(
-                f"Een fout is opgetreden bij het uploaden van {self.uploaded_informatie_object['bestandsnaam']}"
+            _("Wij hebben **1 bestand(en)** succesvol geüpload:\n\n- {title}").format(
+                title="uploaded file"
             ),
         )
 

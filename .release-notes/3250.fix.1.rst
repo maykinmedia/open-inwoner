@@ -1,0 +1,1 @@
+Als een geüpload document door een tijdelijke storing niet aan de zaak kan worden gekoppeld, wordt dit nu automatisch opnieuw geprobeerd. Lukt het dan nog niet, dan krijgt de gebruiker het advies om het document niet opnieuw te uploaden, maar contact op te nemen met de gemeente.

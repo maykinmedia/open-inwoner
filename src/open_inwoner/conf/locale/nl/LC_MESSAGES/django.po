@@ -2764,6 +2764,16 @@ msgstr ""
 msgid "An error occured while uploading file {filename}"
 msgstr "Een fout is opgetreden bij het uploaden van {filename}"
 
+#: open_inwoner/cms/cases/views/status.py:920
+#, python-brace-format
+msgid ""
+"The file {filename} was received, but could not be linked to your case. Do "
+"not upload the file again, but contact the municipality."
+msgstr ""
+"Het bestand {filename} is ontvangen, maar kon niet aan uw zaak worden "
+"gekoppeld. Upload het bestand niet opnieuw, maar neem contact op met de "
+"gemeente."
+
 #: open_inwoner/cms/cases/views/status.py:863
 #, python-brace-format
 msgid "Wij hebben **{num_uploaded} bestand(en)** succesvol geüpload:"

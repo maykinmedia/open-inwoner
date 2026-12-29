@@ -852,14 +852,8 @@ class CaseDocumentUploadFormView(CaseAccessMixin, CaseLogMixin, FormView):
             return self.handle_document_upload(request, form)
         return self.form_invalid(form)
 
-    def handle_document_error(self, request, file):
-        messages.add_message(
-            request,
-            messages.ERROR,
-            _("An error occured while uploading file {filename}").format(
-                filename=file.name
-            ),
-        )
+    def handle_document_error(self, request, message: str):
+        messages.add_message(request, messages.ERROR, message)
 
         return HttpResponseClientRedirect(
             reverse(
@@ -904,19 +898,34 @@ class CaseDocumentUploadFormView(CaseAccessMixin, CaseLogMixin, FormView):
                     case_uuid=str(self.zaak.uuid),
                     filename=file.name,
                 )
-                return self.handle_document_error(request, file)
+                return self.handle_document_error(
+                    request,
+                    _("An error occured while uploading file {filename}").format(
+                        filename=file.name
+                    ),
+                )
 
             try:
                 service.connect_case_with_document(
                     self.zaak.url, created_document.get("url"), api_group
                 )
-            except ZgwAPIError:
+            except ZgwAPIError as exc:
+                # the document exists without a zaak: log its URL, so that an
+                # administrator can link or remove it
                 logger.exception(
                     "Failed to connect uploaded document to zaak",
                     case_uuid=str(self.zaak.uuid),
-                    document_uuid=created_document.get("uuid"),
+                    document_url=created_document.get("url"),
+                    status_code=exc.status_code,
                 )
-                return self.handle_document_error(request, file)
+                return self.handle_document_error(
+                    request,
+                    _(
+                        "The file {filename} was received, but could not be linked "
+                        "to your case. Do not upload the file again, but contact "
+                        "the municipality."
+                    ).format(filename=file.name),
+                )
 
             self.log_case_document_uploaded(self.zaak, file.name)
             created_documents.append(created_document)
