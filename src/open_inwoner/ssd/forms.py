@@ -6,6 +6,7 @@ from django.template.defaultfilters import date as django_date
 from dateutil.relativedelta import relativedelta
 
 from .models import SSDConfig
+from .validators import parse_day_month
 
 
 #
@@ -28,7 +29,7 @@ def get_monthly_report_dates() -> list[tuple[date, str]]:
 
     # check availability of report for current month
     if today.day < available_from:
-        dates.pop(0)
+        dates = dates[1:]
 
     choices = []
     for report_date in dates:
@@ -52,14 +53,12 @@ def get_yearly_report_dates() -> list[tuple[date, str]]:
     # `years=i+1` as the preceding year should be the first available
     dates = [today - relativedelta(years=i + 1) for i in range(year_range)]
 
-    # parse date available
-    available_from = datetime.strptime(
-        config.jaaropgave_available_from, "%d-%m"
-    ).replace(year=today.year)
+    day, month = parse_day_month(config.jaaropgave_available_from)
+    available_from = date(today.year, month, day)
 
     # check availability of report for preceding year
-    if today < available_from:
-        dates.pop(0)
+    if today.date() < available_from:
+        dates = dates[1:]
 
     return [(report_date.date(), str(report_date.year)) for report_date in dates]
 

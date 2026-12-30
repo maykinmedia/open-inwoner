@@ -68,10 +68,10 @@ Onder "Maandspecificatie" configureert u het tabblad Maandspecificatie in het on
 | Wanneer hier een vinkje staat, kunnen gebruikers hun maandspecificaties downloaden. Dit staat standaard aan.
 
 | **Toon overzichten van de recente # maanden**
-| Van hoeveel maanden overzichten worden getoond. Standaard is dit 12.
+| Van hoeveel maanden overzichten worden getoond, minimaal 1. Standaard is dit 12.
 
 | **Overzicht beschikbaar vanaf # dag van de maand)**
-| Vanaf welke dag van de maand de maandspecificatie van de voorgaande maand beschikbaar is om te downloaden. Standaard is dit de 25e.
+| Vanaf welke dag van de maand de maandspecificatie van de voorgaande maand beschikbaar is om te downloaden (1 tot en met 31). Standaard is dit de 25e.
 
 | **Tabblad tekst**
 | De begeleidende tekst op het tabblad Maandspecificatie. Hier kunt u een teksteditor met eenvoudige opmaak (vet, cursief, onderstreept en links) gebruiken.
@@ -93,10 +93,10 @@ Onder "Jaaropgave" configureert u het tabblad Jaaropgave in het onderdeel Mijn u
 | Wanneer hier een vinkje staat, kunnen gebruikers hun jaaropgaven downloaden. Dit staat standaard aan.
 
 | **Toon overzichten van de recente # jaren**
-| Van hoeveel jaar overzichten worden getoond. Standaard is dit 3.
+| Van hoeveel jaar overzichten worden getoond, minimaal 1. Standaard is dit 3.
 
 | **Jaaroverzicht beschikbaar van (dag-maand)**
-| Vanaf welke dag en maand (bijvoorbeeld ``29-01``) de jaaropgave van het voorgaande jaar beschikbaar is om te downloaden. Standaard is dit 29 januari.
+| Vanaf welke dag en maand (bijvoorbeeld ``29-01``) de jaaropgave van het voorgaande jaar beschikbaar is om te downloaden. De datum moet in elk jaar bestaan, dus 29 februari is niet toegestaan. Standaard is dit 29 januari.
 
 | **Tabblad tekst**
 | De begeleidende tekst op het tabblad Jaaropgave. Hier kunt u een teksteditor met eenvoudige opmaak (vet, cursief, onderstreept en links) gebruiken.

@@ -9087,6 +9087,10 @@ msgstr ""
 "Uw uitkeringsspecificatie(s) kon(den) niet worden opgehaald vanwege "
 "technische problemen."
 
+#: open_inwoner/ssd/validators.py:23
+msgid "Enter a day and month that exist in every year, for example 29-01."
+msgstr "Voer een dag en maand in die in elk jaar bestaan, bijvoorbeeld 29-01."
+
 #: open_inwoner/templates/404.html:9
 msgid "Sorry, the requested page could not be found (404)"
 msgstr "Sorry, de gevraagde pagina kon niet worden gevonden (404)"

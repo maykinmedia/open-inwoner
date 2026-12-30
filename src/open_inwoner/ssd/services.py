@@ -12,6 +12,7 @@ from .client import JaaropgaveClient, SSDBaseClient, UitkeringClient
 from .exceptions import SSDClientException, SSDServiceFaultException
 from .forms import get_monthly_report_dates, get_yearly_report_dates
 from .models import SSDConfig
+from .validators import parse_day_month
 
 logger = structlog.stdlib.get_logger(__name__)
 
@@ -63,8 +64,8 @@ def _reports_change_at(now: datetime, config: SSDConfig) -> datetime | None:
         )
 
     if config.jaaropgave_enabled:
-        available = datetime.strptime(config.jaaropgave_available_from, "%d-%m")
-        this_year = date(today.year, available.month, available.day)
+        day, month = parse_day_month(config.jaaropgave_available_from)
+        this_year = date(today.year, month, day)
         candidates.append(
             this_year if today < this_year else this_year + relativedelta(years=1)
         )

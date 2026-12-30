@@ -325,10 +325,13 @@ def increment_user_locked_out_counter(
 def check_benefits_on_login(
     sender: type[User], request: HttpRequest | None, user: User, **kwargs
 ) -> None:
-    # an answer still known holds (see `ssd.services.user_has_benefits`)
-    if not user.bsn or user_has_benefits(user) is not None:
+    if not user.bsn:
         return
     try:
+        # an answer still known holds (see `ssd.services.user_has_benefits`)
+        if user_has_benefits(user) is not None:
+            return
+
         if SSDConfig.get_solo().service_id is None:
             return
 
@@ -336,4 +339,4 @@ def check_benefits_on_login(
             kwargs={"user_id": user.pk}, queue=settings.CACHE_SEEDING_QUEUE
         )
     except Exception:
-        logger.warning("Failed to dispatch benefits check task", exc_info=True)
+        logger.warning("Failed to check benefits on login", exc_info=True)
