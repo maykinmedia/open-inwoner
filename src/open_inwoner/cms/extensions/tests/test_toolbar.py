@@ -2,12 +2,14 @@ from unittest import mock
 
 from django.template import RequestContext, Template
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import translation
 
 from cms import api
 from cms.api import add_plugin
 from cms.models import PageContent, Placeholder
 from cms.toolbar.utils import get_object_edit_url, get_object_structure_url
+from cms.utils.apphook_reload import reload_urlconf
 from django_prosemirror.constants import get_empty_doc
 from djangocms_versioning.models import Version
 from maykin_2fa.test import disable_admin_mfa
@@ -18,6 +20,7 @@ from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.cms_toolbars import PageContentObjectToolbar
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
 from open_inwoner.cms.tests import cms_tools
 
 
@@ -108,6 +111,109 @@ class SectionPageToolbarTests(TestCase):
         self.assertEqual(
             self._edited("cases:contactmoment_detail").page, self.cases_page
         )
+
+
+@disable_admin_mfa()
+class SectionPageMenuToolbarTests(TestCase):
+    """
+    'Mijn vragen' and 'Mijn afspraken' have their own CMS page, but their views are
+    part of another app ('Mijn zaken' and 'Mijn profiel'). On these views, the page
+    menu in the toolbar must open the settings of their own page, not those of the
+    other app's page.
+    """
+
+    disabled_class = "cms-toolbar-item-navigation-disabled"
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cms_tools.reset_versionables_content_type_cache()
+        # don't leak the URLs of the apphook pages: runs after they're rolled back
+        cls.addClassCleanup(reload_urlconf)
+
+        cls.user = UserFactory(is_staff=True, is_superuser=True)
+        cms_tools.create_homepage()
+        cls.cases_page = cms_tools.create_apphook_page(CasesApphook)
+        cls.profile_page = cms_tools.create_apphook_page(ProfileApphook)
+        cls.questions_page = cls.create_section_page("Mijn vragen", "contactmomenten")
+        cls.appointments_page = cls.create_section_page("Mijn afspraken", "afspraken")
+
+    @staticmethod
+    def create_section_page(title: str, section: str):
+        page = api.create_page(title, "cms/fullwidth.html", "nl")
+        cms_tools.publish_page(page, "nl")
+        CommonExtension.objects.update_or_create(
+            extended_object=page, defaults={"section": section}
+        )
+        return page
+
+    def setUp(self):
+        super().setUp()
+        # the CMS picks up new apphook pages only after the first request
+        reload_urlconf()
+
+    def get_settings_items(self, url: str, page) -> list[PyQuery]:
+        """The items for the page settings and advanced settings of `page`."""
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        doc = PyQuery(response.content)
+        content = PageContent.admin_manager.get(page=page, language="nl")
+        return [
+            doc(f"#cms-top a[href^='{admin_url}']").parent("li")
+            for admin_url in (
+                reverse("admin:cms_pagecontent_change", args=[content.pk]),
+                reverse("admin:cms_page_advanced", args=[page.pk]),
+            )
+        ]
+
+    def section_views(self):
+        cases_url = self.cases_page.get_absolute_url("nl")
+        profile_url = self.profile_page.get_absolute_url("nl")
+        return (
+            (f"{cases_url}contactmomenten/", self.questions_page, self.cases_page),
+            (f"{profile_url}appointments", self.appointments_page, self.profile_page),
+        )
+
+    def test_page_menu_manages_section_page(self):
+        self.client.force_login(self.user)
+
+        for url, section_page, app_page in self.section_views():
+            with self.subTest(url=url):
+                for item in self.get_settings_items(url, section_page):
+                    self.assertEqual(len(item), 1)
+                    self.assertFalse(item.has_class(self.disabled_class))
+                    self.assertFalse(item.parents("li").has_class(self.disabled_class))
+                for item in self.get_settings_items(url, app_page):
+                    self.assertEqual(len(item), 0)
+
+    def test_items_without_permission_are_disabled(self):
+        self.client.force_login(UserFactory(is_staff=True))
+
+        for url, section_page, _app_page in self.section_views():
+            with self.subTest(url=url):
+                for item in self.get_settings_items(url, section_page):
+                    self.assertEqual(len(item), 1)
+                    self.assertTrue(item.has_class(self.disabled_class))
+
+    def test_page_menu_unchanged_without_section_page(self):
+        CommonExtension.objects.update(section="")
+        self.client.force_login(self.user)
+
+        for url, _section_page, app_page in self.section_views():
+            with self.subTest(url=url):
+                for item in self.get_settings_items(url, app_page):
+                    self.assertEqual(len(item), 1)
+                    self.assertTrue(item.parents("li").has_class(self.disabled_class))
+
+    def test_page_menu_of_app_page_unchanged(self):
+        self.client.force_login(self.user)
+
+        for page in (self.cases_page, self.profile_page):
+            with self.subTest(page=page):
+                url = page.get_absolute_url("nl")
+                for item in self.get_settings_items(url, page):
+                    self.assertEqual(len(item), 1)
+                    self.assertFalse(item.parents("li").has_class(self.disabled_class))
 
 
 class ApphookPagePlaceholderTests(TestCase):

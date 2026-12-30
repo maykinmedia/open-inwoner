@@ -1,0 +1,4 @@
+De pagina Mijn Uitkeringen kan weer via de CMS-werkbalk beheerd worden: het
+menu Pagina is beschikbaar op alle onderdelen van de pagina en de pagina kan in
+de bewerkmodus geopend worden. Op Mijn vragen en Mijn afspraken geeft het menu
+Pagina nu toegang tot de instellingen van die pagina's zelf.
