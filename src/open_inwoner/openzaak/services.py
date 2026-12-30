@@ -40,7 +40,7 @@ from open_inwoner.openzaak.clients import (
     build_zgw_client_from_service,
 )
 from open_inwoner.openzaak.constants import TypeAanvraag
-from open_inwoner.openzaak.exceptions import ZgwAPIError
+from open_inwoner.openzaak.exceptions import ZgwAPIClientError, ZgwAPIError
 from open_inwoner.openzaak.models import (
     OpenZaakConfig,
     ZaakTypeConfig,
@@ -1487,10 +1487,75 @@ class ZGWService:
 
     def connect_case_with_document(
         self, zaak_url: str, document_url: str, api_group: ZGWApiGroupConfig
-    ) -> dict:
-        return self._zaken_client_factory(api_group).connect_case_with_document(
-            zaak_url, document_url
+    ) -> None:
+        """
+        Link an uploaded document to the zaak, retrying once if that may help.
+
+        After a timeout or server error the link may have been created anyway, so
+        check that before trying again or reporting an error.
+
+        :raises ZgwAPIError: if the document isn't linked, or if that is unknown
+        """
+        client = self._zaken_client_factory(api_group)
+
+        try:
+            client.connect_case_with_document(zaak_url, document_url)
+            return
+        except ZgwAPIClientError:
+            # the link was refused, trying again gives the same result
+            raise
+        except ZgwAPIError as exc:
+            if self._is_document_linked_after_error(
+                zaak_url, document_url, api_group, exc
+            ):
+                return
+
+        try:
+            client.connect_case_with_document(zaak_url, document_url)
+        except ZgwAPIError as exc:
+            # also check this if the link was refused: that happens if the first
+            # attempt was completed in the meantime
+            if not self._is_document_linked_after_error(
+                zaak_url, document_url, api_group, exc
+            ):
+                raise
+
+    def _is_document_linked_after_error(
+        self,
+        zaak_url: str,
+        document_url: str,
+        api_group: ZGWApiGroupConfig,
+        link_error: ZgwAPIError,
+    ) -> bool:
+        """
+        Return whether the document was linked to the zaak despite the error.
+
+        :raises ZgwAPIError: the original `link_error`, if the check fails
+        """
+        log = logger.bind(
+            zaak_url=zaak_url,
+            document_url=document_url,
+            error_type=type(link_error).__name__,
+            status_code=link_error.status_code,
         )
+
+        try:
+            is_linked = self.is_info_object_linked_to_zaak(
+                zaak_url, document_url, api_group
+            )
+        except ZgwAPIError as exc:
+            log.warning(
+                "Failed to check if document is linked to zaak",
+                check_error_type=type(exc).__name__,
+                check_status_code=exc.status_code,
+            )
+            raise link_error from exc
+
+        if is_linked:
+            log.warning("Document is linked to zaak despite an error")
+        else:
+            log.warning("Document is not linked to zaak after an error")
+        return is_linked
 
     # -------------------------------------------------------------------------
     # Tasks

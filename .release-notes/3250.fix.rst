@@ -1,0 +1,1 @@
+Het uploaden van documenten bij een zaak mislukte voor gebruikers van wie geen naam bekend is, zoals gebruikers die inloggen met eHerkenning. Dit is opgelost: bij eHerkenning wordt nu de bedrijfsnaam als auteur meegestuurd, en als er geen naam bekend is 'Onbekend'.

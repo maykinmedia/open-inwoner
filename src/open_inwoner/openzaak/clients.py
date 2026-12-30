@@ -600,6 +600,10 @@ class CatalogiClient(ZgwAPIClient):
 
 
 class DocumentenClient(ZgwAPIClient):
+    # limit of the Documenten API, which also rejects an empty author
+    max_author_length = 200
+    unknown_author = "Onbekend"
+
     cache_zaken_timeout: int
 
     def __init__(self, *args, cache_zaken_timeout: int | None = None, **kwargs):
@@ -629,6 +633,16 @@ class DocumentenClient(ZgwAPIClient):
         self.raise_for_status(response)
         return response
 
+    def _get_document_author(self, user: SimpleLazyObject) -> str:
+        """
+        Return a valid author for a document uploaded by the user
+
+        eHerkenning users have a company name instead of a personal name, and the
+        name of DigiD users can be missing if the BRP data is incomplete.
+        """
+        name = user.company_name if user.is_eherkenning_user else user.get_full_name()
+        return name.strip()[: self.max_author_length].strip() or self.unknown_author
+
     def upload_document(
         self,
         user: SimpleLazyObject,
@@ -641,7 +655,7 @@ class DocumentenClient(ZgwAPIClient):
             "bronorganisatie": source_organization,
             "creatiedatum": date.today().strftime("%Y-%m-%d"),
             "titel": title,
-            "auteur": user.get_full_name(),
+            "auteur": self._get_document_author(user),
             "inhoud": base64.b64encode(file.read()).decode("utf-8"),
             "bestandsomvang": file.size,
             "bestandsnaam": file.name,

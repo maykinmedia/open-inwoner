@@ -24,7 +24,11 @@ from zgw_consumers.api_models.constants import (
 from zgw_consumers.constants import AuthTypes
 
 from open_inwoner.accounts.choices import LoginTypeChoices
-from open_inwoner.accounts.tests.factories import UserFactory
+from open_inwoner.accounts.tests.factories import (
+    DigidUserFactory,
+    UserFactory,
+    eHerkenningUserFactory,
+)
 from open_inwoner.cms.cases.metrics import case_document_download_refusals
 from open_inwoner.components.file_item import FileItem
 from open_inwoner.openzaak.clients import build_documenten_clients, build_zaken_clients
@@ -994,6 +998,52 @@ class TestDocumentDownloadUpload(ClearCachesMixin, TransactionWebTest):
 
                 post_body = m.last_request.json()
                 self.assertEqual(post_body["formaat"], expected_format)
+
+    def test_document_upload_author_is_valid(self, m):
+        self._setUpMocks(m)
+        (documenten_client, _) = build_documenten_clients()
+
+        no_name = {"first_name": "", "infix": "", "last_name": ""}
+        for description, user, expected_author in (
+            (
+                "digid",
+                DigidUserFactory.build(first_name="Jan", infix="de", last_name="Vries"),
+                "Jan de Vries",
+            ),
+            ("digid without name", DigidUserFactory.build(**no_name), "Onbekend"),
+            (
+                "digid with blank name",
+                DigidUserFactory.build(first_name=" ", infix=" ", last_name=" "),
+                "Onbekend",
+            ),
+            (
+                "digid with long name",
+                DigidUserFactory.build(
+                    first_name="a" * 150, infix="", last_name="b" * 150
+                ),
+                "a" * 150 + " " + "b" * 49,
+            ),
+            (
+                "eherkenning",
+                eHerkenningUserFactory.build(**no_name, company_name="Bakkerij BV"),
+                "Bakkerij BV",
+            ),
+            (
+                "eherkenning without company name",
+                eHerkenningUserFactory.build(**no_name, company_name=""),
+                "Onbekend",
+            ),
+        ):
+            with self.subTest(description):
+                documenten_client.upload_document(
+                    user,
+                    get_temporary_text_file(),
+                    "my_document",
+                    self.informatie_object["informatieobjecttype"],
+                    self.zaak["bronorganisatie"],
+                )
+
+                self.assertEqual(m.last_request.json()["auteur"], expected_author)
 
     def test_document_upload_multiple_backends(self, m):
         self._setUpMocks(m)

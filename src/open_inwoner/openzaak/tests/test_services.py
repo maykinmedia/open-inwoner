@@ -6,6 +6,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
+import requests
 import requests_mock as requests_mock_module
 from furl import furl
 from zgw_consumers.api_models.base import factory
@@ -18,7 +19,11 @@ from zgw_consumers.api_models.constants import (
 from open_inwoner.accounts.user_identification import BSNIdentification
 from open_inwoner.openzaak.api_models import Rol, Zaak, ZaakType
 from open_inwoner.openzaak.constants import TypeAanvraag, ZaakBetrokkeneRol
-from open_inwoner.openzaak.exceptions import ZgwAPIError
+from open_inwoner.openzaak.exceptions import (
+    ZgwAPIClientError,
+    ZgwAPIError,
+    ZgwAPIServerError,
+)
 from open_inwoner.openzaak.models import OpenZaakConfig
 from open_inwoner.openzaak.services import (
     FormulierenResult,
@@ -880,6 +885,95 @@ class ZaakDocumentLinkTest(ClearCachesMixin, TestCase):
         )
 
         self.assertTrue(self._is_linked())
+
+    def _connect(self):
+        self.service.connect_case_with_document(
+            self.zaak_url, self.info_object_url, self.api_group
+        )
+
+    def _mock_connect(self, m, *responses):
+        return m.post(f"{ZAKEN_ROOT}zaakinformatieobjecten", list(responses))
+
+    def test_connect_succeeds_without_check(self, m):
+        connect = self._mock_connect(m, {"status_code": 201, "json": {}})
+        check = m.get(self.zio_endpoint, json=[])
+
+        self._connect()
+
+        self.assertEqual(connect.call_count, 1)
+        self.assertEqual(check.call_count, 0)
+
+    def test_connect_is_not_retried_when_refused(self, m):
+        connect = self._mock_connect(m, {"status_code": 400})
+        check = m.get(self.zio_endpoint, json=[])
+
+        with self.assertRaises(ZgwAPIClientError):
+            self._connect()
+
+        self.assertEqual(connect.call_count, 1)
+        self.assertEqual(check.call_count, 0)
+
+    def test_connect_succeeds_when_link_exists_despite_error(self, m):
+        for description, response in (
+            ("server error", {"status_code": 500}),
+            ("timeout", {"exc": requests.ReadTimeout}),
+            ("invalid json", {"status_code": 201, "text": "invalid"}),
+        ):
+            with self.subTest(description):
+                connect = self._mock_connect(m, response)
+                m.get(
+                    self.zio_endpoint,
+                    json=[self._zio(self.zaak_url, self.info_object_url)],
+                )
+
+                self._connect()
+
+                self.assertEqual(connect.call_count, 1)
+
+    def test_connect_is_retried_when_link_does_not_exist(self, m):
+        connect = self._mock_connect(
+            m, {"status_code": 500}, {"status_code": 201, "json": {}}
+        )
+        m.get(self.zio_endpoint, json=[])
+
+        self._connect()
+
+        self.assertEqual(connect.call_count, 2)
+
+    def test_connect_succeeds_when_first_attempt_completes_before_retry(self, m):
+        connect = self._mock_connect(m, {"status_code": 500}, {"status_code": 400})
+        check = m.get(
+            self.zio_endpoint,
+            [
+                {"json": []},
+                {"json": [self._zio(self.zaak_url, self.info_object_url)]},
+            ],
+        )
+
+        self._connect()
+
+        self.assertEqual(connect.call_count, 2)
+        self.assertEqual(check.call_count, 2)
+
+    def test_connect_fails_when_retry_fails(self, m):
+        connect = self._mock_connect(m, {"status_code": 500}, {"status_code": 503})
+        m.get(self.zio_endpoint, json=[])
+
+        with self.assertRaises(ZgwAPIServerError) as cm:
+            self._connect()
+
+        self.assertEqual(cm.exception.status_code, 503)
+        self.assertEqual(connect.call_count, 2)
+
+    def test_connect_is_not_retried_when_check_fails(self, m):
+        connect = self._mock_connect(m, {"status_code": 500})
+        m.get(self.zio_endpoint, status_code=403)
+
+        with self.assertRaises(ZgwAPIServerError) as cm:
+            self._connect()
+
+        self.assertEqual(cm.exception.status_code, 500)
+        self.assertEqual(connect.call_count, 1)
 
 
 @requests_mock_module.Mocker()
