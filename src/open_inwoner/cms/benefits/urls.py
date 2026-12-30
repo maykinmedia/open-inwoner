@@ -1,10 +1,6 @@
 from django.urls import path
 
-from open_inwoner.ssd.views import (
-    MonthlyBenefitsFormView,
-    MonthlyBenefitsIndexView,
-    YearlyBenefitsFormView,
-)
+from open_inwoner.ssd.views import MonthlyBenefitsFormView, YearlyBenefitsFormView
 
 app_name = "ssd"
 
@@ -12,7 +8,7 @@ app_name = "ssd"
 urlpatterns = [
     path(
         "",
-        MonthlyBenefitsIndexView.as_view(),
+        MonthlyBenefitsFormView.as_view(),
         name="uitkeringen",
     ),
     path(

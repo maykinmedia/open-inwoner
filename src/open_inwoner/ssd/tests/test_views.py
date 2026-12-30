@@ -71,6 +71,24 @@ class TestMonthlyBenefitsFormView(TestCase):
         self.assertEqual(len(breadcrumbs), 2)
         self.assertIn(_("Mijn uitkeringen"), breadcrumbs[1].find("a").text)
 
+    def test_root_shows_monthly_reports(self):
+        url = reverse("ssd:uitkeringen")
+
+        response = self.client.get(url)
+
+        self.assertRedirects(
+            response,
+            "/accounts/login/?next=/uitkeringen/",
+            fetch_redirect_response=False,
+        )
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertTemplateUsed(response, "pages/ssd/monthly_reports_list.html")
+
     @requests_mock.Mocker()
     @freeze_time("1985-12-25")
     def test_uitkering_post_success(self, request_mock):
