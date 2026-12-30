@@ -22,6 +22,7 @@ from pyquery import PyQuery
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.ssd.client import UitkeringClient
 from open_inwoner.ssd.exceptions import SSDClientException, SSDServiceFaultException
+from open_inwoner.ssd.models import SSDConfig
 from open_inwoner.ssd.service.uitkering.fwi_resolved import Melding
 from open_inwoner.ssd.tests.factories import SSDConfigFactory
 from open_inwoner.ssd.tests.mocks import (
@@ -70,6 +71,17 @@ class TestMonthlyBenefitsFormView(TestCase):
 
         self.assertEqual(len(breadcrumbs), 2)
         self.assertIn(_("Mijn uitkeringen"), breadcrumbs[1].find("a").text)
+
+    @freeze_time("1985-12-24")
+    def test_uitkering_get_no_months_available(self):
+        SSDConfig.objects.update(
+            maandspecificatie_delta=1, maandspecificatie_available_from=25
+        )
+        self.client.login(email=self.user.email, password="12345")
+
+        response = self.client.get(reverse("ssd:monthly_benefits_index"))
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
 
     @requests_mock.Mocker()
     @freeze_time("1985-12-25")
@@ -205,6 +217,15 @@ class TestYearlyBenefitsFormView(TestCase):
         self.client.login(email=self.user.email, password="12345")
 
         response = self.client.get(url)
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    @freeze_time("1985-01-28")
+    def test_jaaropgave_get_no_years_available(self):
+        SSDConfigFactory(jaaropgave_delta=1, jaaropgave_available_from="29-01")
+        self.client.login(email=self.user.email, password="12345")
+
+        response = self.client.get(reverse("ssd:yearly_benefits_index"))
 
         self.assertEqual(response.status_code, HTTPStatus.OK)
 

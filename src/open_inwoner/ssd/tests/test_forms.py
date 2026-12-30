@@ -53,6 +53,18 @@ class MonthlyChoicesTest(TestCase):
         date_repr = choices[0][1]
         self.assertEqual(date_repr, "december 1984")
 
+    @freeze_time("1985-01-24")
+    @patch("open_inwoner.ssd.forms.SSDConfig.get_solo")
+    def test_no_months_in_range(self, mock_solo):
+        for delta in (1, 0, -1):
+            with self.subTest(delta=delta):
+                mock_solo.return_value = SSDConfigFactory.build(
+                    maandspecificatie_delta=delta,
+                    maandspecificatie_available_from=25,
+                )
+
+                self.assertEqual(get_monthly_report_dates(), [])
+
     @patch("open_inwoner.ssd.forms.SSDConfig.get_solo")
     def test_monthly_reports_not_enabled(self, mock_solo):
         mock_solo.return_value = SSDConfigFactory.build(
@@ -103,6 +115,18 @@ class YearlyChoicesTest(TestCase):
 
         date_repr = choices[0][1]
         self.assertEqual(date_repr, "1983")
+
+    @freeze_time("1985-01-24")
+    @patch("open_inwoner.ssd.forms.SSDConfig.get_solo")
+    def test_no_years_in_range(self, mock_solo):
+        for delta in (1, 0, -1):
+            with self.subTest(delta=delta):
+                mock_solo.return_value = SSDConfigFactory.build(
+                    jaaropgave_delta=delta,
+                    jaaropgave_available_from="25-01",
+                )
+
+                self.assertEqual(get_yearly_report_dates(), [])
 
     @patch("open_inwoner.ssd.forms.SSDConfig.get_solo")
     def test_yearly_reports_not_enabled(self, mock_solo):

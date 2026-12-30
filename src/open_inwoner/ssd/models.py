@@ -1,3 +1,4 @@
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -7,6 +8,8 @@ from solo.models import SingletonModel
 
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.utils.validators import CharFieldValidator, validate_digits
+
+from .validators import validate_day_month
 
 
 class SSDConfigManager(models.Manager):
@@ -72,11 +75,13 @@ class SSDConfig(SingletonModel):
     jaaropgave_delta = models.SmallIntegerField(
         _("Show reports for the last # years"),
         default=3,
+        validators=[MinValueValidator(1)],
     )
     jaaropgave_available_from = models.CharField(
         _("Yearly report available from (dd-mm)"),
         max_length=5,
         default="29-01",
+        validators=[validate_day_month],
         help_text=_(
             "Day and month from when the report for the preceding year is available for download"
         ),
@@ -112,10 +117,12 @@ class SSDConfig(SingletonModel):
     maandspecificatie_delta = models.SmallIntegerField(
         _("Show reports for the last # months"),
         default=12,
+        validators=[MinValueValidator(1)],
     )
     maandspecificatie_available_from = models.SmallIntegerField(
         _("Report available from the # day of the month"),
         default=25,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
         help_text=_(
             "Day of the month from when the report for the preceding month is available for download"
         ),

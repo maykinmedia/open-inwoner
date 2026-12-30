@@ -62,3 +62,9 @@ class CheckBenefitsOnLoginTests(ClearCachesMixin, TestCase):
         SSDConfigFactory()
 
         self._log_in(UserFactory(bsn="")).assert_not_called()
+
+    def test_failing_lookup_does_not_block_login(self):
+        # stored without validation
+        SSDConfigFactory(jaaropgave_available_from="29-1x")
+
+        self._log_in(DigidUserFactory()).assert_not_called()

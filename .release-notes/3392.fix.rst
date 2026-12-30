@@ -1,0 +1,4 @@
+De instellingen voor maandspecificaties en jaaropgaven van Mijn uitkeringen
+worden nu gecontroleerd bij het opslaan. Een ongeldig aantal maanden of jaren of
+een ongeldige datum kon leiden tot een foutmelding op de pagina's van Mijn
+uitkeringen en bij het inloggen.
