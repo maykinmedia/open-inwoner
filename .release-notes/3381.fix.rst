@@ -1,0 +1,4 @@
+Bij het bewerken of bekijken van een voorbeeld van de pagina Mijn profiel in het
+CMS ontbraken de onderdelen die in de configuratie van de pagina aanstaan. Deze
+worden nu ook daar getoond, en de link in het paginamenu opent weer direct de
+configuratie van de pagina.
