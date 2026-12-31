@@ -37,72 +37,51 @@
                 </div>
             </div>
         </div>
-        <!-- PARTICIPATIEWET -->
-        <section class="section section__participatiewet">
+        <!-- SPECIFICATIE -->
+        <section class="section section__specificatie">
             <div class="heading">
                 <h2 class="uitkeringen-heading-2">{{ spec.regeling }}</h2>
             </div>
-            <!-- row 1 -->
             <div class="subsection">
-                <table class="yearly-report__table table-extra-col">
+                <table class="yearly-report__table table-fixed">
+                    <tr class="yearly-report__tr">
+                        <th class="yearly-report__th">Burgerservicenummer</th>
+                        <th class="yearly-report__th">Dienstjaar</th>
+                        <th class="yearly-report__th">Tijdvak</th>
+                    </tr>
+                    <tr class="yearly-report__tr">
+                        <td class="yearly-report__td">{{ client.burger_service_nr }}</td>
+                        <td class="yearly-report__td">{{ spec.dienstjaar|unlocalize }}</td>
+                        <td class="yearly-report__td">{% format_period spec.aangifte_periode_van %} t/m {% format_period spec.aangifte_periode_tot %}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="subsection">
+                <table class="yearly-report__table table-fixed">
                     <tr class="yearly-report__tr">
                         <th class="yearly-report__th">Loon loonbelasting / volksverzekeringen</th>
-                        <th class="yearly-report__th">Ingehouden Loonbelasting / Premie volksverzekeringen (loonheffing)</th>
-                        <th class="yearly-report__th">Verrekende arbeidskorting</th>
-                        <th class="yearly-report__th">Loonheffingskorting Met ingang van</th>
-                        <th class="yearly-report__th">Code</th>
+                        <th class="yearly-report__th">Ingehouden loonbelasting / premie volksverzekeringen (loonheffing)</th>
+                        <th class="yearly-report__th">Werkgeversheffing Zorgverzekeringswet</th>
                     </tr>
                     <tr class="yearly-report__tr">
                         <td class="yearly-report__td">{% format_sign_value spec.fiscaalloon %}</td>
                         <td class="yearly-report__td">{% format_sign_value spec.loonheffing %}</td>
-                        <td class="yearly-report__td">0</td>
-                        {% for date in spec.loonheffingskorting %}
-                            {% if date %}
-                                {% if not forloop.first %}<tr class="yearly-report__tr"><td colspan="3"></td>{% endif %}
-                                <td class="yearly-report__td">{% format_period date.ingangsdatum %}</td>
-                                <td class="yearly-report__td">{{ date.cd_loonheffingskorting }}</td>
-                                {% if not forloop.first %}</tr>{% endif %}
-                            {% endif %}
-                        {% endfor %}
+                        <td class="yearly-report__td">{% format_sign_value spec.werkgeversheffing_premie_zvw %}</td>
                     </tr>
                 </table>
             </div>
-            <!-- row 2 -->
+            {% if spec.belaste_alimentatie.waarde_bedrag %}
             <div class="subsection">
-                <table class="yearly-report__table table-fixed">
+                <table class="yearly-report__table table-fixed table-fixed--single">
                     <tr class="yearly-report__tr">
-                        <th class="yearly-report__th">BSN</th>
-                        <th class="yearly-report__th">Ingehouden bijdrage Zorgverzekeringswet</th>
-                        <th class="yearly-report__th">Tijdvak</th>
-                        <th class="yearly-report__th">Verrekende levensloopverlofkorting</th>
+                        <th class="yearly-report__th">Belaste alimentatie</th>
                     </tr>
                     <tr class="yearly-report__tr">
-                        <td class="yearly-report__td">{{ client.burger_service_nr }}</td>
-                        <td class="yearly-report__td">0</td>
-                        <td class="yearly-report__td">{% format_period spec.aangifte_periode_van %} t/m {% format_period spec.aangifte_periode_tot %}</td>
-                        <td class="yearly-report__td">0</td>
+                        <td class="yearly-report__td">{% format_sign_value spec.belaste_alimentatie %}</td>
                     </tr>
                 </table>
             </div>
-            <!-- row 3 -->
-            <div class="subsection">
-                <table class="yearly-report__table table-fixed">
-                    <tr class="yearly-report__tr">
-                        <!-- Hard-coded for now; see below -->
-                        <th class="yearly-report__th">Totaal premies werknemer-verzekeringen</th>
-                        <th class="yearly-report__th">Werkgeversheffing Zorgverzekeringswet </th>
-                        <th class="yearly-report__th">Code loonbelastingtabel</th>
-                        <th class="yearly-report__th"></th>
-                    </tr>
-                    <tr class="yearly-report__tr">
-                        <td class="yearly-report__td">0</td>
-                        <td class="yearly-report__td">{{ spec.werkgeversheffing_premie_zvw.waarde_bedrag|unlocalize }}</td>
-                        <td class="yearly-report__td">{{ spec.cd_premie_volksverzekering }}</td>
-                        {# TODO: Ugly style hack to avoid an empty black box and keep the grid spacing #}
-                        <td class="yearly-report__td" style="border: 0"></td>
-                    </tr>
-                </table>
-            </div>
+            {% endif %}
         </section>
         <br/>
         <!-- TOELICHTING -->

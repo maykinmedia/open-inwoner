@@ -1,0 +1,3 @@
+Controleer in de SSD-configuratie de toelichting die op de jaaropgave (PDF) wordt
+getoond. Deze tekst kan uitleg bevatten over velden die niet meer op de
+jaaropgave staan, zoals de loonheffingskorting en de code loonbelastingtabel.

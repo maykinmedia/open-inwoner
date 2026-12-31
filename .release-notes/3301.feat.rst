@@ -1,0 +1,4 @@
+De jaaropgave (PDF) onder Mijn uitkeringen is vereenvoudigd en toont alleen nog
+de gegevens die inwoners nodig hebben voor hun belastingaangifte. Velden die bij
+uitkeringen niet van toepassing zijn, zijn verwijderd. Belaste alimentatie wordt
+voortaan getoond als er een bedrag voor is.
