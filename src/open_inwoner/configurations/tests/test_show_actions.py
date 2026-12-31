@@ -1,11 +1,13 @@
 from django.test import override_settings
 from django.urls import reverse
 
-from cms import api
+from cms.appresolver import clear_app_resolvers, get_app_patterns
 from django_webtest import WebTest
 
 from open_inwoner.accounts.tests.factories import ActionFactory, UserFactory
 from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
+from open_inwoner.cms.profile.cms_apps import ProfileApphook
+from open_inwoner.cms.tests import cms_tools
 
 
 @override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
@@ -17,15 +19,15 @@ class TestShowActions(WebTest):
         self.actions_list_url = reverse("profile:action_list")
 
         # cms profile apphook configuration
-        self.profile_config = ProfileConfig.objects.create(namespace="profile")
-        api.create_page(
-            "profile",
-            "INHERIT",
-            "nl",
-            published=True,
-            apphook="ProfileApphook",
-            apphook_namespace=self.profile_config.namespace,
+        self.profile_config = ProfileConfig.objects.create(
+            namespace=ProfileApphook.app_name
         )
+        cms_tools.create_apphook_page(ProfileApphook)
+
+        # the apphook resolvers may have been loaded before the page existed
+        clear_app_resolvers()
+        get_app_patterns()
+        self.addCleanup(clear_app_resolvers)
 
     def test_default_enabled(self):
         self.assertTrue(self.profile_config.actions)

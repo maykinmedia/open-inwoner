@@ -18,6 +18,7 @@ from open_inwoner.cms.cases.cms_apps import CasesApphook
 from open_inwoner.cms.extensions.cms_toolbars import PageContentObjectToolbar
 from open_inwoner.cms.extensions.models import CommonExtension
 from open_inwoner.cms.products.cms_apps import ProductsApphook
+from open_inwoner.cms.sitemap.cms_apps import SitemapApphook
 from open_inwoner.cms.tests import cms_tools
 
 
@@ -120,7 +121,8 @@ class ApphookPagePlaceholderTests(TestCase):
         super().setUp()
         cms_tools.reset_versionables_content_type_cache()
         self.user = UserFactory(is_staff=True, is_superuser=True)
-        self.page = cms_tools.create_apphook_page(ProductsApphook)
+        # the page has the placeholders of the template of the app, not its own
+        self.page = cms_tools.create_apphook_page(SitemapApphook)
 
     def add_text(self, page_content: PageContent, text: str):
         placeholder = Placeholder.objects.get_for_obj(page_content).get(
