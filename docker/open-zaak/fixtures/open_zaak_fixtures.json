@@ -955,6 +955,14 @@
     }
   },
   {
+    "model": "zaken.zaakidentificatie",
+    "pk": 17,
+    "fields": {
+      "identificatie": "TESTZAAK-GEEN-STATUS",
+      "bronorganisatie": "000000000"
+    }
+  },
+  {
     "model": "zaken.zaak",
     "pk": 1,
     "fields": {
@@ -1767,6 +1775,57 @@
       "communicatiekanaal_naam": "",
       "created_on": "2026-08-20T12:39:10.816Z",
       "laatst_gemuteerd": "2026-08-20T12:39:11.115Z",
+      "laatst_geopend": null
+    }
+  },
+  {
+    "model": "zaken.zaak",
+    "pk": 17,
+    "fields": {
+      "_etag": "61bfc4561e1fcf2571cbb88eeba40d86",
+      "uuid": "ac3d7a36-1e04-467a-8f2b-1a5ce94c0017",
+      "_id": null,
+      "_identificatie": "",
+      "_bronorganisatie": "",
+      "hoofdzaak": null,
+      "omschrijving": "",
+      "toelichting": "Test data: no status and no omschrijving",
+      "_zaaktype_base_url": null,
+      "_zaaktype_relative_url": null,
+      "_zaaktype_url": null,
+      "_zaaktype": 1,
+      "registratiedatum": "2026-08-20",
+      "verantwoordelijke_organisatie": "000000000",
+      "startdatum": "2026-08-20",
+      "einddatum": null,
+      "einddatum_gepland": null,
+      "uiterlijke_einddatum_afdoening": "2026-09-19",
+      "publicatiedatum": null,
+      "producten_of_diensten": "[]",
+      "communicatiekanaal": "",
+      "vertrouwelijkheidaanduiding": "openbaar",
+      "betalingsindicatie": "",
+      "laatste_betaaldatum": null,
+      "zaakgeometrie": null,
+      "verlenging_reden": "",
+      "verlenging_duur": null,
+      "opschorting_indicatie": false,
+      "opschorting_reden": "",
+      "opschorting_eerdere_opschorting": false,
+      "selectielijstklasse": "",
+      "archiefnominatie": null,
+      "archiefstatus": "nog_te_archiveren",
+      "archiefactiedatum": null,
+      "opdrachtgevende_organisatie": "",
+      "processobjectaard": "",
+      "startdatum_bewaartermijn": null,
+      "processobject_datumkenmerk": "",
+      "processobject_identificatie": "",
+      "processobject_objecttype": "",
+      "processobject_registratie": "",
+      "communicatiekanaal_naam": "",
+      "created_on": "2026-08-20T12:39:10.345Z",
+      "laatst_gemuteerd": "2026-08-20T12:39:10.712Z",
       "laatst_geopend": null
     }
   },
@@ -2659,6 +2718,34 @@
     }
   },
   {
+    "model": "zaken.rol",
+    "pk": 24,
+    "fields": {
+      "_etag": "41e0e9d69a10f989f083b0e3bc338020",
+      "uuid": "5314c6e5-523a-4f93-9378-49075cd00017",
+      "zaak": 17,
+      "betrokkene": "",
+      "betrokkene_type": "natuurlijk_persoon",
+      "afwijkende_naam_betrokkene": "",
+      "_roltype_base_url": null,
+      "_roltype_relative_url": null,
+      "_roltype_url": null,
+      "_roltype": 1,
+      "omschrijving": "Initiator",
+      "omschrijving_generiek": "initiator",
+      "roltoelichting": "Initiator (test data)",
+      "registratiedatum": "2026-08-20T12:39:10.440Z",
+      "indicatie_machtiging": "",
+      "contactpersoon_rol_emailadres": "",
+      "contactpersoon_rol_functie": "",
+      "contactpersoon_rol_telefoonnummer": "",
+      "contactpersoon_rol_naam": "",
+      "authenticatie_context": null,
+      "begin_geldigheid": null,
+      "einde_geldigheid": null
+    }
+  },
+  {
     "model": "zaken.natuurlijkpersoon",
     "pk": 1,
     "fields": {
@@ -2774,6 +2861,24 @@
       "zaakobject": null,
       "zakelijk_rechtHeeft_als_gerechtigde": null,
       "inp_bsn": "123456782",
+      "anp_identificatie": "",
+      "inp_a_nummer": "",
+      "geslachtsnaam": "",
+      "voorvoegsel_geslachtsnaam": "",
+      "voorletters": "",
+      "voornamen": "",
+      "geslachtsaanduiding": "",
+      "geboortedatum": ""
+    }
+  },
+  {
+    "model": "zaken.natuurlijkpersoon",
+    "pk": 8,
+    "fields": {
+      "rol": 24,
+      "zaakobject": null,
+      "zakelijk_rechtHeeft_als_gerechtigde": null,
+      "inp_bsn": "111222333",
       "anp_identificatie": "",
       "inp_a_nummer": "",
       "geslachtsnaam": "",

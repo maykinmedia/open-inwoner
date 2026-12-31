@@ -85,7 +85,7 @@
         {% endif %}
 
         {# Future end status #}
-        {% if zaak.end_statustype_data %}
+        {% if zaak.end_statustype_data.label %}
             <li class="status--future status-list__list-item status-list__list-item--future">
                 {% icon icon="circle_outlined" outlined=True %}
                 <span class="sr-only">{% trans "Toekomstige voltooide status" %}</span>

@@ -4,6 +4,8 @@ from django.core import mail
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils.html import strip_tags
+from django.utils.translation import gettext as _
 
 from zgw_consumers.api_models.base import factory
 from zgw_consumers.api_models.constants import RolOmschrijving, RolTypes
@@ -80,6 +82,32 @@ class NotificationHandlerUtilsTestCase(TestCase):
         self.assertIn(status.statustype.statustekst, body_html)
         self.assertIn(zaak_url, body_html)
         self.assertIn(config.name, body_html)
+
+    def test_send_case_update_email__status_without_description(self):
+        data = MockAPIData()
+
+        zaak = factory(Zaak, data.zaak)
+        zaak.zaaktype = factory(ZaakType, data.zaak_type)
+
+        status = factory(Status, data.status_final)
+        status.statustype = factory(StatusType, data.status_type_final)
+        status.statustype.statustekst = ""
+        status.statustype.omschrijving = ""
+
+        send_case_update_email(
+            data.user_initiator,
+            zaak,
+            "case_status_notification",
+            status=status,
+            api_group=self.api_group,
+        )
+
+        body_html = mail.outbox[0].alternatives[0][0]
+        body_text = " ".join(strip_tags(body_html).split())
+        self.assertIn(
+            f"De status is gewijzigd naar {_('a new status')}.",
+            body_text,
+        )
 
     def test_send_case_update_email__no_status(self):
         config = SiteConfiguration.get_solo()

@@ -114,7 +114,7 @@
                             </li>
                             {% if zaak.result %}
                                 {% list_item zaak.result caption=_("Resultaat") compact=True strong=False %}
-                            {% else %}
+                            {% elif zaak.current_status %}
                                 {% list_item zaak.current_status caption=_("Status") compact=True strong=False %}
                             {% endif %}
                             <li class="list-item list-item--compact">

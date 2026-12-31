@@ -1866,6 +1866,46 @@ class TestCaseDetailView(
                 self.assertContains(response, "ZAAK-2022-0000000025")
                 self.assertContains(response, "Coffee zaaktype")
 
+    def test_breadcrumbs_and_page_title(self, m):
+        self._setUpMocks(m)
+
+        url = reverse(
+            "cases:case_detail",
+            kwargs={
+                "object_id": self.zaak["uuid"],
+                "api_group_id": self.api_group.id,
+            },
+        )
+        response = self.app.get(url, user=self.user)
+
+        zaak = response.context["view"].zaak
+        crumbs = response.pyquery(".breadcrumbs__list-item a.link")
+        title = response.pyquery("title").text()
+
+        self.assertTrue(zaak.description)
+        self.assertEqual(crumbs.eq(-1).text(), zaak.description)
+        self.assertIn(f"{zaak.description} {zaak.identification}", title)
+
+    def test_future_end_status_is_hidden_without_status_text(self, m):
+        for omschrijving, expected_count in [("Finish", 1), ("", 0)]:
+            with self.subTest(omschrijving=omschrijving):
+                self.status_type_finish = {
+                    **self.status_type_finish,
+                    "statustekst": "",
+                    "omschrijving": omschrijving,
+                }
+                self._setUpMocks(m, use_eindstatus=False)
+
+                response = self.app.get(self.case_detail_url, user=self.user)
+
+                doc = PyQuery(response.text)
+                self.assertEqual(
+                    len(doc(".status-list__notification--future")), expected_count
+                )
+                # the zaak is still shown as ongoing
+                self.assertEqual(len(doc(".status--current")), 1)
+                self.assertEqual(len(doc(".status--final")), 0)
+
     def test_page_reformats_zaak_identificatie(self, m):
         self._setUpMocks(m)
 

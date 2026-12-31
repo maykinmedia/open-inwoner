@@ -16,6 +16,7 @@ are for.
 | Cases (`omschrijving`)                                                                                 | Identificatie               | Users that have them |
 | ------------------------------------------------------------------------------------------------------ | --------------------------- | -------------------- |
 | `SEED-VISIBLE`, `SEED-VISIBLE (finished)`, `SEED-INTERN`, `SEED-VERTROUWELIJK`, `SEED-GEEN-INFORMEREN` | `TESTZAAK-*`                | `bsn`                |
+| _(empty)_, and no status                                                                               | `TESTZAAK-GEEN-STATUS`      | `bsn`                |
 | `SEED-VISIBLE`, `SEED-VISIBLE (finished)`                                                              | `TESTZAAK-BSN2-*`           | `bsn2`               |
 | `SEED-VISIBLE`, `SEED-VISIBLE (finished)`                                                              | `TESTZAAK-KVK-*`            | `kvk`, `vestiging`   |
 | `SEED-INTERN`, `SEED-VERTROUWELIJK`, `SEED-GEEN-INFORMEREN`                                            | `TESTZAAK-KVK-*`            | `kvk`                |
@@ -24,6 +25,10 @@ are for.
 | `SEED-VISIBLE`, `SEED-VISIBLE (finished)`                                                              | `TESTZAAK-KVK2-*`           | `kvk2`               |
 
 `bsnnew`, `bsnbrp`, `kvknew` and `vestigingnew` have no cases.
+
+`TESTZAAK-GEEN-STATUS` is only listed when 'Show cases without status'
+(`show_cases_without_status`) is enabled in the Open Zaak configuration of Open
+Inwoner. It is disabled by default.
 
 ## How the roles are modelled
 

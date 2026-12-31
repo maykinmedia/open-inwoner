@@ -277,10 +277,10 @@ def send_case_update_email(
     }
     if status:
         status_type = status.statustype
+        # Mail templates are stored in the database and use this mid-sentence ("changed
+        # to ..."), so fall back to text that reads naturally instead of leaving it empty
         context["status_description"] = (
-            status_type.statustekst
-            or status_type.omschrijving
-            or _("No data available")
+            status_type.statustekst or status_type.omschrijving or _("a new status")
         )
     if extra_context:
         context.update(extra_context)

@@ -1,5 +1,4 @@
 from django.test import TestCase
-from django.utils.translation import gettext as _
 
 from zgw_consumers.api_models.base import factory
 
@@ -82,7 +81,15 @@ class ZaakAPIModelTest(TestCase):
 
         data = zaak.process_data()
 
-        self.assertEqual(data["current_status"], _("No data available"))
+        self.assertEqual(data["current_status"], "")
+
+    def test_status_text_without_status(self):
+        self.zaak_data["status"] = None
+        zaak = factory(Zaak, data=self.zaak_data)
+
+        data = zaak.process_data()
+
+        self.assertEqual(data["current_status"], "")
 
     def test_zaak_omschrijving(self):
         zaaktype = factory(
