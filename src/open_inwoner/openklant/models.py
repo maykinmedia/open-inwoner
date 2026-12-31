@@ -3,7 +3,11 @@ from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
+from cms.extensions import PageContentExtension
+from cms.extensions.extension_pool import extension_pool
 from django_jsonform.models.fields import ArrayField
+from django_prosemirror.fields import ProsemirrorModelField
+from django_prosemirror.schema import MarkType, NodeType
 from ordered_model.models import OrderedModel, OrderedModelManager
 from solo.models import SingletonModel
 from zgw_consumers.constants import APITypes
@@ -524,3 +528,55 @@ class DigitaalAdresOpenKlantMapping(models.Model):
 
     def __str__(self):
         return f"{self.digital_address} → {self.ok_uuid}"
+
+
+class ContactFormSettings(PageContentExtension):
+    """
+    Settings of a page with the contact form, per language and version.
+
+    Editors change them in the 'Page settings' of the page, see
+    `OpenklantApphook.page_settings`.
+    """
+
+    DESCRIPTION_NODE_TYPES = [NodeType.HARD_BREAK, NodeType.PARAGRAPH]
+    DESCRIPTION_MARK_TYPES = [
+        MarkType.STRONG,
+        MarkType.ITALIC,
+        MarkType.UNDERLINE,
+        MarkType.LINK,
+    ]
+
+    description_authenticated_user = ProsemirrorModelField(
+        _("Description authenticated users"),
+        allowed_node_types=DESCRIPTION_NODE_TYPES,
+        allowed_mark_types=DESCRIPTION_MARK_TYPES,
+        null=True,
+        blank=True,
+        help_text=_("Description of the contact form for authenticated users"),
+    )
+    description_anonymous_user = ProsemirrorModelField(
+        _("Description anonymous users"),
+        allowed_node_types=DESCRIPTION_NODE_TYPES,
+        allowed_mark_types=DESCRIPTION_MARK_TYPES,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Description of the contact form for anonymous/non-authenticated users"
+        ),
+    )
+
+    class Meta:
+        verbose_name = _("Contactformulier")
+        verbose_name_plural = _("Contactformulier")
+
+    def __str__(self):
+        return str(self.extended_object)
+
+    def get_description(self, user):
+        """Return the description shown to `user` (authenticated or anonymous)."""
+        if user.is_authenticated:
+            return self.description_authenticated_user
+        return self.description_anonymous_user
+
+
+extension_pool.register(ContactFormSettings)

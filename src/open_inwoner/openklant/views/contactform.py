@@ -15,6 +15,7 @@ from mail_editor.helpers import find_template
 from view_breadcrumbs import BaseBreadcrumbMixin
 
 from open_inwoner.accounts.views.mixins import ContactmomentLogMixin
+from open_inwoner.cms.extensions.services import get_rendered_page_content
 from open_inwoner.mail.service import send_contact_confirmation_mail
 from open_inwoner.openklant.api_models import (
     ContactMomentCreateData,
@@ -25,7 +26,11 @@ from open_inwoner.openklant.clients import KlantenClient, build_klanten_client
 from open_inwoner.openklant.constants import KlantenServiceType
 from open_inwoner.openklant.exceptions import KlantAPIError
 from open_inwoner.openklant.forms import ContactForm
-from open_inwoner.openklant.models import ESuiteKlantConfig, KlantenSysteemConfig
+from open_inwoner.openklant.models import (
+    ContactFormSettings,
+    ESuiteKlantConfig,
+    KlantenSysteemConfig,
+)
 from open_inwoner.openklant.services import OpenKlant2Service, eSuiteVragenService
 from open_inwoner.openklant.views.utils import generate_question_answer_pair
 from open_inwoner.utils.views import CommonPageMixin, get_cms_page_title
@@ -34,21 +39,20 @@ logger = structlog.stdlib.get_logger(__name__)
 
 
 class ContactFormView(
-    CommonPageMixin, ContactmomentLogMixin, BaseBreadcrumbMixin, FormView
+    CommonPageMixin,
+    ContactmomentLogMixin,
+    BaseBreadcrumbMixin,
+    FormView,
 ):
     """
-    View for handling the sumission of contact forms
+    View for handling the submission of contact forms
 
-    Note on CMS-integration:
-
-    The template rendered by the view is the "outer" form template
-    containing {% placeholder %} used by Django CMS; the inner template
-    containing the actual form is rendered by `ContactFormPlugin` (enriched
-    with content editable via the plugin)
+    Served by `OpenklantApphook`; the descriptions shown above the form are
+    among the page's settings (`ContactFormSettings`).
     """
 
     form_class = ContactForm
-    template_name = "cms/contactform/form_outer.html"
+    template_name = "pages/contactform/form.html"
     klanten_config = KlantenSysteemConfig
     klanten_client: KlantenClient | None
     vragen_service: OpenKlant2Service | eSuiteVragenService | None
@@ -74,6 +78,17 @@ class ContactFormView(
             raise Http404("Contact form is not configured")
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        page_content = get_rendered_page_content(self.request)
+        page_settings = ContactFormSettings.objects.filter(
+            extended_object=page_content
+        ).first()
+        context["form_description"] = (
+            page_settings.get_description(self.request.user) if page_settings else None
+        )
+        return context
+
     @cached_property
     def crumbs(self):
         return [
@@ -94,7 +109,7 @@ class ContactFormView(
             require_https=settings.IS_HTTPS,
         ):
             return iri_to_uri(success_url)
-        return reverse("contactform")
+        return reverse("openklant:contactform")
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

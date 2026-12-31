@@ -396,7 +396,6 @@ U heeft op de website diverse mogelijkheden om pagina's te bewerken, aan te make
 
 - **Home page template**: het standaard sjabloon, met plaats voor een bannerafbeelding, een bannertekst en de inhoud van de pagina.
 - **CMS Flatpage Template**: een eenvoudige pagina met alleen inhoud, bijvoorbeeld voor de pagina's in de footer.
-- **CMS Contactformulier Template**: de pagina met het contactformulier, zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`.
 
 | **Verberg in navigatie / Laat zien in navigatie**
 | Selecteer :guilabel:`Verberg in navigatie` om de pagina uit de navigatiebalk te verwijderen. Wanneer de pagina al is verborgen staat hier de knop :guilabel:`Laat zien in navigatie` om de pagina juist weer in de navigatiebalk weer te geven. Zie :ref:`hoofdstuk 19.1.8 <hoofdstuk-19-1-8>`.
@@ -666,23 +665,13 @@ Indien u dit nog niet gedaan heeft, maak dan eerst een pagina aan voor het conta
    :alt: Een nieuwe pagina 'Contact' aanmaken voor het contactformulier
    :width: 700px
 
-Kies daarna voor deze contactpagina onder :guilabel:`Pagina` > :guilabel:`Sjablonen` het sjabloon "CMS Contactformulier Template", en koppel onder "Geavanceerde instellingen" de Applicatie "OpenKlant applicatie". Is het klantensysteem nog niet geconfigureerd, dan toont deze pagina de melding dat de pagina niet gevonden is. Publiceer de pagina. Deze wordt direct zichtbaar als link in de sitemap. Wilt u de pagina ook in de footer, kies dan bij **Footer** in de pagina instellingen een kolom waarin de plugin Pagina lijst staat (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`).
+Koppel daarna voor deze contactpagina onder "Geavanceerde instellingen" de Applicatie "OpenKlant applicatie". Is het klantensysteem nog niet geconfigureerd, dan toont deze pagina de melding dat de pagina niet gevonden is. Publiceer de pagina. Deze wordt direct zichtbaar als link in de sitemap. Wilt u de pagina ook in de footer, kies dan bij **Footer** in de pagina instellingen een kolom waarin de plugin Pagina lijst staat (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`).
 
 .. image:: images/cms-contactform-advanced-settings.png
    :alt: De applicatie 'OpenKlant applicatie' gekozen in de geavanceerde instellingen van de contactpagina
    :width: 700px
 
-Met het sjabloon "CMS Contactformulier Template" heeft de pagina in de structuurweergave (zie :ref:`hoofdstuk 19.2.7 <hoofdstuk-19-2-7>`) de placeholder "Contactformulier plugin". Hierin past alleen de plugin "Contactformulier plugin": wanneer u op :guilabel:`+` klikt, opent dus direct het formulier van deze plugin. Heeft u de plugin al toegevoegd, dan klikt u op het potloodicoontje van de plugin om deze te wijzigen.
-
-.. image:: images/cms-contactform-structure.png
-   :alt: De Contactformulier plugin in de structuurweergave van de contactpagina
-   :width: 700px
-
-In het formulier van de plugin kunt u de begeleidende teksten van het contactformulier aanpassen middels een rich text editor. Zodra u uw gewenste teksten heeft opgesteld klikt u op :guilabel:`Opslaan` en daarna op :guilabel:`Publiceer`. De tekst wordt direct boven het contactformulier weergegeven.
-
-.. image:: images/cms-contactform-plugin-texts.png
-   :alt: Het formulier van de Contactformulier plugin met de beschrijvingen voor ingelogde en anonieme gebruikers
-   :width: 700px
+De begeleidende teksten boven het contactformulier past u aan in de pagina instellingen van de contactpagina, onder het kopje "Contactformulier". Dit kopje staat er alleen bij een pagina met de applicatie "OpenKlant applicatie". Is de pagina al gepubliceerd, klik dan eerst op :guilabel:`Bewerken` om een nieuwe versie te maken: de instellingen van een gepubliceerde versie kunt u alleen bekijken. Zodra u uw gewenste teksten heeft opgesteld klikt u op :guilabel:`Opslaan`. De teksten horen bij de versie van de pagina: bezoekers zien ze pas nadat u op :guilabel:`Publiceer` heeft geklikt.
 
 Met de velden "Beschrijving geauthenticeerde gebruikers" en "Beschrijving anonieme gebruikers" kunt u het contactformulier voor ingelogde gebruikers een andere beschrijvende tekst meegeven dan voor bezoekers die niet zijn ingelogd.
 
@@ -989,8 +978,6 @@ De plugins Actieve samenwerkingen, Onderwerpen, Vragenlijst, Productzoeker en Pr
      - Bannertext
    * - Footer linkerzijde, Footer midden, Footer rechterzijde
      - Tekst, Link en Pagina lijst (zie :ref:`hoofdstuk 19.2.9 <hoofdstuk-19-2-9>`)
-   * - Contactformulier plugin
-     - Contactformulier plugin (zie :ref:`hoofdstuk 19.2.10 <hoofdstuk-19-2-10>`)
    * - Login Banner
      - Bannerafbeelding, op de inlogpagina
 

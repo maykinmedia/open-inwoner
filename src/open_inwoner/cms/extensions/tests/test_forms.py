@@ -1,11 +1,14 @@
+import json
 from unittest import mock
 
 from django.contrib.contenttypes.models import ContentType
-from django.test import override_settings
+from django.core.exceptions import ImproperlyConfigured
+from django.test import SimpleTestCase, override_settings
 
 from cms import api
 from cms.models import Page, PageContent
 from cms.utils.urlutils import admin_reverse
+from django_prosemirror.serde import html_to_doc
 from django_webtest import WebTest
 from djangocms_versioning.models import Version
 from maykin_2fa.test import disable_admin_mfa
@@ -13,9 +16,11 @@ from webtest.forms import Hidden
 
 from open_inwoner.accounts.tests.factories import UserFactory
 from open_inwoner.cms.extensions.constants import AccessLevel, IndicatorChoices
+from open_inwoner.cms.extensions.forms import page_settings_form_for
 from open_inwoner.cms.extensions.models import CommonExtension, PagePlacement
 from open_inwoner.cms.navigation.manifest import AppNavigation
 from open_inwoner.cms.tests import cms_tools
+from open_inwoner.openklant.models import ContactFormSettings
 
 # the profile app, with a user condition
 APPS_WITH_CONDITION = {
@@ -171,3 +176,53 @@ class PageSettingsFormTests(WebTest):
 
         extension = CommonExtension.objects.get(extended_object=self.page)
         self.assertFalse(extension.user_specific_visibility_condition)
+
+    def test_settings_of_app_shown_and_saved(self):
+        Page.objects.filter(pk=self.page.pk).update(application_urls="OpenklantApphook")
+        ContactFormSettings.objects.create(
+            extended_object=self.content, description_anonymous_user="<p>Oud</p>"
+        )
+
+        form = self._form()
+
+        self.assertIn("Oud", form["description_anonymous_user"].value)
+
+        form["description_anonymous_user"] = json.dumps(
+            html_to_doc(
+                "<p>Nieuw</p>",
+                schema=ContactFormSettings.description_anonymous_user.schema,
+            )
+        )
+        form["title"] = "Nieuwe titel"
+        form["access_level"] = str(AccessLevel.LOGGED_IN)
+        form.submit().follow()
+
+        settings = ContactFormSettings.objects.get()
+        self.assertEqual(settings.extended_object, self.content)
+        self.assertIn("Nieuw", settings.description_anonymous_user.html)
+        self.assertFalse(settings.description_authenticated_user)
+        # the settings of every page are still saved
+        self.content.refresh_from_db()
+        self.assertEqual(self.content.title, "Nieuwe titel")
+        self.assertEqual(
+            CommonExtension.objects.get(extended_object=self.page).access_level,
+            AccessLevel.LOGGED_IN,
+        )
+
+    def test_settings_of_app_only_on_its_own_pages(self):
+        for apphook in (None, "ProfileApphook"):
+            with self.subTest(apphook=apphook):
+                Page.objects.filter(pk=self.page.pk).update(application_urls=apphook)
+
+                form = self._form()
+                form.submit().follow()
+
+                self.assertNotIn("description_anonymous_user", form.fields)
+                self.assertFalse(ContactFormSettings.objects.exists())
+
+
+class PageSettingsFormForTests(SimpleTestCase):
+    def test_setting_with_name_of_page_setting_refused(self):
+        # has the fields of the page's placement, which are in the form already
+        with self.assertRaisesMessage(ImproperlyConfigured, "footer_column"):
+            page_settings_form_for(PagePlacement)

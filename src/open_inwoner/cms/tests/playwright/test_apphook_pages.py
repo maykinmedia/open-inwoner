@@ -1,4 +1,5 @@
 from django.test import override_settings, tag
+from django.urls import reverse
 
 from djangocms_versioning.constants import DRAFT, PUBLISHED
 from playwright.sync_api import expect
@@ -10,7 +11,6 @@ from open_inwoner.cms.tests.playwright.base import CMSAdminTests
 from open_inwoner.cms.tests.playwright.pages import EditorPage
 from open_inwoner.cms.tests.playwright.utils import (
     get_draft,
-    get_placeholder,
     get_version,
 )
 from open_inwoner.openklant.cms_apps import OpenklantApphook
@@ -73,32 +73,46 @@ class ApphookPageTests(CMSAdminTests):
         expect(self.visitor.locator("main h1")).to_have_text("Vragen")
 
     # regression test for #2969
-    def test_contact_form_can_be_added_to_contact_page(self):
+    def test_contact_form_description_can_be_edited_in_page_settings(self):
         config = KlantenSysteemConfig.get_solo()
         config.register_contact_email = "contact@example.com"
         config.save()
         cms_page = cms_tools.create_apphook_page(OpenklantApphook, title="Contact")
         url = self.live_url(cms_page.get_absolute_url("nl"))
-
         self.page.goto(url)
         self.page.start_editing()
-        self.page.switch_to_structure_mode()
-        placeholder = get_placeholder(get_draft(cms_page), "contact_form")
-        form = self.page.add_plugin(
-            self.page.get_dragarea(placeholder),
-            "ContactFormPlugin",
-            picker=False,
-        )
-        form.fill_prosemirror("description_anonymous_user", "Stel uw vraag")
-        form.save()
+        draft = get_draft(cms_page)
+        settings_path = reverse("admin:cms_pagecontent_change", args=[draft.pk])
 
+        self.page.open_toolbar_menu_item(settings_path)
+        form = self.page.get_modal_form()
+        form.fill_prosemirror("description_anonymous_user", "Stel uw vraag")
+        form.fill_prosemirror("description_authenticated_user", "Welkom terug")
+        # not `form.save()`: the modal stays open after saving page settings
+        with self.page.page.expect_response(
+            lambda response: response.request.method == "POST"
+            and settings_path in response.url
+        ):
+            form.submit()
+        self.page.page.reload()
+
+        # the editor is logged in
+        expect(self.page.page.locator("main")).to_contain_text("Welkom terug")
         self.visitor.goto(url)
-        expect(self.visitor.locator("main")).not_to_contain_text("Stel uw vraag")
+        content = self.visitor.locator("main")
+        expect(content.locator("form [name='question']")).to_be_visible()
+        expect(content).not_to_contain_text("Stel uw vraag")
+
+        # the saved text is in the form, also outside of the modal
+        admin_page = self.page.page.context.new_page()
+        admin_page.goto(self.live_url(settings_path))
+        expect(
+            admin_page.locator("#id_description_anonymous_user-editor")
+        ).to_contain_text("Stel uw vraag")
 
         self.page.publish()
 
         self.visitor.goto(url)
-        content = self.visitor.locator("main")
         expect(content).to_contain_text("Stel uw vraag")
         expect(content.locator("form [name='question']")).to_be_visible()
 

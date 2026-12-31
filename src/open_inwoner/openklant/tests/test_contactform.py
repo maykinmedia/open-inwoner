@@ -2,18 +2,28 @@ from unittest.mock import patch
 
 from django.contrib import messages
 from django.core import mail
-from django.test import modify_settings, override_settings
+from django.test import TestCase, modify_settings, override_settings
 from django.utils.translation import gettext as _
 
 import requests_mock
+from cms.models import PageContent
+from cms.toolbar.utils import get_object_edit_url, get_object_preview_url
+from django_prosemirror.config import ProsemirrorConfig
+from django_prosemirror.serde import html_to_doc
 from django_webtest import WebTest
+from djangocms_versioning.models import Version
+from maykin_2fa.test import disable_admin_mfa
 
 from open_inwoner.accounts.tests.factories import UserFactory
-from open_inwoner.cms.tests.cms_tools import create_apphook_page
+from open_inwoner.cms.tests.cms_tools import (
+    create_apphook_page,
+    reset_versionables_content_type_cache,
+)
 from open_inwoner.openklant.api_models import KlantContactRol
 from open_inwoner.openklant.cms_apps import OpenklantApphook
 from open_inwoner.openklant.constants import KlantenServiceType
 from open_inwoner.openklant.models import (
+    ContactFormSettings,
     ESuiteKlantConfig,
     KlantenSysteemConfig,
 )
@@ -22,9 +32,16 @@ from open_inwoner.openklant.tests.factories import (
     ContactFormSubjectFactory,
     OpenKlant2ConfigFactory,
 )
-from open_inwoner.openklant.views.contactform import ContactFormView
 from open_inwoner.utils.test import ClearCachesMixin, DisableRequestLogMixin
 from open_inwoner.utils.tests.helpers import AssertFormMixin, AssertTimelineLogMixin
+
+
+def text_to_prosemirror_doc(text: str) -> dict:
+    config = ProsemirrorConfig(
+        allowed_node_types=ContactFormSettings.DESCRIPTION_NODE_TYPES,
+        allowed_mark_types=ContactFormSettings.DESCRIPTION_MARK_TYPES,
+    )
+    return html_to_doc(f"<p>{text}</p>", schema=config.schema)
 
 
 @requests_mock.Mocker()
@@ -77,9 +94,6 @@ class ContactFormIntegrationTest(
         klant_config.register_contact_email = ""
         klant_config.save()
 
-        # bypass CMS for rendering form template directly via ContactFormView
-        ContactFormView.template_name = "cms/contactform/form_inner.html"
-
     def test_no_form_shown_if_contactform_not_enabled(
         self, m, mock_captcha, mock_send_confirm
     ):
@@ -89,6 +103,56 @@ class ContactFormIntegrationTest(
         self.assertFalse(klant_config.contact_registration_enabled)
 
         self.app.get(self.url, status=404)
+
+    def _enable_contactform(self):
+        config = KlantenSysteemConfig.get_solo()
+        config.register_contact_email = "example@example.com"
+        config.save()
+        ContactFormSubjectFactory(esuite_config=ESuiteKlantConfig.get_solo())
+
+    def _set_descriptions(self):
+        ContactFormSettings.objects.create(
+            extended_object=PageContent.objects.get(page=self.page, language="nl"),
+            description_authenticated_user=text_to_prosemirror_doc(
+                "Description for authenticated users"
+            ),
+            description_anonymous_user=text_to_prosemirror_doc(
+                "Description for anonymous users"
+            ),
+        )
+
+    def test_anon_user_sees_anonymous_description(
+        self, m, mock_captcha, mock_send_confirm
+    ):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+        self._set_descriptions()
+
+        response = self.app.get(self.url)
+
+        self.assertContains(response, "Description for anonymous users")
+        self.assertNotContains(response, "Description for authenticated users")
+
+    def test_authenticated_user_sees_authenticated_description(
+        self, m, mock_captcha, mock_send_confirm
+    ):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+        self._set_descriptions()
+
+        response = self.app.get(self.url, user=UserFactory())
+
+        self.assertContains(response, "Description for authenticated users")
+        self.assertNotContains(response, "Description for anonymous users")
+
+    def test_form_shown_without_page_settings(self, m, mock_captcha, mock_send_confirm):
+        MockAPICreateData.setUpServices()
+        self._enable_contactform()
+
+        response = self.app.get(self.url)
+
+        self.assertIn("contactmoment-form", response.forms)
+        self.assertIsNone(response.context["form_description"])
 
     def test_anon_form_requires_either_email_or_phonenumber(
         self, m, mock_captcha, mock_send_confirm
@@ -1119,3 +1183,54 @@ class ContactFormIntegrationTest(
 
         self.assertTimelineLog("registered contactmoment via eSuite")
         mock_send_confirm.assert_called_once_with(user.email, subject.subject)
+
+
+@disable_admin_mfa()
+@override_settings(ROOT_URLCONF="open_inwoner.cms.tests.urls")
+class ContactFormSettingsVersionTests(TestCase):
+    """The descriptions belong to a version of the page, like its content."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        reset_versionables_content_type_cache()
+        config = KlantenSysteemConfig.get_solo()
+        config.register_contact_email = "example@example.com"
+        config.save()
+
+        cls.user = UserFactory(is_staff=True, is_superuser=True)
+        cls.page = create_apphook_page(OpenklantApphook)
+        cls.published = PageContent.objects.get(page=cls.page, language="nl")
+        ContactFormSettings.objects.create(
+            extended_object=cls.published,
+            description_authenticated_user=text_to_prosemirror_doc("Published text"),
+        )
+        version = Version.objects.get_for_content(cls.published)
+        cls.draft = version.copy(cls.user).content
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
+    def test_new_version_keeps_descriptions(self):
+        settings = ContactFormSettings.objects.get(extended_object=self.draft)
+
+        self.assertIn("Published text", settings.description_authenticated_user.html)
+
+    def test_draft_descriptions_shown_when_editing_only(self):
+        settings = ContactFormSettings.objects.get(extended_object=self.draft)
+        settings.description_authenticated_user = text_to_prosemirror_doc("Draft text")
+        settings.save()
+
+        for get_url in (get_object_edit_url, get_object_preview_url):
+            with self.subTest(get_url.__name__):
+                response = self.client.get(get_url(self.draft, language="nl"))
+
+                self.assertContains(response, "Draft text")
+                self.assertNotContains(response, "Published text")
+
+        with self.subTest("live"):
+            response = self.client.get(self.page.get_absolute_url("nl"))
+
+            self.assertContains(response, "Published text")
+            self.assertNotContains(response, "Draft text")

@@ -1,5 +1,3 @@
-from django.contrib.contenttypes.models import ContentType
-
 from cms.models import PageContent
 from cms.toolbar_base import CMSToolbar
 from cms.toolbar_pool import toolbar_pool
@@ -7,12 +5,7 @@ from cms.toolbar_pool import toolbar_pool
 from open_inwoner.cms.navigation.manifest import classify, qualified_url_name
 
 from .models import CommonExtension
-
-# the CMS endpoints that render an object in edit or preview mode
-CMS_RENDER_OBJECT_ENDPOINTS = (
-    "cms_placeholder_render_object_edit",
-    "cms_placeholder_render_object_preview",
-)
+from .services import get_rendered_page_content
 
 
 @toolbar_pool.register
@@ -51,13 +44,6 @@ class PageContentObjectToolbar(CMSToolbar):
 
     def get_rendered_page_content(self) -> PageContent | None:
         match = self.request.resolver_match
-        if match is not None and match.url_name in CMS_RENDER_OBJECT_ENDPOINTS:
-            content_type_id, object_id = match.args
-            content_type = ContentType.objects.get_for_id(content_type_id)
-            if content_type.model_class() is not PageContent:
-                return None
-            return PageContent.admin_manager.filter(pk=object_id).first()
-
         if match is not None and (
             section := classify(qualified_url_name(match)).section
         ):
@@ -73,8 +59,4 @@ class PageContentObjectToolbar(CMSToolbar):
             ):
                 return content
 
-        # page is a lazy object, so `is None` doesn't work
-        page = self.request.current_page
-        if not page:
-            return None
-        return page.get_content_obj(self.current_lang, fallback=False) or None
+        return get_rendered_page_content(self.request, self.current_lang)
