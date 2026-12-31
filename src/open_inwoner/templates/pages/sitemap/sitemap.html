@@ -5,18 +5,20 @@
     <h1 class="utrecht-heading-1">{{ page_title }}</h1>
 
     <div class="sitemap">
-        {# The pages set to be in the sitemap, as the page tree #}
+        {# The pages set to be in the sitemap, as the page tree, in groups shown apart; each group but the homepage is labelled for assistive technology #}
         <section class="sitemap__section">
-            <ul class="utrecht-unordered-list">
-                {% for item in site_navigation.sitemap %}
-                    {% include "pages/sitemap/sitemap_item.html" with item=item %}
-                {% endfor %}
-            </ul>
+            {% for group in site_navigation.sitemap %}
+                <ul class="utrecht-unordered-list sitemap__group"{% if group.key == "account" %} aria-label="{% trans "Account" %}"{% elif group.key == "services" %} aria-label="{% trans "Diensten" %}"{% elif group.key == "about" %} aria-label="{% trans "Over deze website" %}"{% endif %}>
+                    {% for item in group.items %}
+                        {% include "pages/sitemap/sitemap_item.html" with item=item %}
+                    {% endfor %}
+                </ul>
+            {% endfor %}
         </section>
 
-        {# Onderwerpen - separate section with category tree #}
-        {% if category_nodes %}
-            <section class="sitemap__section">
+        {# Onderwerpen - separate section with category tree, in place of the topics page in the tree #}
+        {% if site_navigation.sitemap_lists_topics and category_nodes %}
+            <section class="sitemap__section" aria-label="{% trans "Onderwerpen" %}">
                 <ul class="utrecht-unordered-list">
                     <li class="utrecht-unordered-list__item">
                         <a href="{% url 'products:category_list' %}" class="link--secondary">

@@ -9,6 +9,7 @@ from open_inwoner.cms.profile.cms_appconfig import ProfileConfig
 from open_inwoner.cms.tests.cms_tools import create_apphook_page
 from open_inwoner.configurations.models import SiteConfiguration
 from open_inwoner.pdc.tests.factories import ProductFactory, QuestionFactory
+from open_inwoner.questionnaire.tests.factories import QuestionnaireStepFactory
 from open_inwoner.soap.tests.factories import SoapServiceFactory
 from open_inwoner.ssd.models import SSDConfig
 
@@ -57,6 +58,39 @@ class RequirementTests(TestCase):
 
         self.assertFalse(REQUIREMENTS["profile_section:questions"]())
         self.assertTrue(REQUIREMENTS["profile_section:appointments"]())
+
+    def test_zelftest_available_with_a_published_questionnaire(self):
+        self.assertFalse(REQUIREMENTS["zelftest_available"]())
+
+        QuestionnaireStepFactory(published=False)
+        self.assertFalse(REQUIREMENTS["zelftest_available"]())
+
+        QuestionnaireStepFactory(published=True, path="0002")
+        self.assertTrue(REQUIREMENTS["zelftest_available"]())
+
+    def test_zelftest_off_in_profile_config(self):
+        QuestionnaireStepFactory(published=True)
+        ProfileConfig.objects.create(namespace="profile", selfdiagnose=False)
+
+        self.assertFalse(REQUIREMENTS["zelftest_available"]())
+
+    def test_notifications_enabled_by_default(self):
+        self.assertTrue(REQUIREMENTS["profile_section:notifications"]())
+
+    def test_notifications_off_in_profile_config(self):
+        ProfileConfig.objects.create(namespace="profile", notifications=False)
+
+        self.assertFalse(REQUIREMENTS["profile_section:notifications"]())
+
+    def test_notifications_off_without_any_kind_of_notification(self):
+        config = SiteConfiguration.get_solo()
+        config.notifications_actions_enabled = False
+        config.notifications_messages_enabled = False
+        config.notifications_plans_enabled = False
+        config.notifications_cases_enabled = False
+        config.save()
+
+        self.assertFalse(REQUIREMENTS["profile_section:notifications"]())
 
 
 class RequirementsTests(SimpleTestCase):

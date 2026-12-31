@@ -432,6 +432,17 @@ cms_pages_config:
     title: Mijn afspraken
     access_level: verified
     menu_icon: calendar_today
+  # "Meldingsvoorkeuren", a section of the `profile` app: created under the
+  # profile page, so the sitemap lists it there.
+  meldingsvoorkeuren:
+    enabled: true
+    title: Meldingsvoorkeuren
+    access_level: logged_in
+  # "Zelftest", a section of the `products` app: listed with the other
+  # services once a questionnaire is published.
+  zelftest:
+    enabled: true
+    title: Zelftest
   # The footer's 'Pages List' plugin, which is also where the sitemap page is
   # listed -- the footer is empty otherwise.
   footer:
