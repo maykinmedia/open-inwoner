@@ -3,18 +3,18 @@ import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { withLoader } from '@react/lib/decorators/storybook';
 
 import {
-  HOMEPAGE_PLUGIN_SECTION_DEFINITION,
+  HOME_PLUGIN_SECTION_DEFINITION,
   HomePluginSection,
-  type IHomePluginSectionProps,
+  type HomePluginSectionComponentProps,
 } from '.';
 import {
   HOME_PLUGIN_CARD_ITEM_DEFINITION,
   HomePluginCard,
 } from '../HomePluginCard';
 
-type Story = StoryObj<IHomePluginSectionProps>;
+type Story = StoryObj<HomePluginSectionComponentProps>;
 
-const meta: Meta<IHomePluginSectionProps> = {
+const meta: Meta<HomePluginSectionComponentProps> = {
   title: 'Components/HomePluginSection',
   component: HomePluginSection,
   parameters: {
@@ -52,6 +52,7 @@ export const WithIndicator: Story = {
     nextUrl: '/volgende-pagina',
     nextUrlLabel: 'Lees verder',
     showIndicator: true,
+    columns: 2,
     children: (
       <>
         <HomePluginCard
@@ -59,22 +60,26 @@ export const WithIndicator: Story = {
           description="Uw aanvraag wordt verwerkt"
           detailUrl="/zaken/1"
           identificatie="ZAAK-2024-001"
+          renderAsHeading={false}
         />
         <HomePluginCard
           title="Melding openbare ruimte"
           description="Wij hebben uw melding ontvangen"
           detailUrl="/zaken/2"
           identificatie="ZAAK-2024-002"
+          renderAsHeading={false}
         />
         <HomePluginCard
           title="Bezwaar parkeerboete"
           detailUrl="/zaken/3"
           identificatie="ZAAK-2024-003"
+          renderAsHeading={false}
         />
         <HomePluginCard
           title="Paspoort aanvraag"
           detailUrl="/zaken/4"
           identificatie="ZAAK-2024-004"
+          renderAsHeading={false}
         />
       </>
     ),
@@ -83,7 +88,7 @@ export const WithIndicator: Story = {
 
 export const AsWebComponent: Story = {
   decorators: [
-    withLoader(HOMEPAGE_PLUGIN_SECTION_DEFINITION.tagName),
+    withLoader(HOME_PLUGIN_SECTION_DEFINITION.tagName),
     withLoader(HOME_PLUGIN_CARD_ITEM_DEFINITION.tagName),
   ],
   args: {

@@ -1,17 +1,9 @@
-import { ComponentChildren, AnyComponent as AC, RenderableProps } from 'preact';
+import { AnyComponent as AC } from 'preact';
 import { MaterialIcon } from '../MaterialIcon';
+import type { HomePluginSectionComponentProps } from './constants';
 import './HomePluginSection.scss';
 
-export type IHomePluginSectionProps = RenderableProps<{
-  title?: string;
-  nextUrl?: string;
-  nextUrlLabel?: string;
-  showIndicator?: boolean;
-  columns: number;
-  children?: ComponentChildren;
-}>;
-
-const HomePluginSection: AC<IHomePluginSectionProps> = ({
+const HomePluginSection: AC<HomePluginSectionComponentProps> = ({
   title = '',
   nextUrl = '',
   nextUrlLabel = '',

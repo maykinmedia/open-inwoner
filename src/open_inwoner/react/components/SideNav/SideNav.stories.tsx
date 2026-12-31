@@ -1,8 +1,8 @@
 import { withLoader } from '@react/lib/decorators/storybook';
 import { Meta, StoryObj } from '@storybook/preact-vite';
 import 'material-icons/iconfont/material-icons.css';
-import { SIDE_NAV_DEFINITION } from '.';
-import SideNav, { SideNavProps } from './SideNav';
+import { SIDE_NAV_DEFINITION, type SideNavComponentProps } from '.';
+import SideNav from './SideNav';
 
 const meta: Meta<typeof SideNav> = {
   title: 'Components/SideNav',
@@ -39,7 +39,7 @@ SideNav is a pure React component that renders navigation menus using the Den Ha
 };
 export default meta;
 
-type Story = StoryObj<SideNavProps>;
+type Story = StoryObj<SideNavComponentProps>;
 
 export const StandardNavigation: Story = {
   name: 'Standard Navigation',
@@ -370,7 +370,7 @@ export const AsWebComponent: Story = {
       <script type="application/json" id={itemsId}>
         {JSON.stringify(mockMenuData)}
       </script>
-      <side-navigation items-id={itemsId} />
+      <oip-side-navigation items-id={itemsId} />
     </>
   ),
 };

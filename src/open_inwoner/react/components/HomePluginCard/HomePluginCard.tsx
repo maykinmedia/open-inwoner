@@ -2,20 +2,20 @@ import clsx from 'clsx';
 import kebabCase from 'lodash/kebabCase';
 import { AnyComponent as AC } from 'preact';
 import { Paragraph } from '../Paragraph';
+import type { HomePluginCardComponentProps } from './constants';
 import { MaterialIcon } from '../MaterialIcon';
 import './HomePluginCard.scss';
-import type { HomepageCardTypes } from './types';
 
-const HomePluginCard: AC<HomepageCardTypes> = ({
+const HomePluginCard: AC<HomePluginCardComponentProps> = ({
   title,
   description,
   identificatie,
   detailUrl,
   date,
   address,
-  renderAsHeading = false,
+  renderAsHeading,
 }) => {
-  const Heading = String(renderAsHeading) !== 'false' ? 'h3' : 'p';
+  const Heading = renderAsHeading ? 'h3' : 'p';
   const addressLineFirst = title && date && address;
   const id = 'card-' + kebabCase(identificatie);
   // Some cases (e.g. a formulier without a `vervolg_link`) have no

@@ -91,7 +91,7 @@ describe('SideNav', () => {
       script.textContent = JSON.stringify(items);
       document.body.appendChild(script);
 
-      render(<side-navigation items-id={itemsId} />);
+      render(<oip-side-navigation items-id={itemsId} />);
 
       // Verify the web component renders the navigation items
       expect(screen.getByText('Home')).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe('SideNav', () => {
         ],
       ];
 
-      render(<side-navigation items={items} />);
+      render(<oip-side-navigation items={items} />);
 
       // Verify the web component renders the navigation items
       expect(screen.getByText('Dashboard')).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('SideNav', () => {
         ],
       ];
 
-      render(<side-navigation items={items} />);
+      render(<oip-side-navigation items={items} />);
 
       // Verify all navigation items from both groups are rendered
       expect(screen.getByText('Home')).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('SideNav', () => {
         ],
       ];
 
-      render(<side-navigation items={items} />);
+      render(<oip-side-navigation items={items} />);
 
       // Verify icons are rendered
       expect(screen.getByText('inbox')).toBeInTheDocument();

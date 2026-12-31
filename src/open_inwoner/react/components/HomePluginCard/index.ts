@@ -1,3 +1,8 @@
+// Preact Component
 export { default as HomePluginCard } from './HomePluginCard';
-export { HOME_PLUGIN_CARD_ITEM_DEFINITION } from './constants';
-export type * from './types';
+
+// Schema
+export * from './schema';
+
+// Types and web component definition
+export * from './constants';

@@ -4,7 +4,9 @@ import { HomePluginSection } from '.';
 
 describe('HomePluginSection', () => {
   it('renders without crashing', () => {
-    render(<HomePluginSection title="TEST" columns={2} />);
+    render(
+      <HomePluginSection title="TEST" columns={2} showIndicator={false} />
+    );
     expect(screen.getByText('TEST')).toBeInTheDocument();
   });
 });

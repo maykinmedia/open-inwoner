@@ -1,8 +1,11 @@
 // Preact Components
 export { default as Table } from './Table';
 
-// Types
-export type { ITableProps } from './Table';
+// Schema
+export * from './schema';
 
-// Constants
+// Types and web component definition
 export * from './constants';
+
+// Factory
+export * from './table-factory';

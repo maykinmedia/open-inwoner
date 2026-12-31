@@ -1,8 +1,9 @@
 import { withLoader } from '@react/lib/decorators/storybook';
 import type { Meta, StoryObj } from '@storybook/preact-vite';
-import type { ITableProps } from './Table';
+import type { ITableProps } from './constants';
 import Table from './Table';
 import { TABLE_DEFINITION } from './constants';
+import { factoryTableData } from './table-factory';
 
 const meta: Meta<ITableProps> = {
   title: 'Components/Table',
@@ -106,6 +107,16 @@ const gftFooter = {
   weight: '95,5',
 };
 
+/** The data of a JSON script tag, as Django renders it. */
+const gftTableData = factoryTableData({
+  caption:
+    'Groente, Fruit en Tuin afval (GFT) - Container 8701969 000000 00006 29 - 240 liter',
+  columns: gftColumns,
+  rows: gftRows,
+  footerRow: gftFooter,
+  footerColSpan: 2,
+});
+
 const emptyFooter = {
   date: 'Totaal gewicht',
   time: '',
@@ -143,19 +154,10 @@ export const WithScriptData: Story = {
     jsonScriptId: 'storybook-preact-script-table',
   },
   render: ({ jsonScriptId }) => {
-    const data = {
-      caption:
-        'Groente, Fruit en Tuin afval (GFT) - Container 8701969 000000 00006 29 - 240 liter',
-      columns: gftColumns,
-      rows: gftRows,
-      footerRow: gftFooter,
-      footerColSpan: 2,
-    };
-
     return (
       <>
         <script type="application/json" id={jsonScriptId}>
-          {JSON.stringify(data)}
+          {JSON.stringify(gftTableData)}
         </script>
         <Table jsonScriptId={jsonScriptId} />
       </>
@@ -170,19 +172,10 @@ export const AsWebComponent: Story = {
   args: { jsonScriptId: 'gft-table-data' },
   decorators: [withLoader(TABLE_DEFINITION.tagName)],
   render: ({ jsonScriptId }) => {
-    const data = {
-      caption:
-        'Groente, Fruit en Tuin afval (GFT) - Container 8701969 000000 00006 29 - 240 liter',
-      columns: gftColumns,
-      rows: gftRows,
-      footerRow: gftFooter,
-      footerColSpan: 2,
-    };
-
     return (
       <>
         <script type="application/json" id={jsonScriptId}>
-          {JSON.stringify(data)}
+          {JSON.stringify(gftTableData)}
         </script>
         <oip-table json-script-id={jsonScriptId} />
       </>

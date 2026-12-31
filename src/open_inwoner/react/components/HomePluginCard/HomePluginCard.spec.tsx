@@ -29,13 +29,25 @@ vi.mock('@nl-design-system-candidate/paragraph-react', () => ({
 
 describe('HomePluginCardItem', () => {
   it('renders without crashing', () => {
-    render(<HomePluginCard title="TEST" detailUrl="/" identificatie="101" />);
+    render(
+      <HomePluginCard
+        title="TEST"
+        detailUrl="/"
+        identificatie="101"
+        renderAsHeading={false}
+      />
+    );
     expect(screen.getByText('TEST')).toBeInTheDocument();
   });
 
   it('renders as a link when a detailUrl is provided', () => {
     render(
-      <HomePluginCard title="TEST" detailUrl="/some-url" identificatie="101" />
+      <HomePluginCard
+        title="TEST"
+        detailUrl="/some-url"
+        identificatie="101"
+        renderAsHeading={false}
+      />
     );
     const link = screen.getByText('TEST').closest('a');
     expect(link).toBeInTheDocument();
@@ -43,7 +55,14 @@ describe('HomePluginCardItem', () => {
   });
 
   it('renders as a non-interactive card when detailUrl is empty (e.g. a formulier without a vervolg_link)', () => {
-    render(<HomePluginCard title="TEST" detailUrl="" identificatie="101" />);
+    render(
+      <HomePluginCard
+        title="TEST"
+        detailUrl=""
+        identificatie="101"
+        renderAsHeading={false}
+      />
+    );
     expect(screen.getByText('TEST').closest('a')).not.toBeInTheDocument();
   });
 });

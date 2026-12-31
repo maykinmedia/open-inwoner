@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/preact-vite';
 import { withLoader } from '@react/lib/decorators/storybook';
-import { HOME_PLUGIN_CARD_ITEM_DEFINITION, HomepageCardTypes } from '.';
+import {
+  HOME_PLUGIN_CARD_ITEM_DEFINITION,
+  type HomePluginCardComponentProps,
+} from '.';
 import './HomePluginCard';
 import HomePluginCard from './HomePluginCard';
 
-const meta: Meta<HomepageCardTypes> = {
+const meta: Meta<HomePluginCardComponentProps> = {
   title: 'Components/HomePluginCardItem',
   component: HomePluginCard,
   parameters: {
