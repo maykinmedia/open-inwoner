@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from open_inwoner.accounts.choices import LoginTypeChoices
+from open_inwoner.accounts.emails import EmailUse
 from open_inwoner.accounts.forms import CustomRegistrationForm, NecessaryUserForm
 from open_inwoner.accounts.models import User
 from open_inwoner.haalcentraal.api_models import (
@@ -208,6 +209,41 @@ class EmailUniquenessTests(TestCase):
                 self.assertEqual(
                     subject.email_taken_by_other_user(spec.value), spec.taken
                 )
+
+    def test_emails_taken_by_other_users(self):
+        self.assertEqual(
+            self.regular.emails_taken_by_other_users(
+                [
+                    "Digid@example.com",
+                    "EH.Secondary@example.com",
+                    "Regular@example.com",
+                    "free@example.com",
+                    "",
+                ]
+            ),
+            frozenset({"digid@example.com", "eh.secondary@example.com"}),
+        )
+
+    def test_email_uses(self):
+        self.assertCountEqual(
+            User.email_uses(["Regular.Secondary@example.com", "EH@example.com", ""]),
+            [
+                EmailUse(
+                    "regular.secondary@example.com",
+                    self.regular.pk,
+                    LoginTypeChoices.default,
+                    is_user_email=False,
+                    bsn=self.regular.bsn,
+                ),
+                EmailUse(
+                    "eh@example.com",
+                    self.eherkenning.pk,
+                    LoginTypeChoices.eherkenning,
+                    is_user_email=True,
+                    bsn=self.eherkenning.bsn,
+                ),
+            ],
+        )
 
     def test_clean_validates_email(self):
         for spec in CLEAN_EMAIL_SPECS:
