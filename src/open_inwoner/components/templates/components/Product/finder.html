@@ -23,7 +23,13 @@
             {% render_form id="product-finder" method="POST" form=form %}
                 {% csrf_token %}
                 <div class="form__actions">
-                    {% button type="submit" name="reset" text=_("Begin opnieuw") icon="undo" primary=True %}
+                    <nl-button
+                        label="{% trans 'Begin opnieuw' %}"
+                        purpose="primary"
+                        type="submit"
+                        name="reset"
+                        icon-start="undo">
+                    </nl-button>
                 </div>
             {% endrender_form %}
         {% endif %}

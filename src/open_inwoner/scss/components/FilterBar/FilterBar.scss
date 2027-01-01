@@ -26,6 +26,12 @@
         background-color: transparent;
         text-decoration: underline;
       }
+
+      .nl-button.nl-button--subtle {
+        justify-content: flex-start;
+        text-align: start;
+        padding-inline-start: 0;
+      }
     }
   }
 
@@ -57,16 +63,14 @@
   }
 
   &__mobile-button {
-    .button.show-modal {
+    .nl-button.show-modal {
       padding: var(--spacing-medium);
       margin-top: 0;
+      text-decoration: underline;
 
       & [class*='icons'] {
+        display: inline-block;
         text-decoration: none;
-      }
-
-      .button__inner-text {
-        text-decoration: underline;
       }
     }
 
@@ -162,7 +166,7 @@
       }
     }
 
-    .button.show-modal {
+    nl-button.show-modal {
       display: none;
     }
 

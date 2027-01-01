@@ -83,6 +83,14 @@
                 {% endif %}
             {% endif %}
 
+            {% if gesprekken_enabled %}
+                {% if gesprekken is not None and not gesprekken %}
+                    {% include "pages/cases/start_conversation/start_conversation.html" %}
+                {% else %}
+                    {% include "pages/cases/start_conversation/start_new_conversation.html" with gesprekken=gesprekken form=gesprek_start_form gesprek_start_form=gesprek_start_form hxpost_gesprek_start_action=hxpost_gesprek_start_action only %}
+                {% endif %}
+            {% endif %}
+
             {#  Contact form #}
             {% if zaak.contact_form_enabled %}
             <section id="cases-contact-form" class="form_contact">
@@ -91,7 +99,6 @@
                 </div>
             </section>
             {% endif %}
-
         {% endrender_column %}
     {% endrender_grid %}
 {% else %}

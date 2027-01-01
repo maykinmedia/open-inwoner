@@ -38,7 +38,11 @@
                         {% endif %}
                         </div>
                         <div class="form__actions form__actions--fullwidth">
-                            {% button text=_("Maak samenwerking aan") primary=True type="submit" %}
+                            <nl-button
+                                label="{% trans 'Maak samenwerking aan' %}"
+                                purpose="primary"
+                                type="submit">
+                            </nl-button>
                             {% button href="collaborate:plan_list" icon="west" text=_("Terug naar Mijn samenwerkingen") icon_outlined=True transparent=True %}
                         </div>
                     {% endrender_form %}

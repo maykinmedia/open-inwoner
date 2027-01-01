@@ -25,11 +25,11 @@ const FilterBar: AC<IFilterBarProps> = ({ children }) => {
       {isMobile && (
         <div className={clsx('oip-filter-bar', 'oip-filter-bar--mobile')}>
           <Button
-            variant="primary"
+            purpose="subtle"
             handleClick={openModal}
-            transparent
             iconSize="lg"
-            underline="none"
+            iconStart="filter_alt"
+            iconEnd={isFiltered ? 'check' : undefined}
           >
             <MaterialIcon name="filter_alt" />
             <span class="button__inner-text">
@@ -59,10 +59,9 @@ const FilterBar: AC<IFilterBarProps> = ({ children }) => {
           <div class="oip-filter-bar__filters">
             {children}
             <Button
-              variant="primary"
+              purpose="primary"
               handleClick={applyFilters}
               iconSize="lg"
-              underline="none"
               disabled={!isDirty}
             >
               <span class="button__inner-text">

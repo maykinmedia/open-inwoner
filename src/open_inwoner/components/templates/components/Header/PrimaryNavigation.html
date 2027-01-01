@@ -3,8 +3,17 @@
 <nav class="primary-navigation primary-navigation--desktop primary-navigation__main" aria-label="Hoofd navigatie">
     <ul class="primary-navigation__list">
         {% if site_navigation.topics %}
-            <li class="primary-navigation__list-item">
-                {% button text=_('Onderwerpen') type="button" icon="expand_more" icon_position="after" icon_outlined=True transparent=True extra_classes="primary-navigation--toggle" ariaExpanded="false" ariaControls="onderwerpen-submenu" %}
+                <li class="primary-navigation__list-item">
+                    <nl-button
+                        class="primary-navigation--toggle"
+                        class-name="primary-navigation--toggle"
+                        label="{% trans 'Onderwerpen' %}"
+                        purpose="subtle"
+                        type="button"
+                        icon-end="expand_more"
+                        aria-expanded="false"
+                        aria-controls="onderwerpen-submenu">
+                    </nl-button>
 
                 <ul id="onderwerpen-submenu" class="primary-navigation__list subpage-list">
                     {% for topic in site_navigation.topics %}

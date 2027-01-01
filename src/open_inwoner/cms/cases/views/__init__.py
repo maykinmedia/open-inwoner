@@ -1,4 +1,10 @@
 from .cases import InnerCaseListView, OuterCaseListView
+from .gesprekken import (
+    GesprekAttachmentDownloadView,
+    GesprekDetailView,
+    GesprekMarkReadView,
+    GesprekStartView,
+)
 from .status import (
     CaseContactFormView,
     CaseDocumentDownloadView,
@@ -14,6 +20,10 @@ __all__ = [
     "CaseContactFormView",
     "CaseDocumentDownloadView",
     "CaseDocumentUploadFormView",
+    "GesprekAttachmentDownloadView",
+    "GesprekDetailView",
+    "GesprekMarkReadView",
+    "GesprekStartView",
     "InnerCaseDetailView",
     "LegacyCaseDetailHandler",
     "OuterCaseDetailView",

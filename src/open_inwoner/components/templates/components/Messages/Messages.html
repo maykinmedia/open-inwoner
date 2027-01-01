@@ -54,7 +54,15 @@
                                 {% input form.file no_label=True no_help=True extra_classes="message-file" %}
                             {% endif %}
                             <div class="emoji">
-                                {% button class="emoji__button" icon="tag_faces" text=_('Selecteer emoji') hide_text=True type="button" %}
+                                <nl-button
+                                    class="emoji__button"
+                                    label="{% trans 'Selecteer emoji' %}"
+                                    title="{% trans 'Selecteer emoji' %}"
+                                    type="button"
+                                    purpose="subtle"
+                                    icon-only
+                                    icon-start="tag_faces">
+                                </nl-button>
                                 <div class="emoji__popup">
                                     <div class="emoji__header">
                                         <input class="emoji__search input input--bordered" type="search" placeholder="{% trans "Zoek emoji" %}">

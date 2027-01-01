@@ -32,7 +32,8 @@ class SubmitOnceButton {
     e.preventDefault();
 
     // Manually submit the form
-    this.node.form.submit();
+    const form = this.node.form || this.node.closest('form');
+    form.submit();
 
     // Disable the button to prevent multiple submissions
     this.disableButton();
@@ -45,7 +46,7 @@ class SubmitOnceButton {
    */
   disableButton() {
     // Add disabled styling
-    this.node.classList.add('button--disabled');
+    this.node.classList.add('button--disabled', 'nl-button--disabled');
 
     // Update attributes to indicate the button is disabled
     this.node.setAttribute('disabled', 'true');

@@ -46,6 +46,10 @@
 
     .button-row {
       flex-direction: column;
+
+      nl-button .nl-button {
+        inline-size: 100%;
+      }
     }
 
     @media (min-width: 500px) {
@@ -53,6 +57,10 @@
 
       .button-row {
         flex-direction: row;
+
+        nl-button .nl-button {
+          inline-size: auto;
+        }
       }
     }
 

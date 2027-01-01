@@ -1,0 +1,10 @@
+{% extends 'master.html' %}
+{% comment %}
+    A gesprek about a zaak; the content is in detail_inner.html.
+{% endcomment %}
+
+{% block content %}
+    <div id="gesprek-detail">
+        {% include "pages/cases/gesprekken/detail_inner.html" %}
+    </div>
+{% endblock content %}

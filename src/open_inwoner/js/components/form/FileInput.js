@@ -95,7 +95,11 @@ export class FileInput extends Component {
    * @return {HTMLButtonElement}
    */
   getFormSubmitButton() {
-    return this.node.closest('form')?.querySelector('.button[type="submit"]');
+    const form = this.node.closest('form');
+    return (
+      form?.querySelector('nl-button[type="submit"]') ||
+      form?.querySelector('button[type="submit"]')
+    );
   }
 
   /**

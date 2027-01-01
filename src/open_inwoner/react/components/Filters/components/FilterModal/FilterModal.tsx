@@ -36,19 +36,19 @@ const FilterModal: AnyComponent<IFilterModalProps> = ({
         <header class="oip-filter-modal__header">
           <div class="oip-filter-modal__header-actions">
             <Button
-              title="Sluiten"
-              variant="primary"
+              label="Sluiten"
+              purpose="subtle"
               handleClick={onClose}
-              transparent
-              className={'oip-filter-modal__close'}
+              iconOnly
+              iconStart="close"
+              className="oip-filter-modal__close"
             >
               <MaterialIcon name="close" />
             </Button>
             <Button
-              text="Wis alle filters"
-              variant="primary"
+              label="Wis alle filters"
+              purpose="subtle"
               handleClick={clearAllFilters}
-              transparent
             />
           </div>
           <h2 class="oip-filter-modal__heading">
@@ -65,7 +65,7 @@ const FilterModal: AnyComponent<IFilterModalProps> = ({
 
         <div class="oip-filter-modal__footer">
           <Button
-            variant="primary"
+            purpose="primary"
             handleClick={handleApply}
             disabled={!isDirty}
             fullWidth

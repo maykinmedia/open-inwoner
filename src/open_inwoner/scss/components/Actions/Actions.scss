@@ -112,7 +112,12 @@
       width: 100%;
     }
 
-    .button {
+    nl-button {
+      display: block;
+    }
+
+    .button,
+    .nl-button {
       width: 100%;
       padding: 0;
       justify-content: space-between;
@@ -124,14 +129,17 @@
       }
     }
 
-    .button__inner-text {
+    .button__inner-text,
+    .nl-button {
       color: var(--color-black);
     }
 
     .utrecht-heading-3 .button,
-    .utrecht-heading-3 .button__inner-text {
+    .utrecht-heading-3 .button__inner-text,
+    .utrecht-heading-3 .nl-button {
       font-family: inherit;
       font-size: inherit;
+      font-weight: inherit;
     }
   }
 

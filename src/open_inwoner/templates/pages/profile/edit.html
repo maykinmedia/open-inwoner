@@ -53,7 +53,12 @@
                         {% endif %}
                     {% endwith %}
                     <div class="form__actions form__actions--fullwidth">
-                        {% button text=_("Sla wijzigingen op") primary=True type="submit" form_id="profile-edit" %}
+                        <nl-button
+                            label="{% trans 'Sla wijzigingen op' %}"
+                            purpose="primary"
+                            type="submit"
+                            form="profile-edit">
+                        </nl-button>
                         {% button href="profile:detail" icon="west" text=_("Terug naar Mijn profiel") icon_outlined=True transparent=True %}
                     </div>
                 {% endrender_form %}

@@ -2,11 +2,28 @@ import { WebComponentDefinition } from '@react/lib/web-component';
 import type { ButtonProps } from './Button';
 
 export const BUTTON_DEFINITION: WebComponentDefinition<
-  'oip-button',
+  'nl-button',
   ButtonProps
 > = {
-  tagName: 'oip-button',
-  propNames: [],
+  tagName: 'nl-button',
+  propNames: [
+    'label',
+    'purpose',
+    'hint',
+    'type',
+    'name',
+    'value',
+    'form',
+    'disabled',
+    'iconOnly',
+    'iconStart',
+    'iconEnd',
+    'fullWidth',
+    'title',
+    'className',
+    'aria-expanded',
+    'aria-controls',
+  ],
   options: { shadow: false },
   importer: () => import('./Button'),
 };

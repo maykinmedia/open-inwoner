@@ -1,15 +1,35 @@
 {% load i18n icon_tags button_tags form_tags %}
 
 <div class="filter-modal__initial {% if active_filter %}active{% endif %}">
-    {% button icon="filter_alt" type='button' text=_("Filters") icon_outlined=True transparent=True extra_classes="show-modal" %}
+    <nl-button
+        class="show-modal"
+        class-name="show-modal"
+        label="{% trans 'Filters' %}"
+        purpose="subtle"
+        type="button"
+        icon-start="filter_alt">
+    </nl-button>
     {% icon icon="check" icon_position="after" outlined=True %}
     <span class="sr-only">{% trans "Gekozen filters" %}</span>
 </div>
 <div class="filter-modal" id="filterModal">
     <div class="filter-modal__dialog">
         <div class="filter-modal__actions">
-            {% button icon="close" text=_("Sluiten") hide_text=True icon_outlined=True transparent=True extra_classes="show-controls filter-modal__close" %}
-            {% button text=_("Wis alle?") icon_outlined=True transparent=True extra_classes="filter-modal__reset-button filter__reset" %}
+            <nl-button
+                class="show-controls filter-modal__close"
+                label="{% trans 'Sluiten' %}"
+                title="{% trans 'Sluiten' %}"
+                purpose="subtle"
+                type="button"
+                icon-only
+                icon-start="close">
+            </nl-button>
+            <nl-button
+                class="filter-modal__reset-button filter__reset"
+                class-name="filter-modal__reset-button"
+                label="{% trans 'Wis alle?' %}"
+                purpose="subtle">
+            </nl-button>
         </div>
         <span class="filter-modal__heading">{% trans "Filters" %}</span>
         <div class="filter-modal__filters">
