@@ -1064,6 +1064,41 @@ class EmailPasswordRegistrationTest(WebTest):
         self.assertEqual(registered_user.email, self.user.email)
         self.assertTrue(registered_user.check_password(self.user.password))
 
+    def test_registration_creates_standard_digital_addresses(self):
+        self.config.login_2fa_sms = True
+        self.config.save()
+
+        register_page = self.app.get(reverse("django_registration_register"))
+        form = register_page.forms["registration-form"]
+        form["email"] = "john@example.com"
+        form["first_name"] = self.user.first_name
+        form["last_name"] = self.user.last_name
+        form["phonenumber"] = "0612345678"
+        form["password1"] = self.user.password
+        form["password2"] = self.user.password
+        form.submit()
+
+        registered_user = User.objects.get(email="john@example.com")
+        self.assertCountEqual(
+            registered_user.digital_addresses.values_list(
+                "type", "value", "is_standard_for_type", "login_type"
+            ),
+            [
+                (
+                    DigitalAddressType.email,
+                    "john@example.com",
+                    True,
+                    LoginTypeChoices.default,
+                ),
+                (
+                    DigitalAddressType.phone,
+                    "0612345678",
+                    True,
+                    LoginTypeChoices.default,
+                ),
+            ],
+        )
+
     def test_registration_fails_without_filling_out_first_name(self):
         register_page = self.app.get(reverse("django_registration_register"))
         form = register_page.forms["registration-form"]
