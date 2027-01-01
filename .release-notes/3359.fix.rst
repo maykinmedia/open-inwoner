@@ -1,0 +1,1 @@
+Het rode bolletje naast de titel van het blok 'Mijn Zaken' op de homepage is verwijderd. Het werd altijd getoond, ook als er niets nieuws was.
