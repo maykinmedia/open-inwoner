@@ -1,0 +1,56 @@
+// TODO: temporary theme, remove when the design tokens package is published.
+// Copied from mijnservices-components/.storybook-react/chat-dialog-theme.css
+
+:root {
+  // Chat message
+  --mijn-chat-message-gap: 8px;
+  --mijn-chat-message-max-inline-size: 50%;
+  --mijn-chat-message-author-font-family: 'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-message-author-font-size: 1rem;
+  --mijn-chat-message-author-line-height: 1.5;
+  --mijn-chat-message-body-background-color: #f2f2f2;
+  --mijn-chat-message-body-border-color: transparent;
+  --mijn-chat-message-body-border-radius: 0;
+  --mijn-chat-message-body-border-style: solid;
+  --mijn-chat-message-body-border-width: 0;
+  --mijn-chat-message-body-color: #13294b;
+  --mijn-chat-message-body-padding-block-end: 12px;
+  --mijn-chat-message-body-padding-block-start: 12px;
+  --mijn-chat-message-body-padding-inline-end: 20px;
+  --mijn-chat-message-body-padding-inline-start: 20px;
+  --mijn-chat-message-resident-body-background-color: #efecfb;
+  --mijn-chat-message-footer-font-family: 'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-message-footer-font-size: 1rem;
+  --mijn-chat-message-footer-line-height: 1.5;
+  --mijn-chat-message-text-margin-block-start: 1.5em;
+  --mijn-chat-message-attachment-margin-block-start: 12px;
+
+  // Chat message attachment
+  --mijn-chat-message-attachment-background-color: #d5e6f6;
+  --mijn-chat-message-attachment-border-radius: 4px;
+  --mijn-chat-message-attachment-color: #13294b;
+  --mijn-chat-message-attachment-font-family:
+    'Noto Sans', system-ui, sans-serif;
+  --mijn-chat-message-attachment-font-size: 0.875rem;
+  --mijn-chat-message-attachment-line-height: 1.5;
+  --mijn-chat-message-attachment-gap: 8px;
+  --mijn-chat-message-attachment-padding-block-end: 4px;
+  --mijn-chat-message-attachment-padding-block-start: 4px;
+  --mijn-chat-message-attachment-padding-inline-end: 8px;
+  --mijn-chat-message-attachment-padding-inline-start: 4px;
+  --mijn-chat-message-attachment-image-border-radius: 2px;
+  --mijn-chat-message-attachment-image-placeholder-background-color: #5c6b80;
+  --mijn-chat-message-attachment-image-size: 35px;
+  --mijn-chat-message-attachment-focus-outline-color: #1f5486;
+  --mijn-chat-message-attachment-focus-outline-width: 2px;
+}
+
+// NLDS tokens only inside a chat message, so other paragraphs in OIP keep their own style
+.mijn-chat-message {
+  // NLDS Paragraph
+  --nl-paragraph-color: #13294b;
+  --nl-paragraph-font-family: 'Noto Sans', system-ui, sans-serif;
+  --nl-paragraph-font-size: 1rem;
+  --nl-paragraph-font-weight: 400;
+  --nl-paragraph-line-height: 1.5;
+}

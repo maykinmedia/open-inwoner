@@ -17,6 +17,70 @@
       "value": "Total amount (cumulative)"
     }
   ],
+  "chatdialog.attachment.label": [
+    {
+      "type": 0,
+      "value": "Attachment"
+    }
+  ],
+  "chatdialog.author.own": [
+    {
+      "type": 0,
+      "value": "You"
+    }
+  ],
+  "chatdialog.caseNumber": [
+    {
+      "type": 0,
+      "value": "Case number: "
+    },
+    {
+      "type": 1,
+      "value": "identification"
+    }
+  ],
+  "chatdialog.meta.startedAt": [
+    {
+      "type": 0,
+      "value": "Conversation started on "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "chatdialog.status.awaitingGemeente": [
+    {
+      "type": 1,
+      "value": "status"
+    },
+    {
+      "type": 0,
+      "value": ", waiting for a reply from the municipality"
+    }
+  ],
+  "chatdialog.status.awaitingInwoner": [
+    {
+      "type": 1,
+      "value": "status"
+    },
+    {
+      "type": 0,
+      "value": ", waiting for your reply"
+    }
+  ],
+  "chatdialog.status.closed": [
+    {
+      "type": 0,
+      "value": "Closed"
+    }
+  ],
+  "chatdialog.status.open": [
+    {
+      "type": 0,
+      "value": "Open"
+    }
+  ],
   "file.confirmDelete": [
     {
       "type": 0,

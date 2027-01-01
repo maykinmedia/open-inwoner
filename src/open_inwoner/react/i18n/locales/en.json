@@ -14,6 +14,46 @@
     "description": "Legend label of the cumulative weight trend line.",
     "originalDefault": "Totaal gewicht (cumulatief)"
   },
+  "chatdialog.attachment.label": {
+    "defaultMessage": "Attachment",
+    "description": "Screen reader text before the file name of an attachment",
+    "originalDefault": "Bijlage"
+  },
+  "chatdialog.author.own": {
+    "defaultMessage": "You",
+    "description": "Author name shown for messages from the resident",
+    "originalDefault": "Jij"
+  },
+  "chatdialog.caseNumber": {
+    "defaultMessage": "Case number: {identification}",
+    "description": "Case number of the zaak the gesprek is about",
+    "originalDefault": "Zaaknummer: {identification}"
+  },
+  "chatdialog.meta.startedAt": {
+    "defaultMessage": "Conversation started on {date}",
+    "description": "Line below the title with the start date of the gesprek",
+    "originalDefault": "Gesprek gestart op {date}"
+  },
+  "chatdialog.status.awaitingGemeente": {
+    "defaultMessage": "{status}, waiting for a reply from the municipality",
+    "description": "Status when the gemeente has to reply",
+    "originalDefault": "{status}, wacht op reactie van de gemeente"
+  },
+  "chatdialog.status.awaitingInwoner": {
+    "defaultMessage": "{status}, waiting for your reply",
+    "description": "Status when the resident has to reply",
+    "originalDefault": "{status}, wacht op uw reactie"
+  },
+  "chatdialog.status.closed": {
+    "defaultMessage": "Closed",
+    "description": "Status of a closed gesprek",
+    "originalDefault": "Afgesloten"
+  },
+  "chatdialog.status.open": {
+    "defaultMessage": "Open",
+    "description": "Status of an open gesprek",
+    "originalDefault": "Open"
+  },
   "file.confirmDelete": {
     "defaultMessage": "Are you sure you want to delete this file?",
     "description": "Confirmation dialog when deleting a file",
