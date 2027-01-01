@@ -1,0 +1,16 @@
+Bij Open Zaak konden eHerkenning-gebruikers die voor een vestiging ingelogd zijn
+hun zaken niet zien, en ook niet openen. Met de optie "Haal Zaken op voor
+gebruikers die met eHerkenning zijn geauthenticeerd, met behulp van OpenZaak
+1.20 queryparameters" worden nu altijd het KvK-nummer en het vestigingsnummer
+gebruikt, ook als "Maak gebruik van het RSIN voor ophalen eHerkenning zaken"
+aanstaat. Vestigingsgebruikers kunnen de zaken uit hun lijst nu ook openen.
+
+Met deze optie aan worden ook de notificaties over zaken op basis van het
+KvK-nummer en het vestigingsnummer verstuurd. Vestigingsgebruikers krijgen
+alleen nog bericht over zaken van hun eigen vestiging. Gebruikers die voor het
+hele bedrijf inloggen, krijgen bericht over de zaken van alle vestigingen.
+
+Gebruikt u Open Zaak 1.20 of hoger en zien vestigingsgebruikers geen zaken? Zet
+dan de 1.20-optie aan bij de ZGW API-groep. Zonder die optie blijft de lijst
+voor vestigingsgebruikers leeg als het RSIN aanstaat. Voor de eSuite verandert
+er niets.

@@ -15,7 +15,10 @@ from zgw_consumers.api_models.constants import (
     VertrouwelijkheidsAanduidingen,
 )
 
-from open_inwoner.accounts.user_identification import BSNIdentification
+from open_inwoner.accounts.user_identification import (
+    BSNIdentification,
+    KVKIdentification,
+)
 from open_inwoner.openzaak.api_models import Rol, Zaak, ZaakType
 from open_inwoner.openzaak.constants import TypeAanvraag, ZaakBetrokkeneRol
 from open_inwoner.openzaak.exceptions import ZgwAPIError
@@ -1085,6 +1088,87 @@ class UserHasRequiredRolTest(TestCase):
             )
 
         self.assertFalse(any(_USER_IDENTIFICATION.bsn in msg for msg in cm.output))
+
+
+@requests_mock_module.Mocker()
+class InitiatorDisplayTest(ClearCachesMixin, TestCase):
+    """
+    The initiator of a branch login is a `vestiging` rol, unless the Open Zaak 1.20
+    parameters are used: then it is a `niet_natuurlijk_persoon` rol.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.zaak = factory(
+            Zaak,
+            generate_oas_component_cached(
+                "zrc", "schemas/Zaak", url=f"{ZAKEN_ROOT}zaken/1"
+            ),
+        )
+
+    def _mock_rol(self, m, betrokkene_type: str, identificatie: dict):
+        rol = generate_oas_component_cached(
+            "zrc",
+            "schemas/Rol",
+            url=f"{ZAKEN_ROOT}rollen/{betrokkene_type}",
+            zaak=self.zaak.url,
+            omschrijvingGeneriek=RolOmschrijving.initiator,
+            betrokkeneType=betrokkene_type,
+            betrokkeneIdentificatie=identificatie,
+        )
+        m.get(
+            furl(f"{ZAKEN_ROOT}rollen")
+            .add(
+                {
+                    "zaak": self.zaak.url,
+                    "omschrijvingGeneriek": RolOmschrijving.initiator.value,
+                    "betrokkeneType": betrokkene_type,
+                }
+            )
+            .url,
+            json=paginated_response([rol]),
+        )
+
+    def test_initiator_for_branch_login(self, m):
+        self._mock_rol(
+            m,
+            RolTypes.niet_natuurlijk_persoon.value,
+            {
+                "kvkNummer": "68750110",
+                "vestigingsNummer": "000037178598",
+                "statutaireNaam": "Company from NNP rol",
+            },
+        )
+        self._mock_rol(
+            m,
+            RolTypes.vestiging.value,
+            {
+                "vestigingsNummer": "000037178598",
+                "handelsnaam": ["Branch from vestiging rol"],
+            },
+        )
+
+        for use_openzaak_120_params, expected in (
+            (True, "Company from NNP rol"),
+            (False, "Branch from vestiging rol"),
+        ):
+            with self.subTest(use_openzaak_120_params=use_openzaak_120_params):
+                api_group = ZGWApiGroupConfigFactory(
+                    zrc_service__api_root=ZAKEN_ROOT,
+                    fetch_rollen_with_betrokkene_type=True,
+                    fetch_eherkenning_zaken_with_openzaak_120_params=use_openzaak_120_params,
+                )
+
+                self.assertEqual(
+                    ZGWService()._get_initiator_display(
+                        self.zaak,
+                        api_group,
+                        KVKIdentification(
+                            kvk="68750110", vestigingsnummer="000037178598"
+                        ),
+                    ),
+                    expected,
+                )
 
 
 class ZaakVisibleFromDateTest(ClearCachesMixin, TestCase):
